@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pietro arrampica cose · arrampicata VR</title>
+<meta name="description" content="Gioco di arrampicata boulder in realtà virtuale per Meta Quest 3, dal browser.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231b6b63'/><path d='M6 24 13 9l5 9 6-9' fill='none' stroke='%23efece4' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+<div id="scena"></div>
+<main id="intro">
+  <h1>Pietro arrampica cose</h1>
+  <p class="sotto">Boulder in realtà virtuale per Meta Quest 3. Prototipo, fase 1.</p>
+  <div class="azioni"><button id="entra" class="primo" disabled>Entra in VR</button><button id="apriOpz">Cruscotto</button><button id="prova" disabled>Prova qui la vista allenatore</button></div>
+  <p id="stato" role="status">Carico…</p>
+  <table><caption>Comandi nel visore</caption><thead><tr><th></th><th>Prima persona</th><th>Allenatore</th></tr></thead><tbody>
+    <tr><th>Grilletti</th><td>Tieni premuto per afferrare, rilascia per staccare</td><td>Manda quella mano sulla presa puntata</td></tr>
+    <tr><th>Levetta sinistra</th><td>Cammina, solo a terra</td><td>Ti sposta nella sala</td></tr>
+    <tr><th>Levetta destra</th><td colspan="2">Rotazione a scatti</td></tr>
+    <tr><th>A</th><td colspan="2">Cambia vista</td></tr><tr><th>B</th><td colspan="2">Cruscotto</td></tr>
+    <tr><th>X</th><td>Salto da terra</td><td>L’atleta prende la magnesite</td></tr>
+    <tr><th>Y</th><td>Nessuna funzione</td><td>L’atleta si lascia cadere</td></tr>
+    <tr><th>Magnesite</th><td>Mano dietro la schiena e grilletto</td><td>Pulsante X</td></tr></tbody></table>
+  <p><a href="guida.html">Guida: pubblicazione, comandi e prove da fare</a></p>
+</main>
+<div id="barra">
+  <div class="gruppo" role="group" aria-label="Blocco"><button data-blocco="0">Facile</button><button data-blocco="1">Medio</button><button data-blocco="2">Difficile</button></div>
+  <div class="gruppo" role="group" aria-label="Mano da muovere"><button id="sinistra" aria-pressed="true">Mano sinistra</button><button id="destra" aria-pressed="false">Mano destra</button></div>
+  <div class="gruppo"><button id="bGesso">Magnesite</button><button id="bScendi">Scendi</button><button id="bMenu">Cruscotto</button><button id="torna">Pagina iniziale</button></div>
+  <p>Clicca una presa per muovere la mano scelta (tasto destro: mano destra). Trascina per guardare, W A S D per spostarti.</p>
+</div>
+<p id="messaggio" role="status" hidden></p>
+<dialog id="cruscotto" aria-label="Cruscotto"><header><h2>Cruscotto</h2><button id="chiudi">Chiudi</button></header><p>Le scelte restano salvate in questo browser. La risoluzione si applica quando entri in VR: se il contatore scende sotto 72 fps, abbassala di un livello.</p><div id="opzioni"></div></dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
