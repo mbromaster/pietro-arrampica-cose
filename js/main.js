@@ -1,10 +1,10 @@
 // PIETRO ARRAMPICA COSE · fase 1 · avvio, comandi, viste, ciclo di gioco
-import * as T from '../lib/three.module.min.js';
-import { creaMondo, PARETI, BLOCCHI, SALA, distParete, sporgenza, pavimentoY, export_ostacoli as OST, MAT_H } from './mondo.js';
-import { Mano, Corpo, PELLI, MAGLIE } from './corpo.js';
-import { Arrampicatore, quatMano } from './arrampicatore.js';
-import { Audio2 } from './audio.js';
-import { Opzioni, cruscottoWeb, Pannello } from './cruscotto.js';
+import * as T from '../lib/three.module.min.js?v=2';
+import { creaMondo, PARETI, BLOCCHI, SALA, distParete, sporgenza, pavimentoY, export_ostacoli as OST, MAT_H } from './mondo.js?v=2';
+import { Mano, Corpo, PELLI, MAGLIE } from './corpo.js?v=2';
+import { Arrampicatore, quatMano } from './arrampicatore.js?v=2';
+import { Audio2 } from './audio.js?v=2';
+import { Opzioni, cruscottoWeb, Pannello } from './cruscotto.js?v=2';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), $ = i => document.getElementById(i);
 const op = new Opzioni(), audio = new Audio2(); cruscottoWeb($('opzioni'), op);
@@ -56,6 +56,8 @@ const NP = 90, nuv = (() => { const g = new T.BufferGeometry(), p = new Float32A
 
 // ---------------------------------------------------------------- raggi e anello di selezione
 const raggi = [0, 1].map(i => { const g = new T.BufferGeometry().setFromPoints([V(), V(0, 0, -1)]), l = new T.Line(g, new T.LineBasicMaterial({ color: i ? 0xffd23a : 0x54d6c6, transparent: true, opacity: .85 })); l.visible = false; l.frustumCulled = false; scene.add(l); const an = new T.Mesh(new T.RingGeometry(.86, 1, 36), new T.MeshBasicMaterial({ color: i ? 0xffd23a : 0x54d6c6, side: T.DoubleSide, depthTest: false, transparent: true })); an.visible = false; an.renderOrder = 20; scene.add(an); return { l, an, h: null }; });
+// segni S e D sugli appoggi scelti dall'allenatore
+const segni = [0, 1].map(i => { const k = document.createElement('canvas'); k.width = k.height = 128; const x = k.getContext('2d'), col = i ? '#ffd23a' : '#54d6c6'; x.fillStyle = '#121415'; x.beginPath(); x.arc(64, 64, 60, 0, 7); x.fill(); x.lineWidth = 10; x.strokeStyle = col; x.beginPath(); x.arc(64, 64, 55, 0, 7); x.stroke(); x.fillStyle = col; x.font = '800 78px Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(i ? 'D' : 'S', 64, 69); const t = new T.CanvasTexture(k); t.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(new T.PlaneGeometry(.1, .1), new T.MeshBasicMaterial({ map: t, transparent: true, depthTest: false })); m.visible = false; m.renderOrder = 21; scene.add(m); return m; });
 const ombraA = new T.Mesh(new T.PlaneGeometry(1.1, 1.1).rotateX(-Math.PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { o: { value: .5 } }, vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform float o;void main(){gl_FragColor=vec4(0.,0.,0.,o*smoothstep(1.,.1,length(u)));}' })); ombraA.visible = false; scene.add(ombraA);
 function cercaPresa(o, d) { let m = null, mp = 1e9; for (const h of mondo.prese) { a.subVectors(h.pos, o); const t = a.dot(d); if (t < .1 || t > 12) continue; const r = Math.sqrt(Math.max(0, a.lengthSq() - t * t)), lim = Math.max(h.r * 1.15, .035) + t * .008; if (r > lim) continue; b.copy(d); if (h.n.dot(b) > .25) continue; const v = r / lim + t * .25; if (v < mp) { mp = v; m = h; } } return m; }
 
@@ -68,14 +70,15 @@ const eventi = {
   top(n) { audio.festa(); audio.parla(tops++ % 2 ? 'top2' : 'top', true); msg.di(`Top! ${BLOCCHI[n].nome} completato`, 5); vibra(0, .8, 400); vibra(1, .8, 400); nuv.sbuffa(atl.H[0].presa.pos, 30); nuv.sbuffa(atl.H[1].presa.pos, 30); },
   atterra(k) { audio.tonfo(.5 + .5 * k); vibra(0, .8, 180); vibra(1, .8, 180); if (k > .3) audio.parla(cadute++ % 2 ? 'caduta2' : 'caduta'); },
   gesso(i, p) { audio.polvere(); vibra(i, .4, 120); nuv.sbuffa(p); }, rifiuto(r) { rifiuta(r); },
+  piedeStaccato(i) { audio.lascia(); msg.di(`Piede ${i ? 'destro' : 'sinistro'} staccato: di’ dove rimetterlo`, 2.5); },
 };
-const rifiuta = r => { audio.no(); if (r === 'attendi') return; audio.parla('lontana'); msg.di(r === 'alta' ? 'Troppo in alto da terra: parti da una presa più bassa' : 'Troppo lontana: scegli una presa più vicina'); };
+const rifiuta = r => { audio.no(); if (r === 'attendi') return; const pp = { prima_mani: 'Prima metti le mani sulle prese, poi i piedi', piede_lontano: 'Il piede non ci arriva: scegli un appoggio più vicino', piede_alto: 'Appoggio troppo alto per il piede', occupata: 'Presa già occupata: scegline un’altra' }[r]; if (pp) { audio.parla(r); msg.di(pp); return; } audio.parla('lontana'); msg.di(r === 'alta' ? 'Troppo in alto da terra: parti da una presa più bassa' : 'Troppo lontana: scegli una presa più vicina'); };
 
 // ---------------------------------------------------------------- opzioni
 function applica(id) {
   if (!S.pronto) return; const n = op.val('atleta'), pe = PELLI[op.val('pelle')], ma = MAGLIE[op.val('maglia')];
   if (['atleta', 'pelle', 'maglia', undefined].includes(id)) { corpi.forEach((k, i) => { k.mostra(i === n && S.vista === 'allenatore'); if (i === n) k.colora(pe, ma); }); atl.sp = corpi[n].sp; atl.an = corpi[n].an; mani.forEach(m => { m.gesso = -1; m.mesh.scale.setScalar(n ? .93 : 1); }); }
-  atl.fatica = op.val('fatica'); audio.volumi(op.val('suoni'), op.val('voce')); fpsP.m.visible = !!op.val('fps'); renderer.xr.setFoveation(op.val('bordi'));
+  atl.fatica = op.val('fatica'); atl.soloOrdini = !!op.val('piedi') && S.vista === 'allenatore'; audio.volumi(op.val('suoni'), op.val('voce')); fpsP.m.visible = !!op.val('fps'); renderer.xr.setFoveation(op.val('bordi'));
   if (id === 'hz' || id === undefined) { const s = renderer.xr.getSession(), h = op.val('hz'); if (s?.updateTargetFrameRate && s.supportedFrameRates && [...s.supportedFrameRates].includes(h)) s.updateTargetFrameRate(h).catch(() => {}); }
   if (id === 'ris' && renderer.xr.isPresenting) msg.di('Risoluzione salvata: esci e rientra per vederla');
 }
@@ -90,19 +93,19 @@ function vaiAllenatore(subito) {
   const f = () => {
     if (S.aria) { atl.cadi(); }
     if (atl.attaccato) { atl.modo = 'parete'; for (const H of atl.H) H.blocco = !!H.presa; } else { atl.modo = 'terra'; atl.pos.set(testaW.x, pavimentoY(testaW.x, testaW.z), testaW.z); if (atl.w) atl.dir.copy(atl.w.n); else atl.dir.set(1, 0, 0); atl.squat = 0; }
-    S.vista = 'allenatore'; S.aria = false; atl.mossa = atl.coda = atl.meta = atl.gessoT = null; for (const p of atl.piedi) p.t = 1; atl.assesta(); posizionaAllenatore(); applica('atleta'); if (!subito) { audio.parla('allenatore', true); msg.di('Vista allenatore: punta una presa e premi il grilletto della mano', 4.5); }
+    S.vista = 'allenatore'; S.aria = false; atl.mossa = atl.coda = atl.meta = atl.gessoT = null; for (const p of atl.piedi) p.t = 1; atl.assesta(); posizionaAllenatore(); applica('atleta'); if (!subito) { audio.parla('allenatore2', true); msg.di('Grilletti: mani. Pulsanti laterali: piedi', 5); }
   };
   subito ? f() : dissolvi(f);
 }
 function posizionaAllenatore() {
   const w = atl.w || PARETI[0], p = atl.modo === 'terra' ? atl.pos : atl.bacino, t = V().copy(p).addScaledVector(w.n, 3.3).addScaledVector(w.u, .9); t.x = Math.min(SALA.x1 - .8, Math.max(SALA.x0 + .8, t.x)); t.z = Math.min(SALA.z1 - .6, Math.max(SALA.z0 + .8, t.z)); fuoriOstacoli(t);
-  mettiTesta(t, verso(t, p), pavimentoY(t.x, t.z)); if (!renderer.xr.isPresenting) { mouse.y = verso(t, p); mouse.x = .12; rig.y = 0; }
+  mettiTesta(t, verso(t, p), pavimentoY(t.x, t.z)); if (!renderer.xr.isPresenting) { mouse.y = verso(t, p); mouse.x = -.16; rig.y = 0; }
 }
 function vaiPrima() {
   if (!renderer.xr.isPresenting) { msg.di('La prima persona si gioca con il visore: da qui puoi fare l’allenatore'); return; }
   dissolvi(() => {
     if (atl.modo === 'aria') { atl.modo = 'terra'; atl.pos.y = pavimentoY(atl.pos.x, atl.pos.z); }
-    atl.mossa = atl.coda = atl.meta = atl.gessoT = null; S.vista = 'prima'; S.aria = false; S.vel.set(0, 0, 0);
+    atl.mossa = atl.coda = atl.meta = atl.gessoT = null; S.vista = 'prima'; S.aria = false; S.vel.set(0, 0, 0); atl.liberaPiedi();
     if (atl.attaccato) { atl.modo = 'parete'; atl.testa(b); b.addScaledVector(atl.w.n, .14); mettiTesta(b, verso(V().copy(b).add(atl.w.n), b)); for (const H of atl.H) H.blocco = !!H.presa; S.terra = false; audio.parla('prima_persona', true); msg.di('Premi i grilletti per riprendere le prese', 5); }
     else { atl.modo = 'terra'; S.terra = true; mettiTesta(atl.pos, verso(V().copy(atl.pos).add(atl.dir), atl.pos), pavimentoY(atl.pos.x, atl.pos.z)); audio.parla('prima_terra', true); }
     applica('atleta');
@@ -125,7 +128,7 @@ function leggi(frame) {
   const s = renderer.xr.getSession(), rs = renderer.xr.getReferenceSpace(); if (!s || !frame) return; const vp = frame.getViewerPose(rs); if (vp) { testaL.copy(vp.transform.position); testaQ.copy(vp.transform.orientation); }
   for (const sr of s.inputSources) {
     const i = sr.handedness === 'left' ? 0 : sr.handedness === 'right' ? 1 : -1; if (i < 0 || !sr.gripSpace || !sr.gamepad) continue; const k = C[i], g = frame.getPose(sr.gripSpace, rs), r = frame.getPose(sr.targetRaySpace, rs); k.gp = sr.gamepad; if (g) { k.gl.copy(g.transform.position); k.gq.copy(g.transform.orientation); k.ok = true; } if (r) { k.rl.copy(r.transform.position); k.rq.copy(r.transform.orientation); }
-    k.tp = k.tr; k.tr = sr.gamepad.buttons[0]?.value || 0; const pr = k.pr; k.pr = k.pr ? k.tr > .3 : k.tr > .5; k.giu = k.pr && !pr; k.su = !k.pr && pr; if (k.giu) k.tG = ora; k.ax[0] = sr.gamepad.axes[2] || 0; k.ax[1] = sr.gamepad.axes[3] || 0; for (let j = 3; j < 6; j++) { k.bp[j] = k.b[j]; k.b[j] = !!sr.gamepad.buttons[j]?.pressed; }
+    k.tp = k.tr; k.tr = sr.gamepad.buttons[0]?.value || 0; const pr = k.pr; k.pr = k.pr ? k.tr > .3 : k.tr > .5; k.giu = k.pr && !pr; k.su = !k.pr && pr; if (k.giu) k.tG = ora; const lp = k.lat; k.lat = lp ? (sr.gamepad.buttons[1]?.value || 0) > .3 : (sr.gamepad.buttons[1]?.value || 0) > .6; k.piede = k.lat && !lp; k.ax[0] = sr.gamepad.axes[2] || 0; k.ax[1] = sr.gamepad.axes[3] || 0; for (let j = 3; j < 6; j++) { k.bp[j] = k.b[j]; k.b[j] = !!sr.gamepad.buttons[j]?.pressed; }
   }
 }
 const premuto = (i, j) => C[i].b[j] && !C[i].bp[j];
@@ -204,12 +207,13 @@ function maniPrima(dt) {
 function aggMani(dt) { for (let i = 0; i < 2; i++) { const H = atl.H[i], M = mani[i], m = M.mesh, s = H.presa && S.vista === 'prima' ? 1 - Math.exp(-dt * 28) : 1; m.position.lerp(H.polso, s); m.quaternion.slerp(H.quat, s); if (H.presa && H.forza < .28) m.position.x += Math.sin(ora * 70 + i) * .0022 * (1 - H.forza * 3); M.piega(M.curl + (H.pieg - M.curl) * Math.min(1, dt * 18)); if (Math.abs(M.gesso - H.gesso) > .045) { M.gesso = H.gesso; M.colora(PELLI[op.val('pelle')], 0, H.gesso); } } }
 
 // ---------------------------------------------------------------- ALLENATORE
-function ordina(i, h) { if (!h) return; const r = atl.ordina(i, h); if (r) rifiuta(r); else { audio.tic(); vibra(i, .3, 30); } }
+function ordina(i, h) { if (!h) return; const r = atl.ordina(i, h); if (r) rifiuta(r); else { audio.tic(); audio.parla(i ? 'mano_dx' : 'mano_sx'); vibra(i, .3, 30); } }
+function ordinaPiede(i, h) { if (!h) return; const r = atl.ordinaPiede(i, h); if (r) rifiuta(r); else { audio.tic(); audio.parla(i ? 'piede_dx' : 'piede_sx'); vibra(i, .3, 30); } }
 function allenatore(dt) {
   if (renderer.xr.isPresenting && !S.menu) {
     if (Math.abs(C[1].ax[0]) > .65) { if (!S.girato) { S.girato = true; ruota(-Math.sign(C[1].ax[0]) * op.val('rot') * Math.PI / 180); } } else if (Math.abs(C[1].ax[0]) < .3) S.girato = false;
     const L = cammina(dt, 1.9); S.vig = Math.max(S.vig, L * .5); if (premuto(0, 4)) gessoAtleta(); if (premuto(0, 5)) atl.cadi();
-    for (let i = 0; i < 2; i++) { const r = raggi[i]; r.h = C[i].ok ? cercaPresa(C[i].ro, C[i].rd) : null; if (C[i].giu) { if (r.h) ordina(i, r.h); else audio.no(); } }
+    for (let i = 0; i < 2; i++) { const r = raggi[i]; r.h = C[i].ok ? cercaPresa(C[i].ro, C[i].rd) : null; if (C[i].giu) { if (r.h) ordina(i, r.h); else audio.no(); } if (C[i].piede) { if (r.h) ordinaPiede(i, r.h); else audio.no(); } }
   }
   if (renderer.xr.isPresenting || tasti.size) { const pv = pavimentoY(testaW.x, testaW.z); contieni(); rig.p.y += (pv - rig.p.y) * (1 - Math.exp(-dt * 10)); }
   if (S.menu) return; if (atl.modo === 'parete' && !atl.mossa) atl.stanca(dt, .9); else if (atl.modo === 'terra') atl.stanca(dt); atl.regole(dt); atl.aggiornaAllenatore(dt, FIS());
@@ -217,6 +221,7 @@ function allenatore(dt) {
 function gessoAtleta() { if (atl.prendiGesso()) audio.tic(); }
 const puntata = V(), tmpP = { polsi: [], caviglie: [], punte: [] };
 function disegnaAtleta() { const k = corpi[op.val('atleta')]; if (!k.mesh.visible) return; tmpP.bacino = atl.bacino; tmpP.petto = atl.petto; tmpP.dx = atl.dx; tmpP.su = atl.su; tmpP.sguardo = atl.sguardo; for (let i = 0; i < 2; i++) { tmpP.polsi[i] = atl.H[i].polso; tmpP.caviglie[i] = atl.piedi[i].pos; tmpP.punte[i] = atl.piedi[i].punta; } k.posa(tmpP); const y = pavimentoY(atl.bacino.x, atl.bacino.z), h = atl.bacino.y - y; ombraA.position.set(atl.bacino.x, y + .008, atl.bacino.z); ombraA.scale.setScalar(1 + h * .35); ombraA.material.uniforms.o.value = Math.max(.12, .6 - h * .16); }
+function disegnaSegni() { segni.forEach((m, i) => { const P = atl.piedi[i]; m.visible = S.vista === 'allenatore' && !!P.fisso && !!P.presa && !S.menu; if (m.visible) { m.position.copy(P.presa.pos).addScaledVector(P.presa.n, .05).addScaledVector(UP, -.11 - P.presa.r * .6); m.lookAt(testaW); } }); }
 function disegnaRaggi() {
   const vr = renderer.xr.isPresenting; for (let i = 0; i < 2; i++) { const r = raggi[i], k = C[i], on = vr && k.ok && (S.menu || S.vista === 'allenatore'); r.l.visible = on; let L = 6; if (S.menu && on) { const h = pan.punta(k.ro, k.rd); L = h ? h.distance : 2; r.zona = h ? h.zona : -1; r.an.visible = false; } else { const h = S.vista === 'allenatore' ? r.h : null; r.an.visible = !!h && !S.menu; if (h) { L = h.pos.distanceTo(k.ro); r.an.position.copy(h.pos).addScaledVector(h.n, h.d + .01); r.an.quaternion.setFromUnitVectors(a.set(0, 0, 1), h.n); r.an.scale.setScalar(h.r * 1.35 * (i ? 1 : 1.12)); } } if (on) { r.l.position.copy(k.ro); r.l.quaternion.setFromUnitVectors(a.set(0, 0, -1), k.rd); r.l.scale.setScalar(L); } }
   if (S.menu) { const z = raggi[1].zona >= 0 ? raggi[1].zona : raggi[0].zona; pan.evidenzia(z ?? -1); for (let i = 0; i < 2; i++) if (C[i].giu && raggi[i].zona >= 0) { audio.tic(); vibra(i, .3, 30); C[i].giu = false; pan.zone[raggi[i].zona].fn(); break; } }
@@ -227,9 +232,9 @@ const mouse = { x: .12, y: Math.PI / 2, giu: null, mosso: 0, nx: 0, ny: 0 }, tas
 dom.addEventListener('pointerdown', e => { mouse.giu = e.button; mouse.mosso = 0; dom.setPointerCapture(e.pointerId); audio.avvia(); });
 dom.addEventListener('pointermove', e => { mouse.nx = e.clientX / innerWidth * 2 - 1; mouse.ny = 1 - e.clientY / innerHeight * 2; mouse.tocco = e.pointerType === 'touch'; if (mouse.giu !== null) { mouse.mosso += Math.abs(e.movementX) + Math.abs(e.movementY); if (mouse.mosso > 6) { mouse.y += e.movementX * .0035; mouse.x = Math.min(1.2, Math.max(-.9, mouse.x + e.movementY * .0035)); } } });
 const rayM = new T.Raycaster(); const presaMouse = () => { rayM.setFromCamera({ x: mouse.nx, y: mouse.ny }, camera); return cercaPresa(rayM.ray.origin, rayM.ray.direction); };
-dom.addEventListener('pointerup', e => { mouse.nx = e.clientX / innerWidth * 2 - 1; mouse.ny = 1 - e.clientY / innerHeight * 2; if (mouse.giu !== null && mouse.mosso <= 6 && S.pronto && !renderer.xr.isPresenting) ordina(mouse.giu === 2 || $('destra').getAttribute('aria-pressed') === 'true' ? 1 : 0, presaMouse()); mouse.giu = null; });
+dom.addEventListener('pointerup', e => { mouse.nx = e.clientX / innerWidth * 2 - 1; mouse.ny = 1 - e.clientY / innerHeight * 2; if (mouse.giu !== null && mouse.mosso <= 6 && S.pronto && !renderer.xr.isPresenting) { const [parte, lato] = arto.split('_'), i = mouse.giu === 2 ? 1 : +lato; (parte === 'piede' ? ordinaPiede : ordina)(i, presaMouse()); } mouse.giu = null; });
 addEventListener('keydown', e => { if (e.target.closest?.('dialog,button')) return; const k = e.key.toLowerCase(); if ('wasd'.includes(k) || k.startsWith('arrow')) tasti.add(k); if (k === 'x') gessoAtleta(); if (k === 'y') atl?.cadi(); if (k === 'b') apriMenu(); if ('123'.includes(k)) vaiBlocco(+k - 1); }); addEventListener('keyup', e => tasti.delete(e.key.toLowerCase())); addEventListener('blur', () => tasti.clear());
-$('sinistra').onclick = $('destra').onclick = e => { for (const i of ['sinistra', 'destra']) $(i).setAttribute('aria-pressed', e.currentTarget.id === i); };
+let arto = 'mano_0'; const arti = document.querySelectorAll('[data-arto]'); arti.forEach(x => x.onclick = () => { arto = x.dataset.arto; arti.forEach(y => y.setAttribute('aria-pressed', x === y)); });
 $('bGesso').onclick = () => gessoAtleta(); $('bScendi').onclick = () => atl.cadi(); $('bMenu').onclick = apriMenu; $('chiudi').onclick = () => $('cruscotto').close(); $('apriOpz').onclick = () => $('cruscotto').showModal(); document.querySelectorAll('[data-blocco]').forEach(x => x.onclick = () => { audio.avvia(); vaiBlocco(+x.dataset.blocco); });
 $('prova').onclick = () => { audio.avvia(); document.body.classList.add('gioca'); vaiBlocco(0); }; $('torna').onclick = () => document.body.classList.remove('gioca');
 function pcCamera(dt) {
@@ -247,7 +252,7 @@ function passo(dt, frame) {
   if (vr) { if (premuto(1, 4) && !S.menu) cambiaVista(); if (premuto(1, 5)) S.menu ? chiudiMenu() : apriMenu(); }
   if (S.dopo) { S.buio = Math.min(1, S.buio + dt / .18); if (S.buio >= 1) { const f = S.dopo; S.dopo = null; f(); mondoCoord(); } } else S.buio = Math.max(0, S.buio - dt / .28);
   if (S.vista === 'prima') { const v = primaPersona(dt); S.vig = Math.max(S.vig, v); maniPrima(dt); } else allenatore(dt);
-  if (vr) disegnaRaggi();
+  if (vr) disegnaRaggi(); disegnaSegni();
   aggMani(dt); disegnaAtleta(); ombraA.visible = S.vista === 'allenatore'; aggMis(dt); nuv.agg(dt); msg.agg(dt);
   const co = op.val('comfort'); velo.material.uniforms.v.value = vr ? Math.min(1, S.vig) * [.25, .8, 1][co] : 0; velo.material.uniforms.n.value = S.buio; velo.visible = S.buio > .001 || velo.material.uniforms.v.value > .03;
   rigG.position.copy(rig.p); rigG.rotation.y = rig.y; S.fpsN++; S.fpsT += dt; if (S.fpsT > .5) { S.fps = Math.round(S.fpsN / S.fpsT); if (fpsP.m.visible) fpsP.scrivi(`${S.fps} fps`); S.fpsN = S.fpsT = 0; }

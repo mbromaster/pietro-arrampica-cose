@@ -1,6 +1,6 @@
 // SALA: pareti, materassi, soffitto, arredi, luci precalcolate, prese e blocchi.
 // Tutto è creato dal codice. Le luci sono "cotte" nei colori dei vertici: niente luci dinamiche sulla sala.
-import * as T from '../lib/three.module.min.js';
+import * as T from '../lib/three.module.min.js?v=2';
 
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const UP = V(0, 1, 0);

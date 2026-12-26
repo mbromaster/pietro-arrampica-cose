@@ -1,6 +1,6 @@
 // MANI E ATLETA: forme generate da formule (nessun modello esterno), con scheletro per l'animazione.
-import * as T from '../lib/three.module.min.js';
-import { tela } from './mondo.js';
+import * as T from '../lib/three.module.min.js?v=2';
+import { tela } from './mondo.js?v=2';
 // Grafica originale della squadra: profilo di cime con tre prese, e il nome del gioco
 const stampaMaglia = () => tela(1024, 700, (x, W, H) => {
   const o = '#f5a524'; x.strokeStyle = o; x.fillStyle = o; x.lineWidth = 40; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(270, 270); x.lineTo(430, 70); x.lineTo(530, 190); x.lineTo(620, 100); x.lineTo(760, 270); x.stroke();

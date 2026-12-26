@@ -1,5 +1,5 @@
 // SUONI creati dal codice + VOCE italiana (file mp3 inclusi)
-const FRASI = ['benvenuto', 'via', 'facile', 'medio', 'difficile', 'top', 'top2', 'caduta', 'caduta2', 'presa_cede', 'magnesite', 'allenatore', 'prima_persona', 'prima_terra', 'lontana', 'altro_colore'];
+const FRASI = ['benvenuto', 'via', 'facile', 'medio', 'difficile', 'top', 'top2', 'caduta', 'caduta2', 'presa_cede', 'magnesite', 'allenatore2', 'mano_sx', 'mano_dx', 'piede_sx', 'piede_dx', 'prima_mani', 'piede_lontano', 'piede_alto', 'prima_persona', 'prima_terra', 'lontana', 'altro_colore'];
 export class Audio2 {
   constructor() { this.voci = {}; this.dati = {}; for (const f of FRASI) fetch(`audio/${f}.mp3`).then(r => r.arrayBuffer()).then(b => this.dati[f] = b).catch(() => {}); }
   async avvia() {
