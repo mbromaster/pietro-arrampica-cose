@@ -1,9 +1,9 @@
 // CRUSCOTTO: opzioni condivise tra la pagina web e il pannello nel visore.
-import * as T from '../lib/three.module.min.js?v=6';
-import { NOMI } from './carriera.js?v=6';
-import { ALLESTIMENTI } from './allestimenti.js?v=6';
-import { BLOCCHI, COLORI } from './mondo.js?v=6';
-import { PELLI, MAGLIE } from './corpo.js?v=6';
+import * as T from '../lib/three.module.min.js?v=7';
+import { NOMI } from './carriera.js?v=7';
+import { ALLESTIMENTI } from './allestimenti.js?v=7';
+import { BLOCCHI, COLORI } from './mondo.js?v=7';
+import { PELLI, MAGLIE } from './corpo.js?v=7';
 export const OPZ = [
   { id: 'allest', nome: 'Allestimento', v: ALLESTIMENTI.map((a, i) => [`${i + 1}`, i]), titoli: ALLESTIMENTI.map(a => a.nome), def: 0 },
   { id: 'ris', nome: 'Risoluzione', v: [['Molto bassa', .6], ['Bassa', .8], ['Media', 1], ['Alta', 1.2], ['Massima', 1.4]], def: 2, nota: 'cambia al prossimo ingresso in VR' },

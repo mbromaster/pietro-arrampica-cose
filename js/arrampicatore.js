@@ -6,9 +6,9 @@
 //  · il baricentro resta vicino alla parete e sopra gli appoggi; senza piedi il corpo oscilla come un pendolo
 //  · la mano segue un profilo di velocità a campana, la scapola si alza con il braccio, il tallone si alza se serve
 //  · la forza sulle mani viene dall'equilibrio dei momenti tra mani, piedi e baricentro
-import * as T from '../lib/three.module.min.js?v=6';
-import { distParete, sporgenza, puntoParete, tDaH, pavimentoY } from './mondo.js?v=6';
-import { L1, L2, G1, G2 } from './corpo.js?v=6';
+import * as T from '../lib/three.module.min.js?v=7';
+import { distParete, sporgenza, puntoParete, tDaH, pavimentoY } from './mondo.js?v=7';
+import { L1, L2, G1, G2 } from './corpo.js?v=7';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
 const a = V(), b = V(), c = V(), d = V(), e = V(), m = new T.Matrix4();
 const n_ = V(), s_ = V(), nn = V(), tp = V(), tb = V(), q1 = V(), q2 = V(), ind = V(), sx_ = V(), oP = V(), oB = V();
@@ -299,7 +299,9 @@ export class Arrampicatore {
       if (L > .05) { a.normalize(); this.pos.addScaledVector(a, Math.min(L, V0 * dt * Math.max(.35, this.and))); muove = true; q1.copy(L > .4 ? a.negate() : this.meta.w.n); this.giraVerso(q1, dt * (L > .4 ? 5.5 : 7)); this.passo += dt * 6.4; const f = Math.floor(this.passo / Math.PI); if (f !== this.uf) { this.uf = f; this.ev.passo(); } }
       else { this.giraVerso(this.meta.w.n, dt * 7); if (this.dir.dot(this.meta.w.n) > .985 && this.and < .15) { const q = this.meta; this.meta = null; this.w = q.w; this.nS.copy(q.h.n); this.suS.copy(q.h.su); this.vP.set(0, 0, 0); this.vB.set(0, 0, 0); this.tors = this.incl = 0; for (const p of this.piedi) { p.aP.copy(p.punta); p.t = 1; p.tipo = 'terra'; p.presa = null; p.eta = 0; } this.inizia(q.i, q.h, false, true); this.mossa.fase = 2; this.mossa.dur2 = .12; return; } }
     }
-    this.and += ((muove ? 1 : 0) - this.and) * Math.min(1, dt * 6); const py = pavimentoY(this.pos.x, this.pos.z); this.pos.y += (py - this.pos.y) * Math.min(1, dt * 10);
+    const L0 = this.libero; if (L0 && !this.meta) { // prima persona al computer: il corpo segue lo sguardo e i tasti
+      this.giraVerso(q1.set(Math.sin(L0.yaw), 0, Math.cos(L0.yaw)), dt * 9); if (L0.muove && !this.att) { muove = true; this.passo += dt * 7.6; const f = Math.floor(this.passo / Math.PI); if (f !== this.uf) { this.uf = f; this.ev.passo(); } } }
+    this.and += ((muove ? 1 : 0) - this.and) * Math.min(1, dt * 6); const py = pavimentoY(this.pos.x, this.pos.z, L0 ? this.pos.y : 0); this.pos.y += (py - this.pos.y) * Math.min(1, dt * 10);
     // cammino: appoggio 60%, volo 40%; bacino e spalle ruotano in senso opposto
     const cic = this.passo, tw = Math.sin(cic) * .10 * this.and, resp = Math.sin(this.tempo * 1.7) * .004; this.dx.crossVectors(UP, this.dir).normalize(); q2.copy(this.dx);
     this.bacino.copy(this.pos).addScaledVector(this.dir, die + .012 * this.and); this.bacino.y += h - .035 * this.and + .016 * this.and * Math.cos(cic * 2); this.bacino.addScaledVector(q2, Math.sin(cic) * .018 * this.and);

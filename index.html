@@ -3,17 +3,27 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pietro arrampica cose · arrampicata VR</title>
-<meta name="description" content="Gioco di arrampicata boulder in realtà virtuale per Meta Quest 3, dal browser.">
+<meta name="description" content="Gioco di arrampicata boulder dal browser: in realtà virtuale con Meta Quest 3 oppure al computer con mouse e tastiera.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231b6b63'/><path d='M6 24 13 9l5 9 6-9' fill='none' stroke='%23efece4' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
-<link rel="stylesheet" href="stile.css?v=6">
+<link rel="stylesheet" href="stile.css?v=7">
 </head>
 <body>
 <div id="scena"></div>
 <main id="intro">
   <h1>Pietro arrampica cose</h1>
-  <p class="sotto">Boulder in realtà virtuale per Meta Quest 3. Prototipo, fase 1.</p>
-  <div class="azioni"><button id="entra" class="primo" disabled>Entra in VR</button><button id="apriOpz">Cruscotto</button><button id="apriCarr">Carriera</button><button id="prova" disabled>Prova qui la vista allenatore</button></div>
+  <p class="sotto">Boulder in realtà virtuale con Meta Quest 3, oppure al computer. Prototipo, fase 1.</p>
+  <div class="azioni"><button id="entra" class="primo" disabled>Entra in VR</button><button id="prova" disabled>Gioca dal PC</button><button id="apriOpz">Cruscotto</button><button id="apriCarr">Carriera</button></div>
   <p id="stato" role="status">Carico…</p>
+  <table><caption>Comandi al PC</caption><tbody>
+    <tr><th>Mouse</th><td>Guarda intorno. Esc libera il mouse e mette in pausa, un clic riprende</td></tr>
+    <tr><th>Tasto sinistro o Q</th><td>Mano sinistra sulla presa puntata</td></tr>
+    <tr><th>Tasto destro o E</th><td>Mano destra sulla presa puntata</td></tr>
+    <tr><th>Maiusc + clic, o Z e C</th><td>Piede sinistro e piede destro. Senza ordini vanno da soli</td></tr>
+    <tr><th>W A S D o frecce</th><td>Cammina, solo a terra</td></tr>
+    <tr><th>X</th><td>Magnesite</td></tr><tr><th>Spazio</th><td>Lascia la parete</td></tr>
+    <tr><th>V</th><td>Passa da prima persona a vista allenatore</td></tr>
+    <tr><th>1-8</th><td>Vai a un blocco dell’allestimento</td></tr><tr><th>B</th><td>Cruscotto</td></tr>
+    <tr><th>Rotella</th><td>Scorre l’elenco sullo schermo della parete 40°</td></tr></tbody></table>
   <table><caption>Comandi nel visore</caption><thead><tr><th></th><th>Prima persona</th><th>Allenatore</th></tr></thead><tbody>
     <tr><th>Grilletti</th><td>Tieni premuto per afferrare, rilascia per staccare</td><td>Manda quella mano sulla presa puntata</td></tr>
     <tr><th>Pulsanti laterali</th><td>Nessuna funzione: i piedi vanno da soli</td><td>Mandano quel piede sulla presa puntata</td></tr>
@@ -28,13 +38,18 @@
 </main>
 <div id="barra">
   <div class="gruppo"><label>Allestimento <select id="allest"></select></label></div><div class="gruppo" id="blocchi" role="group" aria-label="Blocco"></div>
-  <div class="gruppo" role="group" aria-label="Cosa muovere"><button data-arto="mano_0" aria-pressed="true">Mano sinistra</button><button data-arto="mano_1" aria-pressed="false">Mano destra</button><button data-arto="piede_0" aria-pressed="false">Piede sinistro</button><button data-arto="piede_1" aria-pressed="false">Piede destro</button></div>
-  <div class="gruppo"><button id="bGesso">Magnesite</button><button id="bScendi">Scendi</button><button id="bMuro">Parete 40°</button><button id="bCampus">Campus</button><button id="bCarr">Carriera</button><button id="bSop">Ingresso</button><button id="bMenu">Cruscotto</button><button id="torna">Pagina iniziale</button></div>
-  <p>Scegli mano o piede, poi clicca una presa (tasto destro del mouse: sempre il lato destro). Trascina per guardare, W A S D per spostarti.</p>
+  <div class="gruppo" id="gArti" role="group" aria-label="Cosa muovere"><button data-arto="mano_0" aria-pressed="true">Mano sinistra</button><button data-arto="mano_1" aria-pressed="false">Mano destra</button><button data-arto="piede_0" aria-pressed="false">Piede sinistro</button><button data-arto="piede_1" aria-pressed="false">Piede destro</button></div>
+  <div class="gruppo"><button id="bVista">Prima persona</button><button id="bGesso">Magnesite</button><button id="bScendi">Scendi</button><button id="bMuro">Parete 40°</button><button id="bCampus">Campus</button><button id="bCarr">Carriera</button><button id="bSop">Ingresso</button><button id="bMenu">Cruscotto</button><button id="torna">Pagina iniziale</button></div>
+  <p class="aiAll">Scegli mano o piede, poi clicca una presa (tasto destro del mouse: sempre il lato destro). Trascina per guardare, W A S D per spostarti.</p>
+  <p class="aiPausa">In pausa. Clicca sulla scena per riprendere.</p>
+  <p class="aiTra">Trascina per guardare. Punta una presa e premi Q per la mano sinistra, E per la destra.</p>
 </div>
+<div id="mirino" aria-hidden="true"></div>
+<div id="tenuta" aria-hidden="true"><div><span>Mano sinistra</span><b><i id="ten0"></i></b><b class="mag"><i id="mag0"></i></b></div><div><span>Mano destra</span><b><i id="ten1"></i></b><b class="mag"><i id="mag1"></i></b></div></div>
+<p id="aiuto" aria-hidden="true">Clic: mani · Maiusc + clic: piedi · WASD: cammina · X: magnesite · Spazio: lascia · V: vista · Esc: menu</p>
 <p id="messaggio" role="status" hidden></p>
 <dialog id="cruscotto" aria-label="Cruscotto"><header><h2>Cruscotto</h2><button id="chiudi">Chiudi</button></header><p>Le scelte restano salvate in questo browser. La risoluzione si applica quando entri in VR: se il contatore scende sotto 72 fps, abbassala di un livello.</p><div id="opzioni"></div></dialog>
 <dialog id="carriera" aria-label="Carriera"><header><h2>Carriera di Pietro</h2><button id="chiudiC">Chiudi</button></header><p>Livello attuale su strapiombo: <strong class="livello"></strong></p><div class="barre"></div><p class="giorno"></p><p>Campus: soprattutto potenza. Parete 40°: soprattutto dita. Blocchi in sala: resistenza. La velocità di crescita si sceglie nel cruscotto.</p><div class="scelte"><button id="dormi">Vai a dormire</button><button id="esporta">Esporta</button><button id="importa">Importa</button><button id="azzera">Azzera</button></div><input type="file" id="fileImporta" accept=".json,application/json" hidden><p class="esito" role="status"></p></dialog>
-<script type="module" src="js/main.js?v=6"></script>
+<script type="module" src="js/main.js?v=7"></script>
 </body>
 </html>
