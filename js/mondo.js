@@ -1,9 +1,11 @@
 // SALA: pareti, materassi, soffitto, arredi, luci precalcolate, prese e blocchi.
 // Tutto è creato dal codice. Le luci sono "cotte" nei colori dei vertici: niente luci dinamiche sulla sala.
-import * as T from '../lib/three.module.min.js?v=5';
+import * as T from '../lib/three.module.min.js?v=6';
 
-import { creaRetro } from './retro.js?v=5';
-import { ALLESTIMENTI } from './allestimenti.js?v=5';
+import { MURO } from './muro40.js?v=6';
+export { MURO };
+import { creaRetro } from './retro.js?v=6';
+import { ALLESTIMENTI } from './allestimenti.js?v=6';
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const UP = V(0, 1, 0);
 export const MAT_H = 0.32;                       // altezza materassi
@@ -37,11 +39,12 @@ export const PARETI = [
     { s: 2.3, p: [[0, 0], [0, 2.25], [1.15, 2.55], [1.75, 3.55], [2.2, 4.7]] },
     { s: 5.2, p: [[0, 0], [0, 2.25], [1.2, 2.55], [1.8, 3.55], [2.3, 4.7]] },
     { s: 6, p: [[0, 0], [.1, 1.9], [.3, 2.6], [.6, 3.6], [.8, 4.7]] },
-    { s: 6.7, p: [[0, 0], [.2, .9], [.75, 2.2], [1.3, 3.5], [1.8, 4.7]] },
-    { s: 9.5, p: [[0, 0], [.2, .9], [.75, 2.2], [1.3, 3.5], [1.8, 4.7]] },
-    { s: 10, p: [[0, 0], [.1, .9], [.3, 2.2], [.4, 3.5], [.5, 4.7]] }] },
-  // pannello in legno all'angolo, rivolto verso i materassi
-  { nome: 'legno', libera: true, o: V(6, 0, 4.95), u: V(-1, 0, 0), n: V(0, 0, -1), L: 2.1, col: [{ s: 0, p: [[0, 0], [0, 1.1], [0, 2.2], [0, 3.3], [0, 4.4]] }, { s: 2.1, p: [[0, 0], [0, 1.1], [0, 2.2], [0, 3.3], [0, 4.4]] }] },
+    // parete a 40 gradi: zoccolo, tavola inclinata, fascia alta
+    { s: 6.72, legno: true, p: [[0, 0], [.03, .72], [1.055, 1.945], [2.08, 3.17], [2.14, 4.7]] },
+    { s: 9.48, p: [[0, 0], [.03, .72], [1.055, 1.945], [2.08, 3.17], [2.14, 4.7]] },
+    { s: 9.62, p: [[0, 0], [.05, .9], [.08, 2.2], [.1, 3.5], [.12, 4.7]] }, { s: 10, p: [[0, 0], [.05, .9], [.08, 2.2], [.1, 3.5], [.12, 4.7]] }] },
+  // campus board, a destra della parete a 40 gradi: 18 gradi di strapiombo, solo mani
+  { nome: 'campus', libera: true, campus: true, o: V(6, 0, 4.92), u: V(0, 0, 1), n: V(-1, 0, 0), L: 1.6, col: [{ s: 0, legno: true, p: [[.28, 0], [.28, 1.55], [.48, 1.66], [1.2, 3.88], [1.22, 4.5]] }, { s: 1.6, p: [[.28, 0], [.28, 1.55], [.48, 1.66], [1.2, 3.88], [1.22, 4.5]] }] },
 ];
 
 function colonna(w, s) {
@@ -104,7 +107,7 @@ export function sporgenza(w, s, h) {
   for (let k = 0; k < 4; k++) if (h <= q[k + 1][1]) { const f = Math.max(0, (h - q[k][1]) / (q[k + 1][1] - q[k][1])); return q[k][0] + (q[k + 1][0] - q[k][0]) * f; }
   return q[4][0];
 }
-export const pavimentoY = (x, z, y = 0) => sullaScala(x, z) ? (z - SOP.scala.z0) / (SOP.scala.z1 - SOP.scala.z0) * SOP.y : y > 1.9 && sulSoppalco(x, z) ? SOP.y : z > ZM ? 0 : (x > BUCA.x0 && x < BUCA.x1 && z > BUCA.z0) ? 0 : MAT_H;
+export const pavimentoY = (x, z, y = 0) => sullaScala(x, z) ? (z - SOP.scala.z0) / (SOP.scala.z1 - SOP.scala.z0) * SOP.y : y > 1.9 && sulSoppalco(x, z) ? SOP.y : z > ZM ? (x > 3.5 && z < 6.6 ? MAT_H : 0) : (x > BUCA.x0 && x < BUCA.x1 && z > BUCA.z0) ? 0 : MAT_H;
 
 // ---------------------------------------------------------------- LUCI PRECALCOLATE
 const NEON = [[-3.4, 5.05, 6.7, 1], [.4, 5.05, 6.9, 0], [-1.6, 5.05, 11.4, 1], [3.2, 5.05, 11.4, 0], [-1.2, 5.05, 14.8, 0], [3.0, 5.05, 14.6, 1], [-1.6, 2.6, 10.9, 0], [2.4, 2.6, 10.9, 0]].map(([x, y, z, d]) => ({ p: V(x, y, z), dir: d, dietro: true }));
@@ -203,7 +206,7 @@ export const COLORI = { giallo: '#f2c20c', blu: '#1457c8', rosso: '#d81e20', ver
 // q = quanto affatica (più basso = più comoda)
 export const TIPI = {
   giuga: { q: .55, r: .085, d: .075 }, svaso: { q: 1.45, r: .11, d: .06 }, tacca: { q: 1.55, r: .065, d: .032 },
-  pinza: { q: 1.15, r: .075, d: .065 }, anello: { q: .75, r: .09, d: .06 }, volume: { q: 1.6, r: .2, d: .12 }, piede: { q: 2.2, r: .035, d: .03 },
+  pinza: { q: 1.15, r: .075, d: .065 }, anello: { q: .75, r: .09, d: .06 }, volume: { q: 1.6, r: .2, d: .12 }, listello: { q: 1.35, r: .115, d: .03 }, cilindro: { q: .85, r: .115, d: .085 }, piede: { q: 2.2, r: .035, d: .03 },
 };
 function geoPresa(tipo, r, d) {
   if (tipo === 'anello') { const g = new T.TorusGeometry(r * .68, r * .3, 8, 18); g.scale(1, 1.15, 1.15); g.translate(0, 0, r * .1); return g; }
@@ -241,6 +244,10 @@ function puntiBlocco(b) { const w = PARETI[b.w]; b.punto = suParete(w, (b.prese[
 // versione senza grafica, usata per collaudare i blocchi
 export function soloPrese(dati) { caricaBlocchi(dati); const L = []; BLOCCHI.forEach((b, bi) => { b.lista = b.prese.map(([s, t, tipo, k, rot, m]) => { const h = datiPresa(b.w, s, t, tipo, k, rot); h.blocco = bi; h.start = m === 'P'; h.top = m === 'T'; h.col = b.col; h.id = L.length; L.push(h); return h; }); puntiBlocco(b); }); return L; }
 
+// griglia della parete a 40 gradi: colonna 0-10 (A-K), riga 1-18; riga 0 = zoccolo
+export const cella = (c, r) => r ? [8.1 + (c - 5) * .222, 1 + (r - .3) * .176 / 1.6] : [8.1 + (c - 5) * .222, c % 2 ? .82 : .6];
+export const LISTELLI = 9, CORSIE = [['listello', .30, .75, .024], ['listello', .80, 1, .036], ['cilindro', 1.30, 1, .085]];
+export function preseCampus() { const L = [], w = PARETI[3]; for (let k = 0; k < 3; k++) for (let n = 1; n <= LISTELLI; n++) for (const lato of [0, 1]) { const [tipo, s, kk] = CORSIE[k], h = datiPresa(3, s + (lato ? .11 : -.11), tDaH(w, s, 1.95 + (n - 1) * .2285), tipo, 1, 0); h.q = TIPI[tipo].q / kk; h.d = CORSIE[k][3]; h.campus = { k, n, lato }; delete h.P; L.push(h); } return L; }
 function creaPrese(gruppo, matPrese, na) {
   seme = 777 + na * 1013;
   const lista = [], matr = new T.Matrix4(), occ = [];
@@ -279,8 +286,6 @@ function creaPrese(gruppo, matPrese, na) {
   }
   // prese della foto che non fanno parte di un blocco
   const foto = ALLESTIMENTI[na].extra; if (foto) for (const [wi, s, t, tipo, col, k, rot, interno] of foto) { const bi = BLOCCHI.findIndex(b => b.col === col && !interno && b.w === wi); metti(wi, s, t, tipo, col, { k, rot, interno, blocco: bi < 0 ? undefined : bi }); }
-  // pannello in legno
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 12; j++) { const s = .25 + i * .4 + (j % 2) * .1; if (s > 1.95) continue; const gr = i % 2 === 0; metti(3, s, tDaH(PARETI[3], s, .7 + j * .3), gr ? ['svaso', 'giuga'][j % 2] : ['tacca', 'piede', 'pinza'][j % 3], 'cotto', { k: gr ? 1.0 : .95, rot: 0 }); }
   // 2) altre prese della sala: solo colori fuori scala, così i blocchi si leggono bene
   const tinte = ['viola', 'rosa', 'acqua', 'arancio'];
   PARETI.forEach((w, wi) => {
@@ -294,11 +299,10 @@ function creaPrese(gruppo, matPrese, na) {
       metti(wi, s, t, tipo, c); n++;
     }
   });
-  // 3) pannello di allenamento fitto di prese piccole
-  for (let i = 0; i < 13; i++) for (let j = 0; j < 14; j++) {
-    const s = 6.95 + i * .2 + (j % 2) * .1, h = 1.0 + j * .24; if (s > 9.3) continue;
-    metti(2, s, tDaH(PARETI[2], s, h), j % 3 ? 'piede' : 'tacca', ['legno', 'legno', 'acqua', 'legno', 'viola', 'legno'][Math.floor(rnd() * 6)], { k: tra(.8, 1.05) });
-  }
+  // 3) parete a 40 gradi: disposizione fissa su griglia 11 x 18, più gli appoggi gialli dello zoccolo
+  for (const [c, r, tipo, k, rot, col] of MURO.prese) { const [ss, t] = cella(c, r), h = metti(2, ss, t, tipo, col, { k, rot }); h.muro = [c, r]; if (!r) h.zoccolo = true; }
+  // 4) campus board: prese senza grafica propria (i listelli sono negli arredi)
+  for (const h of preseCampus()) { h.id = lista.length; h.col = 'legno'; lista.push(h); }
   lotti.forEach(l => { const m = new T.Mesh(l.geo(), matPrese); m.matrixAutoUpdate = false; gruppo.add(m); });
   const mo = new T.ShaderMaterial({
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
@@ -338,8 +342,9 @@ export async function creaMondo(scene, renderer, avanza = () => {}) {
   // pareti
   const giunti = new Lotto(), mp = mb(tp), mw = mb(tl);
   PARETI.forEach(w => {
-    const l = new Lotto();
+    const lm = new Lotto(), lw = new Lotto(); let l;
     for (let c = 0; c < w.col.length - 1; c++) for (let k = 0; k < 4; k++) {
+      l = w.col[c].legno ? lw : lm;
       const s0 = w.col[c].s, s1 = w.col[c + 1].s, nu = Math.ceil((s1 - s0) / .28), nv = 5, b0 = l.p.length / 3;
       for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
         const s = s0 + (s1 - s0) * Math.min(.9999, Math.max(.0001, i / nu)), t = k + Math.min(.9999, j / nv), p = suParete(w, s, t);
@@ -361,11 +366,12 @@ export async function creaMondo(scene, renderer, avanza = () => {}) {
           giunti.i.push(z, z + 1, z + 2, z, z + 2, z + 3);
         }
       };
+      if (w.col[c].legno) continue;
       if (k === 3) riga(s0, 3.01, s1, 3.01, .011, .03);
       if (k === 1) riga(s0, 1.0, s1, 1.0, .002, .10);
       if (c) riga(s0 + .004, k, s0 + .004, k + .999, .002, .12);
     }
-    add(l, w.libera ? mw : mp);
+    if (lm.i.length) add(lm, mp); if (lw.i.length) add(lw, mw);
   });
   await avanza('Accendo le luci');
 
@@ -422,9 +428,9 @@ export async function creaMondo(scene, renderer, avanza = () => {}) {
       const c = i % 2 ? [.03, .03, .03] : [.95, .72, .03], z = a.p.length / 3, o = A.n.clone().multiplyScalar(.006), L = luce(A.pos, A.n)[1], k = c.map(v => v * L);
       a.v(A.pos.clone().add(o).sub(q), A.n, k); a.v(C.pos.clone().add(o).sub(q), A.n, k); a.v(C.pos.clone().add(o).add(q), A.n, k); a.v(A.pos.clone().add(o).add(q), A.n, k); a.i.push(z, z + 1, z + 2, z, z + 2, z + 3);
     } };
-    lato(6.82, 1.0, 6.82, 3.95, 26); lato(6.82, 3.95, 9.4, 3.95, 18); lato(9.4, 1.0, 9.4, 3.95, 26); }
+lato(6.8, 1.02, 6.8, 2.98, 22); lato(9.4, 1.02, 9.4, 2.98, 22); }
   // zona dietro: scala, soppalco, parete da corda
-  const retro = creaRetro({ g, Lotto, luce, tela, cartello, a, cem: pav, pav, mat, piano, SOP, ZM, ZF: S.z1, H, geoPresa, mPrese, COLORI, OST: export_ostacoli, OST2: ostacoliSopra, SCALA, NUMERI, NOMECOL, rnd, tra });
+  const retro = creaRetro({ g, Lotto, luce, tela, cartello, a, cem: pav, pav, mat, piano, SOP, ZM, ZF: S.z1, H, geoPresa, mPrese, COLORI, OST: export_ostacoli, OST2: ostacoliSopra, SCALA, NUMERI, NOMECOL, rnd, tra, PARETI, CORSIE, LISTELLI, puntoParete, tDaH, profilo, suParete });
   add(mat, mb(tm)); add(pav, mb(tf));
   const arredi = add(a, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
   await avanza('Avvito le prese');
@@ -439,9 +445,16 @@ export async function creaMondo(scene, renderer, avanza = () => {}) {
   });
   cartello(g, banner, 2.5, .55, V(.2, 5.0, -3.85), V(0, 0, 1));
   let ga = null; const mondo = { gruppo: g, prese: [], pareti: PARETI, n: -1, insegne: retro.insegne };
+  let gl = null; const LUCI = ['#19d64a', '#2f7bff', '#ff2a22'];
+  mondo.accendi = b => {                           // illumina un blocco della parete a 40 gradi: verde partenza, blu intermedie, rosso arrivo
+    if (gl) { g.remove(gl); gl.geometry.dispose(); gl = null; } for (const h of mondo.prese) if (h.muro && !h.zoccolo) { h.blocco = null; h.start = h.top = false; } mondo.muro = b; if (!b) return;
+    const l = new Lotto(), M = new T.Matrix4(); for (const [c, r, ruolo] of b.p) { const h = mondo.prese.find(q => q.muro && q.muro[0] === c && q.muro[1] === r); if (!h) continue; h.blocco = 99; h.start = ruolo === 0; h.top = ruolo === 2; const P = puntoParete(h.w, h.s, h.t), x = P.su.clone().cross(P.n), col = hex(LUCI[ruolo]), R = Math.max(.062, h.r * 1.15); M.makeBasis(x, P.su, P.n).setPosition(P.pos.clone().addScaledVector(P.n, .012)); l.agg(new T.RingGeometry(R, R + .013, 28), M, col, true); M.setPosition(P.pos.clone().addScaledVector(P.n, .014).addScaledVector(P.su, -R - .028)); l.agg(new T.CircleGeometry(.013, 14), M, col.map(v => v * 1.3 + .1), true); }
+    gl = new T.Mesh(l.geo(), new T.MeshBasicMaterial({ vertexColors: true })); gl.matrixAutoUpdate = false; g.add(gl);
+  };
   mondo.allestisci = na => {                       // smonta le prese vecchie e monta quelle nuove
     if (ga) { g.remove(ga); ga.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (o.material !== mPrese) { o.material.map?.dispose(); o.material.dispose(); } }); }
     ga = new T.Group(); g.add(ga); caricaBlocchi(ALLESTIMENTI[na].blocchi); mondo.n = na; mondo.prese = creaPrese(ga, mPrese, na);
+    mondo.accendi(mondo.muro || null);
     BLOCCHI.forEach((b, bi) => {
       const t = tela(512, 200, (x, W, H2) => {
         x.fillStyle = '#17191b'; x.beginPath(); x.roundRect(0, 0, W, H2, 22); x.fill(); x.lineWidth = 6; x.strokeStyle = '#8b8f8d'; x.stroke(); x.fillStyle = COLORI[b.col]; x.beginPath(); x.roundRect(3, 3, 122, H2 - 6, [20, 0, 0, 20]); x.fill();

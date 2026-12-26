@@ -1,11 +1,11 @@
 // PERSONAGGI DI CONTORNO (inventati): il barista dell'angolo birra e la ragazza all'ingresso
-import * as T from '../lib/three.module.min.js?v=5';
-import { Corpo, Mano, PELLI } from './corpo.js?v=5';
-import { quatMano } from './arrampicatore.js?v=5';
-const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), a = V(), b = V(), f = V(), F = V(), P = V();
+import * as T from '../lib/three.module.min.js?v=6';
+import { Corpo, Mano, PELLI } from './corpo.js?v=6';
+import { quatMano } from './arrampicatore.js?v=6';
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), a = V(), b = V(), f = V(), F = V(), P = V(), G = V();
 export class Comparsa {
   constructor(scene, o) {
-    Object.assign(this, o); this.k = new Corpo(o.donna, o.aspetto); this.k.colora(PELLI[o.pelle], o.maglia); this.mani = [new Mano(0, .0052), new Mano(1, .0052)]; for (const m of this.mani) { m.colora(PELLI[o.pelle], 0, 0); if (o.donna) m.mesh.scale.setScalar(.93); scene.add(m.mesh); }
+    Object.assign(this, o); this.k = new Corpo(o.donna, o.aspetto); this.k.colora(PELLI[o.pelle], o.maglia); this.mani = [new Mano(0, .0040, true), new Mano(1, .0040, true)]; for (const m of this.mani) { m.colora(PELLI[o.pelle], 0, 0); if (o.donna) m.mesh.scale.set(.82, .93, .84); scene.add(m.mesh); }
     this.bocca = new T.Mesh(new T.SphereGeometry(.021, 10, 8), new T.MeshBasicMaterial({ color: '#7a2f2a' })); this.bocca.matrixAutoUpdate = false; scene.add(this.k.mesh, this.k.occhi, ...(this.k.ciuffi ? [this.k.ciuffi] : []), this.bocca);
     if (o.bicchiere) { const g = new T.Group(), c = (r, h, y, col) => { const m = new T.Mesh(new T.CylinderGeometry(r, r * .9, h, 14), new T.MeshPhongMaterial({ color: col, shininess: 60 })); m.position.y = y; g.add(m); }; c(.036, .13, 0, '#eda21c'); c(.038, .028, .078, '#f7f2e6'); scene.add(g); this.bic = g; }
     this.yaw = this.yaw0; this.t = Math.random() * 5; this.parla = 0; this.gesto = 0; this.pronto = true; this.ult = -99; this.sg = V().copy(this.pos).setY(this.pos.y + 1.5); this.p = { bacino: V(), petto: V(), su: V(0, 1, 0), suB: V(0, 1, 0), dx: V(), dxB: V(), tors: 0, terra: true, w: null, sguardo: this.sg, spalle: [V(), V()], polsi: [V(), V()], caviglie: [V(), V()], punte: [V(), V()] }; this.primo = true;
@@ -21,8 +21,8 @@ export class Comparsa {
     for (let i = 0; i < 2; i++) {
       const s = i ? 1 : -1, sp = p.spalle[i].copy(p.petto).addScaledVector(p.dx, s * this.k.sp).addScaledVector(p.su, .115); if (this.banco) a.copy(p.petto).addScaledVector(p.dx, s * .23).addScaledVector(UP, -.17).addScaledVector(f, .33); else a.copy(p.petto).addScaledVector(p.dx, s * (this.k.sp + .06)).addScaledVector(UP, -.37).addScaledVector(f, .05);
       let salu = 0; if (i) { if (this.bic) { b.copy(p.petto).addScaledVector(p.dx, .12).addScaledVector(UP, .02).addScaledVector(f, .42); a.lerp(b, this.g); } else { b.copy(p.petto).addScaledVector(p.dx, .30 + .05 * Math.sin(this.t * 9) * this.g).addScaledVector(UP, .27).addScaledVector(f, .20); a.lerp(b, this.g); salu = this.g; } }
-      p.polsi[i].lerp(a, this.primo ? 1 : 1 - Math.exp(-dt * 9)); F.subVectors(p.polsi[i], sp).normalize(); P.copy(p.dx).multiplyScalar(-s); if (salu > .3) { F.copy(UP).addScaledVector(p.dx, .25 * Math.sin(this.t * 9)).normalize(); P.copy(f); } else if (this.banco && !(i && this.g > .3)) { F.copy(f); P.copy(UP).negate(); } else if (this.bic && i) F.copy(f).addScaledVector(p.dx, -.2).normalize();
-      P.addScaledVector(F, -P.dot(F)).normalize(); const m = this.mani[i]; quatMano(F, P, m.mesh.quaternion); m.mesh.position.copy(p.polsi[i]); m.forma(this.bic && i && this.g > .3 ? 'anello' : null, salu > .3 ? 0 : .25, dt);
+      p.polsi[i].lerp(a, this.primo ? 1 : 1 - Math.exp(-dt * 9)); G.setFromMatrixPosition(this.k.ossa[5 + i].matrixWorld); if (this.primo) G.copy(sp); F.subVectors(p.polsi[i], G).normalize(); if (!this.banco && salu <= .3) F.addScaledVector(UP, -.45).normalize(); P.copy(p.dx).multiplyScalar(-s); if (salu > .3) { F.addScaledVector(UP, .45).addScaledVector(p.dx, .10 * Math.sin(this.t * 9)).normalize(); P.copy(f); } else if (this.banco && !(i && this.g > .3)) { F.copy(f); P.copy(UP).negate(); } else if (this.bic && i) F.copy(f).addScaledVector(p.dx, -.2).normalize();
+      P.addScaledVector(F, -P.dot(F)).normalize(); const m = this.mani[i]; quatMano(F, P, m.mesh.quaternion); m.mesh.position.copy(p.polsi[i]); m.forma(this.bic && i && this.g > .3 ? 'anello' : null, salu > .3 ? .04 : .2, dt);
       if (this.bic && i) { this.bic.visible = this.g > .15; this.bic.position.copy(p.polsi[1]).addScaledVector(F, .085).addScaledVector(P, .045); }
       p.punte[i].copy(this.pos).addScaledVector(p.dx, s * .115).addScaledVector(f, .10); p.punte[i].y += .035; p.caviglie[i].copy(p.punte[i]).addScaledVector(f, -.122); p.caviglie[i].y += .058;
     }

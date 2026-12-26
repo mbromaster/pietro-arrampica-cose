@@ -1,20 +1,24 @@
 // SUONI creati dal codice + VOCE italiana (file mp3 inclusi)
-const FRASI = ['benvenuto', 'via', 'ingresso', 'birra', 'aranciata', ...['bianco', 'giallo', 'verde', 'blu', 'rosso', 'nero'].map(c => 'col_' + c), ...Array.from({ length: 11 }, (_, i) => 'allest_' + (i + 1)), 'top', 'top2', 'caduta', 'caduta2', 'presa_cede', 'magnesite', 'allenatore2', 'mano_sx', 'mano_dx', 'piede_sx', 'piede_dx', 'prima_mani', 'piede_lontano', 'piede_alto', 'prima_persona', 'prima_terra', 'lontana', 'altro_colore'];
+// tutte le voci stanno in audio/voci.bin: lunghezza dell'indice, indice JSON [nome, byte], poi gli mp3 uno dopo l'altro
 export class Audio2 {
-  constructor() { this.voci = {}; this.dati = {}; for (const f of FRASI) fetch(`audio/${f}.mp3`).then(r => r.arrayBuffer()).then(b => this.dati[f] = b).catch(() => {}); }
+  constructor() {
+    this.voci = {}; this.dati = {};
+    fetch('audio/voci.bin?v=6').then(r => r.arrayBuffer()).then(b => { const n = new DataView(b).getUint32(0, true); let p = 4 + n; for (const [f, l] of JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))) { this.dati[f] = b.slice(p, p + l); p += l; } if (this.c) this.decodifica(); }).catch(() => {});
+  }
+  decodifica() { for (const f in this.dati) if (!this.voci[f]) this.c.decodeAudioData(this.dati[f].slice(0)).then(b => this.voci[f] = b).catch(() => {}); }
   async avvia() {
     if (this.c) return this.c.resume();
     const c = this.c = new (window.AudioContext || window.webkitAudioContext)(); this.vS = c.createGain(); this.vV = c.createGain(); this.vS.connect(c.destination); this.vV.connect(c.destination); this.applica();
     const n = c.sampleRate, b = this.rum = c.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = 170; g.gain.value = .035; s.connect(f).connect(g).connect(this.vS); s.start(); // ventilazione
-    for (const f of FRASI) if (this.dati[f]) c.decodeAudioData(this.dati[f].slice(0)).then(b => this.voci[f] = b).catch(() => {});
+    this.decodifica();
   }
   volumi(s, v) { this.gs = s; this.gv = v; this.applica(); }
   applica() { if (this.c) { this.vS.gain.value = this.gs ?? .8; this.vV.gain.value = this.gv ?? 1; } }
   parla(id, forza) {
     if (!this.c || !this.voci[id] || !(this.gv ?? 1)) return; const t = this.c.currentTime;
     if (this.fine > t) { if (!forza) return; try { this.src.stop(); } catch {} }
-    const s = this.src = this.c.createBufferSource(); s.buffer = this.voci[id]; s.connect(this.vV); s.start(); this.fine = t + s.buffer.duration + .1;
+    const s = this.src = this.c.createBufferSource(); s.buffer = this.voci[id]; s.connect(this.vV); s.start(); this.fine = t + s.buffer.duration + .1; return s.buffer.duration;
   }
   soffio(freq, q, dur, vol, tipo = 'bandpass', att = .005, fine) {
     if (!this.c) return; const c = this.c, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.rum; f.type = tipo; f.frequency.setValueAtTime(freq, t); if (fine) f.frequency.exponentialRampToValueAtTime(fine, t + dur); f.Q.value = q;

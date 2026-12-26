@@ -1,8 +1,8 @@
 // ZONA DIETRO: parete da corda, pannello in legno, scala, soppalco, bancone e arredi (ispirata alle foto, senza marchi reali)
-import * as T from '../lib/three.module.min.js?v=5';
+import * as T from '../lib/three.module.min.js?v=6';
 const V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
 const hex = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
-export function creaRetro({ g, Lotto, luce, tela, cartello, a, cem, pav, mat, piano, SOP, ZM, ZF, H, geoPresa, mPrese, COLORI, OST, OST2, SCALA, NUMERI, NOMECOL, rnd, tra }) {
+export function creaRetro({ g, Lotto, luce, tela, cartello, a, cem, pav, mat, piano, SOP, ZM, ZF, H, geoPresa, mPrese, COLORI, OST, OST2, SCALA, NUMERI, NOMECOL, rnd, tra, PARETI, CORSIE, LISTELLI, puntoParete, tDaH, profilo, suParete }) {
   const nero = [.035, .035, .04], ferro = [.05, .045, .045], leg = hex('#c9a878'), legS = hex('#7a4b28'), ar = hex('#ef6a1a'), bi = [.86, .85, .82], int = hex('#8f8157'), Y = SOP.y;
   const box = (x, y, z, sx, sy, sz, c, ry = 0) => a.box(x, y, z, sx, sy, sz, c, ry, 'uno'), tub = (p, q, r, c, s = 8) => a.tubo(p, q, r, c, s, 'uno');
   const ost = (x, z, hx, hz) => OST.push({ x, z, hx, hz }), os2 = (x, z, hx, hz) => OST2.push({ x, z, hx, hz });
@@ -11,7 +11,7 @@ export function creaRetro({ g, Lotto, luce, tela, cartello, a, cem, pav, mat, pi
 
   let insegne;
   // ---- involucro
-  piano(pav, -6, ZM, 6, 13.2, 0, [.74, .74, .75], 3); mat.quad(V(-6, 0, ZM), V(2.9, 0, 0), V(0, .32, 0), [.9, .9, .9], .5, 2.6); mat.quad(V(2.5, 0, ZM), V(3.5, 0, 0), V(0, .32, 0), [.9, .9, .9], .5, 2.6);
+  piano(pav, -6, ZM, 6, 13.2, 0, [.74, .74, .75], 3); mat.quad(V(-6, 0, ZM), V(2.9, 0, 0), V(0, .32, 0), [.9, .9, .9], .5, 2.6); mat.quad(V(2.5, 0, ZM), V(1.0, 0, 0), V(0, .32, 0), [.9, .9, .9], .5, 2.6);
   cem.quad(V(-6, H, ZM), V(12, 0, 0), V(0, 0, ZF - ZM), [.70, .67, .60], .8, 3);
   a.quad(V(6, 0, ZM), V(0, 0, ZF - ZM), V(0, H, 0), bi, .6, 3); a.quad(V(-6, 0, ZF), V(0, 0, -(ZF - 9)), V(0, H, 0), bi, .6, 3);
   a.quad(V(6, 0, 13.2), V(-9.9, 0, 0), V(0, Y - .12, 0), bi, .6, 3); a.quad(V(-3.9, 0, 13.2), V(0, 0, 2.5), V(0, Y, 0), bi, .7, 3);          // chiusura sotto il soppalco
@@ -20,7 +20,13 @@ export function creaRetro({ g, Lotto, luce, tela, cartello, a, cem, pav, mat, pi
   // parete di fondo in blocchetti
   quadro(tex(1024, 512, (x, W, h2) => { x.fillStyle = '#8f8a7c'; x.fillRect(0, 0, W, h2); const bw = W / 14, bh = h2 / 13; for (let j = 0; j < 13; j++) for (let i = -1; i < 14; i++) { const v = 150 + rnd() * 26; x.fillStyle = `rgb(${v},${v - 6},${v - 22})`; x.fillRect((i + (j % 2) * .5) * bw + 2, j * bh + 2, bw - 4, bh - 4); } }), 12, H - Y, V(0, (H + Y) / 2, ZF - .01), V(0, 0, -1));
 
-  a.box(4.95, 2.2, 5.02, 2.12, 4.4, .13, hex('#b9925e')); OST.push({ x: 4.95, z: 5.0, hx: 1.05, hz: .09 });
+  // ---- campus board: cilindri e listelli, fianchi, numeri, materasso
+  { const w = PARETI[3], M = new T.Matrix4(), ch = hex('#d9bd8c'); for (const [k, [tipo, s, , d]] of CORSIE.entries()) for (let n = 1; n <= LISTELLI; n++) { const P = puntoParete(w, s, tDaH(w, s, 1.95 + (n - 1) * .2285)); if (tipo === 'cilindro') { const e = new T.CylinderGeometry(.044, .044, .46, 16); e.rotateZ(Math.PI / 2); M.makeBasis(P.du, P.su, P.n).setPosition(P.pos.clone().addScaledVector(P.n, .042)); a.agg(e, M, [.80, .79, .75]); } else { M.makeBasis(P.du, P.su, P.n).setPosition(P.pos.clone().addScaledVector(P.n, d / 2)); a.agg(new T.BoxGeometry(.46, k ? .042 : .034, d), M, ch); for (const q of [-.17, 0, .17]) { M.setPosition(P.pos.clone().addScaledVector(P.n, d + .001).addScaledVector(P.du, q)); a.agg(new T.CircleGeometry(.006, 8), M, [.1, .08, .06], true); } } }
+    for (const [s, zz] of [[.001, -1], [1.599, 1]]) { const p = profilo(w, s), N = V(0, 0, zz), b0 = a.p.length / 3; for (let k = 0; k < 5; k++) for (const o of [0, p[k][0]]) { const q = V(6 - o, p[k][1], w.o.z + s), L = luce(q, N, .3); a.v(q, N, hex('#b98a52').map((v, i) => v * L[i])); } for (let k = 0; k < 4; k++) { const q = b0 + k * 2; a.i.push(q, q + 1, q + 3, q, q + 3, q + 2); } }
+    const P = puntoParete(w, .05, tDaH(w, .05, 2.864)); quadro(tex(64, 1024, (x, W, h2) => { x.clearRect(0, 0, W, h2); for (let n = 1; n <= 9; n++) testo(x, 52, '#2a1c10', n, 32, h2 - (n - .5) * h2 / 9); }), .10, 2.16, P.pos.clone().addScaledVector(P.n, .006), P.n, 1);
+    piano(mat, 3.5, ZM, 6, 6.6, .32, [1.02, 1.02, 1.02], 2.6); mat.quad(V(3.5, 0, 6.6), V(2.5, 0, 0), V(0, .32, 0), [.9, .9, .9], .5, 2.6); mat.quad(V(3.5, 0, ZM), V(0, 0, 1.8), V(0, .32, 0), [.9, .9, .9], .5, 2.6); }
+  // numeri e lettere della parete a 40 gradi
+  { const w = PARETI[2], P = puntoParete(w, 8.1, 2.0), t = tex(740, 940, (x, W, h2) => { x.clearRect(0, 0, W, h2); const px = 1000 / 3.2 * .94, X = c => W / 2 + (c - 5) * .222 * 293.75, Yy = r => h2 - (r - .3) * .176 * 293.75; for (let r = 1; r <= 18; r++) { testo(x, 25, '#2a1c10', r, X(0) - 38, Yy(r)); testo(x, 25, '#2a1c10', r, X(10) + 38, Yy(r)); } for (let c = 0; c < 11; c++) { testo(x, 25, '#2a1c10', 'ABCDEFGHIJK'[c], X(c), 14); x.fillStyle = 'rgba(30,20,12,.75)'; for (let r = 1; r <= 18; r++) { x.beginPath(); x.arc(X(c), Yy(r), 3, 0, 7); x.fill(); } } }); const m = cartello(g, t, 740 / 293.75, 3.2, P.pos.clone().addScaledVector(P.n, .004), P.n, P.su); m.material.color.setScalar(.9); }
   // ---- parete da corda, dipinta a montagne (decorativa: si userà nella fase 4)
   const LP = 4.2, HP = H, tl = tex(1024, 1340, (x, W, h2) => {
     x.fillStyle = '#d3d4cf'; x.fillRect(0, 0, W, h2); for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(120,122,120,${rnd() * .05})`; x.beginPath(); x.arc(rnd() * W, rnd() * h2, 10 + rnd() * 60, 0, 7); x.fill(); }
@@ -66,7 +72,7 @@ export function creaRetro({ g, Lotto, luce, tela, cartello, a, cem, pav, mat, pi
 
   // ---- triangoli arancioni sulle pareti chiare
   const lt = new Lotto(), tri = (p, n2) => { const b0 = lt.p.length / 3; for (const q of p) { const L = luce(q, n2, .3)[1]; lt.v(q, n2, ar.map(v => v * L * 1.05)); } lt.i.push(b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 1); }, E = 5.985, nE = V(-1, 0, 0);
-  tri([V(E, H, 6.7), V(E, H, 7.8), V(E, 4.1, 7.5)], nE); tri([V(E, Y, 9.0), V(E, Y, 10.3), V(E, 4.75, 9.9)], nE); tri([V(E, H, 11.6), V(E, H, 12.7), V(E, 3.3, 12.4)], nE); tri([V(E, 2.7, 7.2), V(E, 2.7, 8.4), V(E, .5, 7.7)], nE); tri([V(E, H, 5.2), V(E, H, 6.2), V(E, 2.9, 5.6)], nE); tri([V(-2.5, .02, 13.19), V(-1.2, .02, 13.19), V(-1.7, 2.3, 13.19)], V(0, 0, -1));
+  tri([V(E, H, 6.7), V(E, H, 7.8), V(E, 4.1, 7.5)], nE); tri([V(E, Y, 9.0), V(E, Y, 10.3), V(E, 4.75, 9.9)], nE); tri([V(E, H, 11.6), V(E, H, 12.7), V(E, 3.3, 12.4)], nE); tri([V(E, 2.7, 7.2), V(E, 2.7, 8.4), V(E, .5, 7.7)], nE); tri([V(-2.5, .02, 13.19), V(-1.2, .02, 13.19), V(-1.7, 2.3, 13.19)], V(0, 0, -1));
   g.add(new T.Mesh(lt.geo(), new T.MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })));
 
   // ---- lavagna con la scala delle difficoltà

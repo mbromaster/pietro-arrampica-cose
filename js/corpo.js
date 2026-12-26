@@ -1,6 +1,6 @@
 // MANI E ATLETA: forme generate da formule (nessun modello esterno), con scheletro per l'animazione.
-import * as T from '../lib/three.module.min.js?v=5';
-import { tela, distParete } from './mondo.js?v=5';
+import * as T from '../lib/three.module.min.js?v=6';
+import { tela, distParete } from './mondo.js?v=6';
 // Grafica originale della squadra: profilo di cime con tre prese, e il nome del gioco
 const stampaMaglia = () => tela(1024, 700, (x, W, H) => {
   const o = '#f5a524'; x.strokeStyle = o; x.fillStyle = o; x.lineWidth = 40; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(270, 270); x.lineTo(430, 70); x.lineTo(530, 190); x.lineTo(620, 100); x.lineTo(760, 270); x.stroke();
@@ -84,15 +84,15 @@ function pelleMano() {
 // ---------------------------------------------------------------- MANO
 // Assi: +Y dita, +Z palmo, pollice a +X (destra) o -X (sinistra). Origine = polso.
 export class Mano {
-  constructor(lato, passo = .0034) {
+  constructor(lato, passo = .0034, nuda = false) { // nuda: senza polsino, per i personaggi in maniche corte
     const s = lato ? 1 : -1, P = [], dita = [[.0300, .090, .085, [.041, .025, .0195], .0092], [.0100, .0945, .02, [.045, .029, .0205], .0094], [-.0098, .0905, -.045, [.042, .027, .0200], .0089], [-.0280, .081, -.13, [.033, .020, .0180], .0079]];
     const gi = [[0, 0, 0]], pad = [-1];
     // palmo pieno: quattro metacarpi, eminenze di pollice e mignolo, nocche, polso
     [[.0150, .0300], [.0055, .0100], [-.0050, -.0098], [-.0125, -.0275]].forEach(([x0, x1], i) => { const y = dita[i][1]; P.push({ a: [s * x0, .010, 0], b: [s * x1, y - .005, 0], r: [.0165, i === 3 ? .0112 : .0126], o: 0, k: .012 }); P.push({ a: [s * x1, y - .003, -.0062], b: [s * x1, y + .001, -.0050], r: [.0078, .0076], o: 0, k: .006 }); });
-    P.push({ a: [s * .001, .028, .002], b: [s * .001, .074, .001], r: [.0155, .0135], o: 0, k: .012 }, { a: [s * .017, .016, .0095], b: [s * .034, .046, .0105], r: [.0165, .0125], o: 0, k: .012 }, { a: [-s * .0165, .019, .0070], b: [-s * .0265, .058, .0055], r: [.0140, .0110], o: 0, k: .012 }, { a: [s * .036, .050, .006], b: [s * .031, .074, .002], r: [.0095, .0085], o: 0, k: .010 }, { a: [0, -.075, 0], b: [0, .008, 0], r: [.0275, .0235], f: .80, o: 0, k: .012 });
+    P.push({ a: [s * .001, .028, .002], b: [s * .001, .074, .001], r: [.0155, .0135], o: 0, k: .012 }, { a: [s * (nuda ? .0145 : .017), nuda ? .022 : .016, nuda ? .0075 : .0095], b: [s * .034, .046, .0105], r: [.0165, .0125], o: 0, k: .012 }, { a: [-s * (nuda ? .0140 : .0165), nuda ? .024 : .019, nuda ? .0050 : .0070], b: [-s * .0265, .058, .0055], r: [.0140, .0110], o: 0, k: .012 }, { a: [s * .036, .050, .006], b: [s * .031, .074, .002], r: [.0095, .0085], o: 0, k: .010 }, nuda ? { a: [0, -.022, 0], b: [0, .012, 0], r: [.0200, .0226], f: .86, o: 0, k: .016 } : { a: [0, -.075, 0], b: [0, .008, 0], r: [.0275, .0235], f: .80, o: 0, k: .012 });
     for (const [x, y, an, l, r] of dita) { let p = [s * x, y, 0]; l.forEach((q, j) => { const b = [p[0] + s * Math.sin(an) * q, p[1] + Math.cos(an) * q, p[2] + .001 * j]; const o = gi.length; gi.push(p); pad.push(j ? o - 1 : 0); P.push({ a: p, b, r: [r * [1, .93, .87][j], r * [.93, .87, .76][j]], o, k: j ? .0022 : .0052 }); p = b; }); }
     const t0 = [s * .032, .034, .010], t1 = [s * .057, .062, .018], t2 = [s * .068, .088, .02]; gi.push(t0); pad.push(0); P.push({ a: t0, b: t1, r: [.0128, .0104], o: 13, k: .009 }); gi.push(t1); pad.push(13); P.push({ a: t1, b: t2, r: [.0104, .0084], o: 14, k: .0024 });
-    const g = superficie(P, passo, .007, .0095, (q, x, y) => y < -.028 ? 1 : 0); this.dettagli(g, P, gi, s);
+    const g = superficie(P, passo, .007, .0095, (q, x, y) => !nuda && y < -.028 ? 1 : 0); this.dettagli(g, P, gi, s);
     this.ossa = gi.map(() => new T.Bone()); gi.forEach((p, i) => { const q = pad[i] < 0 ? [0, 0, 0] : gi[pad[i]]; this.ossa[i].position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (pad[i] >= 0) this.ossa[pad[i]].add(this.ossa[i]); });
     this.mat = pelleMano(); this.mesh = new T.SkinnedMesh(g, this.mat); this.mesh.add(this.ossa[0]); this.mesh.updateMatrixWorld(true); this.mesh.bind(new T.Skeleton(this.ossa)); this.mesh.frustumCulled = false; this.s = s; this.curl = 0; this.gesso = -1;
   }
@@ -135,7 +135,7 @@ export class Mano {
 }
 
 // giuga = presa piena; tacca = semi-arcuata (la più sicura per i tendini); svaso = mano aperta, molto palmo; pinza = pollice opposto
-Mano.F = { aperta: [.12, .18, .12, .1, 0], pugno: [1.1, 1.2, .8, .9, .3], pronta: [.3, .5, .3, .25, .1], giuga: [.72, 1.2, .75, .55, .4], anello: [.85, 1.25, .8, .8, .5], tacca: [.38, 1.42, .12, .75, .15], svaso: [.34, .42, .28, .2, .1], volume: [.28, .34, .24, .15, 0], pinza: [.5, .7, .5, 1.0, 1.1], piede: [.4, 1.4, .1, .7, .1] };
+Mano.F = { aperta: [.12, .18, .12, .1, 0], pugno: [1.1, 1.2, .8, .9, .3], pronta: [.3, .5, .3, .25, .1], giuga: [.72, 1.2, .75, .55, .4], anello: [.85, 1.25, .8, .8, .5], tacca: [.38, 1.42, .12, .75, .15], svaso: [.34, .42, .28, .2, .1], volume: [.28, .34, .24, .15, 0], pinza: [.5, .7, .5, 1.0, 1.1], listello: [.35, 1.35, .15, .5, .1], cilindro: [.62, .95, .6, .45, .2], piede: [.4, 1.4, .1, .7, .1] };
 
 // ---------------------------------------------------------------- ATLETA
 const G = { bac: [0, .95, 0], pet: [0, 1.30, 0], tes: [0, 1.49, 0] };
@@ -150,7 +150,7 @@ export class Corpo {
     cap([-(d ? .09 : .1), 1.612, .012], [-(d ? .09 : .103), 1.645, .016], .015, .021, 2, 'pelle'); cap([(d ? .09 : .1), 1.612, .012], [(d ? .09 : .103), 1.645, .016], .015, .021, 2, 'pelle');
     if (d) cap([0, 1.67, .028], [0, 1.695, -.012], .099, .092, 2, 'cap'); else { cap([0, 1.692, .020], [0, 1.708, -.03], .096, .087, 2, 'cap'); cap([0, 1.655, .036], [0, 1.590, .034], .083, .060, 2, 'cap'); } if (st.lunghi) { cap([0, 1.68, .045], [0, 1.17, .115], .088, .066, 2, 'cap', .62); for (const s of [-1, 1]) { cap([s * .072, 1.68, .03], [s * .088, 1.20, .09], .045, .036, 2, 'cap', .7); cap([s * .088, 1.66, -.01], [s * .104, 1.24, -.05], .025, .017, 2, 'cap'); } } else if (d) { cap([0, 1.70, .12], [0, 1.68, .15], .032, .035, 2, 'cap'); cap([0, 1.68, .155], [0, 1.50, .165], .036, .014, 2, 'cap'); }
     for (const s of [-1, 1]) { const o = s < 0 ? 0 : 1;
-      cap([s * (sp - .01), 1.415, 0], [s * (sp + .12), 1.415, 0], .062, d ? .05 : .058, 3 + o, 'magl'); cap([s * (sp + .1), 1.415, 0], [s * (sp + L1), 1.415, 0], d ? .042 : .05, d ? .034 : .04, 3 + o, 'pelle'); cap([s * (sp + L1), 1.415, 0], [s * (sp + L1 + .09), 1.415, 0], d ? .036 : .043, d ? .036 : .043, 5 + o, 'pelle'); cap([s * (sp + L1 + .09), 1.415, 0], [s * (sp + L1 + L2 + .0), 1.415, 0], d ? .036 : .043, .025, 5 + o, 'pelle');
+      cap([s * (sp - .01), 1.415, 0], [s * (sp + .12), 1.415, 0], .062, d ? .05 : .058, 3 + o, 'magl'); cap([s * (sp + .1), 1.415, 0], [s * (sp + L1), 1.415, 0], d ? .042 : .05, d ? .034 : .04, 3 + o, 'pelle'); cap([s * (sp + L1), 1.415, 0], [s * (sp + L1 + .09), 1.415, 0], d ? .034 : .043, d ? .033 : .043, 5 + o, 'pelle'); cap([s * (sp + L1 + .09), 1.415, 0], [s * (sp + L1 + L2 + .0), 1.415, 0], d ? .033 : .043, d ? .0195 : .0232, 5 + o, 'pelle');
       cap([s * an, .92, 0], [s * an, .52, 0], d ? .092 : .09, .064, 7 + o, 'pant'); cap([s * an, .50, 0], [s * an, .38, .012], .062, .064, 9 + o, 'pant'); cap([s * an, .38, .012], [s * an, .17, 0], .064, .047, 9 + o, 'pant'); cap([s * an, .17, 0], [s * an, .09, 0], .036, .034, 9 + o, 'pelle');
       cap([s * an, .065, .035], [s * an, .05, -.05], .043, .044, 11 + o, 'scar'); cap([s * an, .05, -.05], [s * an, .035, -.125], .044, .027, 11 + o, 'scar'); }
     for (const s of [-1, 1]) { const o = s < 0 ? 0 : 1, u = d ? .85 : 1;      // masse muscolari principali
