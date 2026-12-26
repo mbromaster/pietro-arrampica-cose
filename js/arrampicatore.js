@@ -6,9 +6,9 @@
 //  · il baricentro resta vicino alla parete e sopra gli appoggi; senza piedi il corpo oscilla come un pendolo
 //  · la mano segue un profilo di velocità a campana, la scapola si alza con il braccio, il tallone si alza se serve
 //  · la forza sulle mani viene dall'equilibrio dei momenti tra mani, piedi e baricentro
-import * as T from '../lib/three.module.min.js?v=3';
-import { distParete, sporgenza, puntoParete, tDaH, pavimentoY } from './mondo.js?v=3';
-import { L1, L2, G1, G2 } from './corpo.js?v=3';
+import * as T from '../lib/three.module.min.js?v=5';
+import { distParete, sporgenza, puntoParete, tDaH, pavimentoY } from './mondo.js?v=5';
+import { L1, L2, G1, G2 } from './corpo.js?v=5';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
 const a = V(), b = V(), c = V(), d = V(), e = V(), m = new T.Matrix4();
 const n_ = V(), s_ = V(), nn = V(), tp = V(), tb = V(), q1 = V(), q2 = V(), ind = V(), sx_ = V(), oP = V(), oB = V();
@@ -21,8 +21,8 @@ const _F = V(), _P = V();
 export function posaPresa(h, spalla, lato, doppia, pos, quat) {
   const n = h.n; _F.subVectors(h.pos, spalla); _F.addScaledVector(n, -_F.dot(n)).normalize().multiplyScalar(.75).addScaledVector(h.su, .6);
   _F.addScaledVector(n, -_F.dot(n)).normalize(); _P.copy(n).negate(); quatMano(_F, _P, quat);
-  const su = h.tipo === 'giuga' || h.tipo === 'tacca' ? .45 : h.tipo === 'anello' ? .55 : .25;
-  pos.copy(h.pos).addScaledVector(h.su, h.r * su).addScaledVector(n, h.d * (h.tipo === 'svaso' || h.tipo === 'volume' ? 1 : .8) + .022).addScaledVector(_F, -.112);
+  const su = { giuga: .74, tacca: .5, anello: .72 }[h.tipo] ?? .25;
+  pos.copy(h.pos).addScaledVector(h.su, h.r * su).addScaledVector(n, h.d * ({ svaso: 1, volume: 1, giuga: 1.0 }[h.tipo] ?? .8) + .022).addScaledVector(_F, -.112);
   if (doppia) { c.crossVectors(h.su, n); pos.addScaledVector(c, (lato ? 1 : -1) * Math.min(.06, h.r * .62)); }
 }
 // atterraggio: [tempo, altezza bacino, arretramento, inclinazione del busto (+ indietro)]

@@ -1,12 +1,17 @@
 // SALA: pareti, materassi, soffitto, arredi, luci precalcolate, prese e blocchi.
 // Tutto è creato dal codice. Le luci sono "cotte" nei colori dei vertici: niente luci dinamiche sulla sala.
-import * as T from '../lib/three.module.min.js?v=3';
+import * as T from '../lib/three.module.min.js?v=5';
 
-import { ALLESTIMENTI } from './allestimenti.js?v=3';
+import { creaRetro } from './retro.js?v=5';
+import { ALLESTIMENTI } from './allestimenti.js?v=5';
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const UP = V(0, 1, 0);
 export const MAT_H = 0.32;                       // altezza materassi
-export const SALA = { x0: -6, x1: 6, z0: -5.2, z1: 4.8, h: 5.5 };
+export const SALA = { x0: -6, x1: 6, z0: -5.2, z1: 17.5, h: 5.5 }, ZM = 4.8;   // ZM = fine dei materassi
+export const SOP = { y: 2.9, z0: 9.2, scala: { x0: -5.4, x1: -4.05, z0: 11.4, z1: 15.6 } };   // soppalco e scala
+export const sulSoppalco = (x, z) => (z > SOP.z0 || (x > 3.6 && z > 6.6)) && !(x < -4 && z > 11.2 && z < 15.6);
+export const sullaScala = (x, z) => x > SOP.scala.x0 && x < SOP.scala.x1 && z > SOP.scala.z0 && z < SOP.scala.z1;
+export const ostacoliSopra = [];
 export const BUCA = { x0: -3.1, x1: 2.5, z0: -2.1, z1: 4.8 }; // zona centrale in cemento
 
 // numeri casuali sempre uguali: la sala è identica a ogni avvio
@@ -35,6 +40,8 @@ export const PARETI = [
     { s: 6.7, p: [[0, 0], [.2, .9], [.75, 2.2], [1.3, 3.5], [1.8, 4.7]] },
     { s: 9.5, p: [[0, 0], [.2, .9], [.75, 2.2], [1.3, 3.5], [1.8, 4.7]] },
     { s: 10, p: [[0, 0], [.1, .9], [.3, 2.2], [.4, 3.5], [.5, 4.7]] }] },
+  // pannello in legno all'angolo, rivolto verso i materassi
+  { nome: 'legno', libera: true, o: V(6, 0, 4.95), u: V(-1, 0, 0), n: V(0, 0, -1), L: 2.1, col: [{ s: 0, p: [[0, 0], [0, 1.1], [0, 2.2], [0, 3.3], [0, 4.4]] }, { s: 2.1, p: [[0, 0], [0, 1.1], [0, 2.2], [0, 3.3], [0, 4.4]] }] },
 ];
 
 function colonna(w, s) {
@@ -77,7 +84,7 @@ const _pf = [];
 export function distParete(w, p, out) {
   const dx = p.x - w.o.x, dz = p.z - w.o.z;
   const s = dx * w.u.x + dz * w.u.z, o = dx * w.n.x + dz * w.n.z;
-  if (s < 0 || s > w.L) return 9;
+  if (s < 0 || s > w.L || (w.libera && o < -.03)) return 9;
   const q = profilo(w, s, _pf); let best = 9;
   for (let k = 0; k < 4; k++) {
     const ax = q[k][0], ay = q[k][1], bx = q[k + 1][0] - ax, by = q[k + 1][1] - ay;
@@ -97,10 +104,10 @@ export function sporgenza(w, s, h) {
   for (let k = 0; k < 4; k++) if (h <= q[k + 1][1]) { const f = Math.max(0, (h - q[k][1]) / (q[k + 1][1] - q[k][1])); return q[k][0] + (q[k + 1][0] - q[k][0]) * f; }
   return q[4][0];
 }
-export const pavimentoY = (x, z) => (x > BUCA.x0 && x < BUCA.x1 && z > BUCA.z0) ? 0 : MAT_H;
+export const pavimentoY = (x, z, y = 0) => sullaScala(x, z) ? (z - SOP.scala.z0) / (SOP.scala.z1 - SOP.scala.z0) * SOP.y : y > 1.9 && sulSoppalco(x, z) ? SOP.y : z > ZM ? 0 : (x > BUCA.x0 && x < BUCA.x1 && z > BUCA.z0) ? 0 : MAT_H;
 
 // ---------------------------------------------------------------- LUCI PRECALCOLATE
-const NEON = [];
+const NEON = [[-3.4, 5.05, 6.7, 1], [.4, 5.05, 6.9, 0], [-1.6, 5.05, 11.4, 1], [3.2, 5.05, 11.4, 0], [-1.2, 5.05, 14.8, 0], [3.0, 5.05, 14.6, 1], [-1.6, 2.6, 10.9, 0], [2.4, 2.6, 10.9, 0]].map(([x, y, z, d]) => ({ p: V(x, y, z), dir: d, dietro: true }));
 for (const z of [-2.95, -1.0, 1.7, 3.6]) for (const x of [-3.6, -.6, 2.4]) NEON.push({ p: V(x + (z > 0 ? .3 : 0), 5.05, z), dir: (Math.round(x + z) & 1) });
 const TRI = [];
 function triOmbra() {
@@ -120,20 +127,22 @@ function ostruito(o, d, max) {
   }
   return false;
 }
+// ombra del soppalco
+function sottoTetto(o, l) { if ((o.y - 2.87) * (l.y - 2.87) > 0) return false; const f = (2.87 - o.y) / (l.y - o.y); return sulSoppalco(o.x + (l.x - o.x) * f, o.z + (l.z - o.z) * f); }
 const _o = V();
 // restituisce un colore-luce [r,g,b]
 export function luce(p, n, morbida = 0) {
   _o.copy(p).addScaledVector(n, .05);
   let l = 0;
   for (const k of NEON) {
-    _d.subVectors(k.p, _o); const r2 = _d.lengthSq(), r = Math.sqrt(r2); _d.multiplyScalar(1 / r);
+    _d.subVectors(k.p, _o); const r2 = _d.lengthSq(); if (r2 > 80) continue; const r = Math.sqrt(r2); _d.multiplyScalar(1 / r);
     const c = (n.dot(_d) + morbida) / (1 + morbida); if (c <= 0) continue;
-    if (!ostruito(_o, _d, r)) l += c / (1.6 + r2) * 1.9;
+    if (!sottoTetto(_o, k.p) && ((_o.z > 5 && k.p.z > 5) || !ostruito(_o, _d, r))) l += (k.p.y < 3 ? .55 : 1) * c / (1.6 + r2) * 1.9;
   }
   const amb = .24 + .10 * (n.y * .5 + .5) + .07 * Math.min(1, p.y / 3);
   const ang = Math.min(1, .55 + .45 * Math.min(1, (p.y - 0) / .7 + (n.y > .5 ? 1 : 0)));
   const L = Math.min(1.25, (amb + l) * ang);
-  const caldo = Math.max(0, Math.min(1, (-p.x - 1) / 6));           // lato sinistro leggermente più caldo, come nelle foto
+  const caldo = Math.max(0, Math.min(1, (-p.x - 1) / 6)) * (p.z > 5 ? 0 : 1);           // lato sinistro leggermente più caldo, come nelle foto
   return [L * (1 + .02 * caldo), L, L * (1.02 - .10 * caldo)];
 }
 
@@ -174,10 +183,10 @@ class Lotto {
   }
   // aggiunge una geometria three con trasformazione
   agg(g, m, col, lucido) {
-    const p = g.attributes.position, n = g.attributes.normal, nm = new T.Matrix3().getNormalMatrix(m), base = this.p.length / 3, a = V(), b = V();
+    const p = g.attributes.position, n = g.attributes.normal, nm = new T.Matrix3().getNormalMatrix(m), base = this.p.length / 3, a = V(), b = V(); let uno; if (lucido === 'uno') { g.computeBoundingBox(); uno = luce(g.boundingBox.getCenter(V()).applyMatrix4(m), UP, .6); }
     for (let i = 0; i < p.count; i++) {
       a.fromBufferAttribute(p, i).applyMatrix4(m); b.fromBufferAttribute(n, i).applyMatrix3(nm).normalize();
-      const l = lucido ? [1, 1, 1] : luce(a, b, .25); this.v(a, b, [col[0] * l[0], col[1] * l[1], col[2] * l[2]]);
+      const l = lucido === 'uno' ? uno.map(q => q * (.80 + .22 * b.y + .06 * b.x)) : lucido ? [1, 1, 1] : luce(a, b, .25); this.v(a, b, [col[0] * l[0], col[1] * l[1], col[2] * l[2]]);
     }
     if (g.index) for (const k of g.index.array) this.i.push(base + k); else for (let k = 0; k < p.count; k++) this.i.push(base + k);
   }
@@ -190,7 +199,7 @@ class Lotto {
 const hex = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 
 // ---------------------------------------------------------------- PRESE
-export const COLORI = { giallo: '#f2c20c', blu: '#1457c8', rosso: '#d81e20', verde: '#1f9a3e', viola: '#5b3aa0', nero: '#1c1c20', bianco: '#e9e8e2', rosa: '#ef3f93', acqua: '#7cc4bd', arancio: '#ee5a1c', legno: '#b98a55', grigio: '#a9abae' };
+export const COLORI = { giallo: '#f2c20c', blu: '#1457c8', rosso: '#d81e20', verde: '#1f9a3e', viola: '#5b3aa0', nero: '#1c1c20', bianco: '#e9e8e2', rosa: '#ef3f93', acqua: '#7cc4bd', arancio: '#ee5a1c', legno: '#b98a55', cotto: '#b8623d', grigio: '#a9abae' };
 // q = quanto affatica (più basso = più comoda)
 export const TIPI = {
   giuga: { q: .55, r: .085, d: .075 }, svaso: { q: 1.45, r: .11, d: .06 }, tacca: { q: 1.55, r: .065, d: .032 },
@@ -219,11 +228,13 @@ function geoPresa(tipo, r, d) {
 
 // ---------------------------------------------------------------- BLOCCHI E ALLESTIMENTI
 // Scala dei colori: dal bianco (più facile) al nero (più difficile)
-export const SCALA = { bianco: 'Molto facile', giallo: 'Facile', verde: 'Medio', blu: 'Impegnativo', rosso: 'Difficile', nero: 'Molto difficile' };
+export const SCALA = { bianco: 'Facile', verde: 'Medio facile', blu: 'Medio', giallo: 'Medio difficile', rosso: 'Difficile', nero: 'Molto difficile' };
+export const NUMERI = { bianco: [1, 30], verde: [31, 60], blu: [61, 90], giallo: [91, 120], rosso: [121, 140], nero: [141, 150] };   // a pari colore, numero più alto = più difficile
+export const NOMECOL = c => c === 'blu' ? 'azzurro' : c;
 export const BLOCCHI = [];                    // i blocchi dell'allestimento montato adesso
 export { ALLESTIMENTI };
 function caricaBlocchi(dati) {                // dati = [[colore, parete, stile, prima mano, [[s, t, tipo, k, rot], ...mani], [...piedi]], ...]
-  BLOCCHI.length = 0; for (const [col, wi, stile, prima, mani, piedi] of dati) BLOCCHI.push({ col, w: wi, stile, prima, nome: `Blocco ${BLOCCHI.length + 1} ${col}`, liv: SCALA[col], mani: mani.length, prese: [...mani.map((p, k) => [...p, k < 2 ? 'P' : k === mani.length - 1 ? 'T' : '']), ...piedi.map(p => [...p, ''])] });
+  BLOCCHI.length = 0; for (const [col, wi, stile, prima, mani, piedi, num] of dati) BLOCCHI.push({ col, w: wi, stile, prima, num: num || NUMERI[col][0], nome: `Blocco ${num || ''} ${NOMECOL(col)}`, liv: SCALA[col], mani: mani.length, prese: [...mani.map((p, k) => [...p, k < 2 ? 'P' : k === mani.length - 1 ? 'T' : '']), ...piedi.map(p => [...p, ''])] });
 }
 const datiPresa = (wi, s, t, tipo, k, rot = 0) => { const w = PARETI[wi], P = puntoParete(w, s, t), b = TIPI[tipo]; return { pos: P.pos, n: P.n, su: P.su.clone().applyAxisAngle(P.n, rot), P, w, wi, s, t, tipo, q: b.q / Math.sqrt(k), r: b.r * k, d: b.d * k, blocco: null, start: false, top: false }; };
 function puntiBlocco(b) { const w = PARETI[b.w]; b.punto = suParete(w, (b.prese[0][0] + b.prese[1][0]) / 2, .3); b.punto.y = 0; b.dir = w.n.clone(); }
@@ -266,10 +277,14 @@ function creaPrese(gruppo, matPrese, na) {
     for (const ds of [-.62, .62, -.75, .75, -.5, .5, 0]) for (const hh of [1.25, 1.0, .8, 1.5, 1.75, .6]) { const q = s0 + ds; if (q < .35 || q > w.L - .35 || (b.w === 2 && q > 6.3)) continue; const P = puntoParete(w, q, tDaH(w, q, hh)); if (P.n.y < -.6) continue; const g = Math.min(...occ.map(o => o.pos.distanceTo(P.pos) - o.r), .36) - Math.abs(hh - 1.25) * .04 - Math.abs(ds) * .02; if (g > mv) { mv = g; mig = P; } }
     b.targa = mig; for (const k of [-.18, 0, .18]) occ.push({ pos: mig.pos.clone().addScaledVector(mig.du, k), r: .13 });
   }
+  // prese della foto che non fanno parte di un blocco
+  const foto = ALLESTIMENTI[na].extra; if (foto) for (const [wi, s, t, tipo, col, k, rot, interno] of foto) { const bi = BLOCCHI.findIndex(b => b.col === col && !interno && b.w === wi); metti(wi, s, t, tipo, col, { k, rot, interno, blocco: bi < 0 ? undefined : bi }); }
+  // pannello in legno
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 12; j++) { const s = .25 + i * .4 + (j % 2) * .1; if (s > 1.95) continue; const gr = i % 2 === 0; metti(3, s, tDaH(PARETI[3], s, .7 + j * .3), gr ? ['svaso', 'giuga'][j % 2] : ['tacca', 'piede', 'pinza'][j % 3], 'cotto', { k: gr ? 1.0 : .95, rot: 0 }); }
   // 2) altre prese della sala: solo colori fuori scala, così i blocchi si leggono bene
   const tinte = ['viola', 'rosa', 'acqua', 'arancio'];
   PARETI.forEach((w, wi) => {
-    const tab = wi === 2 ? 6.35 : 99;                         // da qui in poi: pannello di allenamento
+    if (wi === 3 || (foto && wi === 1)) return; const tab = wi === 2 ? 6.35 : 99;                         // da qui in poi: pannello di allenamento
     for (let k = 0; k < 14; k++) {                             // volumi triangolari grigi: valgono per tutti i blocchi
       const s = tra(.5, Math.min(w.L, tab) - .5), t = tra(.6, 3.6), P = puntoParete(w, s, t); if (libero(P.pos, .34) && distAngolo(w, s, t)) metti(wi, s, t, 'volume', 'grigio', { k: tra(.8, 1.4) });
     }
@@ -315,13 +330,13 @@ function cartello(gruppo, tex, w, h, pos, z, su = UP) {
 // ---------------------------------------------------------------- COSTRUZIONE COMPLETA
 export async function creaMondo(scene, renderer, avanza = () => {}) {
   const g = new T.Group(); scene.add(g); triOmbra();
-  const [tp, tf, tm] = await Promise.all([texture(renderer, 'parete'), texture(renderer, 'pavimento'), texture(renderer, 'materasso')]);
+  const [tp, tl, tf, tm] = await Promise.all([texture(renderer, 'parete'), texture(renderer, 'legno'), texture(renderer, 'pavimento'), texture(renderer, 'materasso')]);
   const mb = map => new T.MeshBasicMaterial({ map, vertexColors: true });
   const add = (l, m) => { const o = new T.Mesh(l.geo(), m); o.matrixAutoUpdate = false; g.add(o); return o; };
   await avanza('Costruisco le pareti');
 
   // pareti
-  const giunti = new Lotto(), mp = mb(tp);
+  const giunti = new Lotto(), mp = mb(tp), mw = mb(tl);
   PARETI.forEach(w => {
     const l = new Lotto();
     for (let c = 0; c < w.col.length - 1; c++) for (let k = 0; k < 4; k++) {
@@ -350,32 +365,32 @@ export async function creaMondo(scene, renderer, avanza = () => {}) {
       if (k === 1) riga(s0, 1.0, s1, 1.0, .002, .10);
       if (c) riga(s0 + .004, k, s0 + .004, k + .999, .002, .12);
     }
-    add(l, mp);
+    add(l, w.libera ? mw : mp);
   });
   await avanza('Accendo le luci');
 
   // materassi e pavimento
   const mat = new Lotto(), pav = new Lotto(), S = SALA, B = BUCA, bianco = [1.02, 1.02, 1.02];
   const piano = (l, x0, z0, x1, z1, y, c, uv) => l.quad(V(x0, y, z1), V(x1 - x0, 0, 0), V(0, 0, z0 - z1), c, .4, uv);
-  piano(mat, S.x0, S.z0, S.x1, B.z0, MAT_H, bianco, 2.6); piano(mat, S.x0, B.z0, B.x0, S.z1, MAT_H, bianco, 2.6); piano(mat, B.x1, B.z0, S.x1, S.z1, MAT_H, bianco, 2.6);
+  piano(mat, S.x0, S.z0, S.x1, B.z0, MAT_H, bianco, 2.6); piano(mat, S.x0, B.z0, B.x0, ZM, MAT_H, bianco, 2.6); piano(mat, B.x1, B.z0, S.x1, ZM, MAT_H, bianco, 2.6);
   mat.quad(V(B.x0, 0, B.z0), V(B.x1 - B.x0, 0, 0), V(0, MAT_H, 0), [.9, .9, .9], .4, 2.6);
   mat.quad(V(B.x0, 0, B.z1), V(0, 0, B.z0 - B.z1), V(0, MAT_H, 0), [.9, .9, .9], .4, 2.6);
   mat.quad(V(B.x1, 0, B.z0), V(0, 0, B.z1 - B.z0), V(0, MAT_H, 0), [.9, .9, .9], .4, 2.6);
-  add(mat, mb(tm)); piano(pav, B.x0, B.z0, B.x1, B.z1, 0, [.72, .72, .72], 3);
+  piano(pav, B.x0, B.z0, B.x1, B.z1, 0, [.72, .72, .72], 3);
   const cuc = (x0, z0, x1, z1) => giunti.box((x0 + x1) / 2, MAT_H + .001, (z0 + z1) / 2, Math.abs(x1 - x0) + .012, .004, Math.abs(z1 - z0) + .012, [.12, .12, .12], 0, true);
   cuc(S.x0, B.z0, B.x0, B.z0); cuc(B.x1, B.z0, S.x1, B.z0); cuc(-3.1, S.z0, -3.1, B.z0); cuc(-.3, S.z0, -.3, B.z0); cuc(2.5, S.z0, 2.5, B.z0); cuc(S.x0, 1.2, B.x0, 1.2); cuc(B.x1, 1.4, S.x1, 1.4);
   add(giunti, new T.MeshBasicMaterial({ vertexColors: true }));
 
-  // soffitto, parete d'ingresso, fasce alte
+  // spessore e retro del pannello in legno
+  // soffitto, fasce alte
   const cem = new Lotto(), H = S.h;
   cem.quad(V(S.x0, H, S.z0), V(12, 0, 0), V(0, 0, 10), [.62, .60, .55], .8, 3);
-  cem.quad(V(S.x1, 0, S.z1), V(-12, 0, 0), V(0, H, 0), [.80, .78, .72], .6, 3);
   cem.quad(V(S.x0, 4.2, S.z0), V(12, 0, 0), V(0, 1.3, 0), [.5, .48, .42], .8, 3);
-  cem.quad(V(S.x0, 4.2, S.z1), V(0, 0, -10), V(0, 1.3, 0), [.5, .48, .42], .8, 3);
+  cem.quad(V(S.x0, 4.2, ZM), V(0, 0, -10), V(0, 1.3, 0), [.5, .48, .42], .8, 3);
   cem.quad(V(S.x1, 4.2, S.z0), V(0, 0, 10), V(0, 1.3, 0), [.5, .48, .42], .8, 3);
   pav.p.push(...cem.p); { const o = pav.n.length / 3; pav.n.push(...cem.n); pav.c.push(...cem.c); pav.uv.push(...cem.uv); cem.i.forEach(i => pav.i.push(i + o)); }
-  add(pav, mb(tf));
 
+  const mPrese = new T.MeshPhongMaterial({ vertexColors: true, shininess: 48, specular: 0x4a4a4a });   // plastica
   // arredi: un solo oggetto
   const a = new Lotto(), gr = [.33, .33, .32], legno = hex('#8a6236'), aranc = hex('#b4532a'), met = [.30, .31, .32];
   for (const z of [-2.4, 1.2]) a.box(0, H - .22, z, 12, .42, .34, [.42, .39, .33]);         // travi
@@ -384,12 +399,12 @@ export async function creaMondo(scene, renderer, avanza = () => {}) {
   a.tubo(V(-4.6, 5.1, -5), V(-4.6, 5.1, 4.8), .11, met, 12); a.tubo(V(-6, 5.2, -1.7), V(6, 5.2, -1.7), .05, met, 8);
   for (let x = -5.4; x < 6; x += 1.05) a.box(x, 4.92, -5.0 + .45, .07, .5, .07, legno);     // montanti di legno sopra le pareti
   for (let z = -4.2; z < 4.6; z += 1.05) { a.box(-5.75, 4.92, z, .07, .5, .07, legno); a.box(5.0, 4.92, z, .07, .5, .07, legno); }
-  for (const k of NEON) { const dx = k.dir ? .62 : 0, dz = k.dir ? 0 : .62; a.box(k.p.x, 5.05, k.p.z, .1 + dx * 2, .05, .1 + dz * 2, [.6, .6, .6]); a.box(k.p.x, 5.015, k.p.z, .055 + dx * 2, .035, .055 + dz * 2, [1.6, 1.62, 1.66], 0, true); }
+  for (const k of NEON) { const yy = k.p.y; const dx = k.dir ? .62 : 0, dz = k.dir ? 0 : .62; a.box(k.p.x, yy, k.p.z, .1 + dx * 2, .05, .1 + dz * 2, [.6, .6, .6]); a.box(k.p.x, yy - .035, k.p.z, .055 + dx * 2, .035, .055 + dz * 2, [1.6, 1.62, 1.66], 0, true); }
   for (const [x, z] of [[-2.1, -2.4], [1, -2.4], [-2.1, 2.6], [1, 2.6]]) {                    // lampade a campana
     a.tubo(V(x, 5.4, z), V(x, 4.75, z), .012, met, 5); const c = new T.CylinderGeometry(.07, .24, .24, 18, 1, true); a.agg(c, new T.Matrix4().setPosition(x, 4.64, z), [.45, .46, .47]);
     const c2 = new T.SphereGeometry(.08, 10, 8); a.agg(c2, new T.Matrix4().setPosition(x, 4.58, z), [1.15, 1.1, 1.0], true);
   }
-  export_ostacoli.length = 0;
+  export_ostacoli.length = ostacoliSopra.length = 0;
   const ost = (x, z, hx, hz) => export_ostacoli.push({ x, z, hx, hz });
   const panca = (x, z, sx, sz, c = gr) => { a.box(x, .2, z, sx, .4, sz, c); a.box(x, .41, z, sx + .02, .03, sz + .02, c.map(v => v * 1.25)); ost(x, z, sx / 2, sz / 2); };
   panca(-2.72, .4, .42, 1.7); panca(-1.4, -1.72, 1.6, .42); panca(1.2, -1.72, 1.3, .42, hex('#1f4a48')); panca(2.1, 1.7, .42, 1.6);
@@ -408,15 +423,12 @@ export async function creaMondo(scene, renderer, avanza = () => {}) {
       a.v(A.pos.clone().add(o).sub(q), A.n, k); a.v(C.pos.clone().add(o).sub(q), A.n, k); a.v(C.pos.clone().add(o).add(q), A.n, k); a.v(A.pos.clone().add(o).add(q), A.n, k); a.i.push(z, z + 1, z + 2, z, z + 2, z + 3);
     } };
     lato(6.82, 1.0, 6.82, 3.95, 26); lato(6.82, 3.95, 9.4, 3.95, 18); lato(9.4, 1.0, 9.4, 3.95, 26); }
-  // ingresso: porta e scaffale
-  a.box(1.5, 1.05, 4.76, 1.0, 2.1, .06, hex('#2c5a55')); a.box(1.5, 1.05, 4.72, .86, 1.96, .05, hex('#37706a')); a.box(1.14, 1.05, 4.68, .03, .16, .04, [.7, .7, .7]);
-  for (const y of [.35, .8, 1.25]) a.box(-1.1, y, 4.6, 1.7, .04, .36, legno); for (const x of [-1.95, -.25]) a.box(x, .7, 4.6, .04, 1.4, .36, legno);
-  for (let i = 0; i < 9; i++) a.box(-1.8 + (i % 5) * .34, i < 5 ? .87 : .42, 4.56, .1, .1, .25, hex(['#d8452a', '#2a2a2e', '#e2b21a', '#2d6fb8'][i % 4]));
+  // zona dietro: scala, soppalco, parete da corda
+  const retro = creaRetro({ g, Lotto, luce, tela, cartello, a, cem: pav, pav, mat, piano, SOP, ZM, ZF: S.z1, H, geoPresa, mPrese, COLORI, OST: export_ostacoli, OST2: ostacoliSopra, SCALA, NUMERI, NOMECOL, rnd, tra });
+  add(mat, mb(tm)); add(pav, mb(tf));
   const arredi = add(a, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
   await avanza('Avvito le prese');
 
-  // prese: materiale lucido tipo plastica, un solo punto luce finto
-  const mPrese = new T.MeshPhongMaterial({ vertexColors: true, shininess: 48, specular: 0x4a4a4a });
 
   // cartelli (nome inventato)
   const f = (x, s, c, t, px, py, al = 'left', w = 800) => { x.font = `${w} ${s}px "Arial Narrow",Arial,sans-serif`; x.fillStyle = c; x.textAlign = al; x.textBaseline = 'middle'; x.fillText(t, px, py); };
@@ -426,14 +438,14 @@ export async function creaMondo(scene, renderer, avanza = () => {}) {
     let cs = 90; do { x.font = `800 ${cs}px "Arial Narrow",Arial,sans-serif`; cs -= 2; } while (x.measureText('Pietro arrampica cose').width > 740); f(x, cs, '#1d1f21', 'Pietro arrampica cose', 246, 92); f(x, 38, '#5b5d5c', 'sala boulder immaginaria', 247, 168, 'left', 400);
   });
   cartello(g, banner, 2.5, .55, V(.2, 5.0, -3.85), V(0, 0, 1));
-  let ga = null; const mondo = { gruppo: g, prese: [], pareti: PARETI, n: -1 };
+  let ga = null; const mondo = { gruppo: g, prese: [], pareti: PARETI, n: -1, insegne: retro.insegne };
   mondo.allestisci = na => {                       // smonta le prese vecchie e monta quelle nuove
     if (ga) { g.remove(ga); ga.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (o.material !== mPrese) { o.material.map?.dispose(); o.material.dispose(); } }); }
     ga = new T.Group(); g.add(ga); caricaBlocchi(ALLESTIMENTI[na].blocchi); mondo.n = na; mondo.prese = creaPrese(ga, mPrese, na);
     BLOCCHI.forEach((b, bi) => {
       const t = tela(512, 200, (x, W, H2) => {
         x.fillStyle = '#17191b'; x.beginPath(); x.roundRect(0, 0, W, H2, 22); x.fill(); x.lineWidth = 6; x.strokeStyle = '#8b8f8d'; x.stroke(); x.fillStyle = COLORI[b.col]; x.beginPath(); x.roundRect(3, 3, 122, H2 - 6, [20, 0, 0, 20]); x.fill();
-        f(x, 112, ['bianco', 'giallo'].includes(b.col) ? '#16181a' : '#fff', bi + 1, 64, 104, 'center'); f(x, 62, '#fff', b.liv, 148, 68); f(x, 44, '#c9cbc9', b.stile, 148, 140, 'left', 400);
+        f(x, b.num > 99 ? 62 : 84, ['bianco', 'giallo'].includes(b.col) ? '#16181a' : '#fff', b.num, 64, 104, 'center'); f(x, 54, '#fff', b.liv, 144, 68); f(x, 44, '#c9cbc9', b.stile, 148, 140, 'left', 400);
       });
       const P = b.targa; cartello(ga, t, .52, .203, P.pos.clone().addScaledVector(P.n, .05), P.n, P.su);
       for (const h of b.lista) if (h.start || h.top) {

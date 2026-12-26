@@ -5,7 +5,7 @@
 <title>Pietro arrampica cose · arrampicata VR</title>
 <meta name="description" content="Gioco di arrampicata boulder in realtà virtuale per Meta Quest 3, dal browser.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231b6b63'/><path d='M6 24 13 9l5 9 6-9' fill='none' stroke='%23efece4' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
-<link rel="stylesheet" href="stile.css?v=3">
+<link rel="stylesheet" href="stile.css?v=5">
 </head>
 <body>
 <div id="scena"></div>
@@ -28,11 +28,11 @@
 <div id="barra">
   <div class="gruppo"><label>Allestimento <select id="allest"></select></label></div><div class="gruppo" id="blocchi" role="group" aria-label="Blocco"></div>
   <div class="gruppo" role="group" aria-label="Cosa muovere"><button data-arto="mano_0" aria-pressed="true">Mano sinistra</button><button data-arto="mano_1" aria-pressed="false">Mano destra</button><button data-arto="piede_0" aria-pressed="false">Piede sinistro</button><button data-arto="piede_1" aria-pressed="false">Piede destro</button></div>
-  <div class="gruppo"><button id="bGesso">Magnesite</button><button id="bScendi">Scendi</button><button id="bMenu">Cruscotto</button><button id="torna">Pagina iniziale</button></div>
+  <div class="gruppo"><button id="bGesso">Magnesite</button><button id="bScendi">Scendi</button><button id="bSop">Ingresso</button><button id="bMenu">Cruscotto</button><button id="torna">Pagina iniziale</button></div>
   <p>Scegli mano o piede, poi clicca una presa (tasto destro del mouse: sempre il lato destro). Trascina per guardare, W A S D per spostarti.</p>
 </div>
 <p id="messaggio" role="status" hidden></p>
 <dialog id="cruscotto" aria-label="Cruscotto"><header><h2>Cruscotto</h2><button id="chiudi">Chiudi</button></header><p>Le scelte restano salvate in questo browser. La risoluzione si applica quando entri in VR: se il contatore scende sotto 72 fps, abbassala di un livello.</p><div id="opzioni"></div></dialog>
-<script type="module" src="js/main.js?v=3"></script>
+<script type="module" src="js/main.js?v=5"></script>
 </body>
 </html>
