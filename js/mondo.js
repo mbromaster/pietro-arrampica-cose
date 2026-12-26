@@ -1,7 +1,8 @@
 // SALA: pareti, materassi, soffitto, arredi, luci precalcolate, prese e blocchi.
 // Tutto è creato dal codice. Le luci sono "cotte" nei colori dei vertici: niente luci dinamiche sulla sala.
-import * as T from '../lib/three.module.min.js?v=2';
+import * as T from '../lib/three.module.min.js?v=3';
 
+import { ALLESTIMENTI } from './allestimenti.js?v=3';
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const UP = V(0, 1, 0);
 export const MAT_H = 0.32;                       // altezza materassi
@@ -189,7 +190,7 @@ class Lotto {
 const hex = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 
 // ---------------------------------------------------------------- PRESE
-export const COLORI = { giallo: '#f2c20c', blu: '#1457c8', rosso: '#d81e20', verde: '#1f9a3e', viola: '#5b3aa0', nero: '#1c1c20', bianco: '#e9e8e2', rosa: '#ef3f93', acqua: '#7cc4bd', arancio: '#ee5a1c', grigio: '#a9abae' };
+export const COLORI = { giallo: '#f2c20c', blu: '#1457c8', rosso: '#d81e20', verde: '#1f9a3e', viola: '#5b3aa0', nero: '#1c1c20', bianco: '#e9e8e2', rosa: '#ef3f93', acqua: '#7cc4bd', arancio: '#ee5a1c', legno: '#b98a55', grigio: '#a9abae' };
 // q = quanto affatica (più basso = più comoda)
 export const TIPI = {
   giuga: { q: .55, r: .085, d: .075 }, svaso: { q: 1.45, r: .11, d: .06 }, tacca: { q: 1.55, r: .065, d: .032 },
@@ -216,28 +217,26 @@ function geoPresa(tipo, r, d) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
 
-export const BLOCCHI = [
-  { id: 'facile', nome: 'Primo Caffè', liv: 'Facile', col: 'giallo', nomeCol: 'gialle', w: 0, prese: [
-    [4.25, 1.62, 'giuga', 'P'], [4.7, 1.62, 'giuga', 'P'], [4.95, 2.12, 'giuga'], [4.4, 2.42, 'giuga'], [4.95, 2.8, 'anello'], [4.45, 3.15, 'giuga'],
-    [5.0, 3.55, 'giuga'], [4.6, 3.95, 'giuga'], [4.85, 4.35, 'giuga', 'T'],
-    [4.2, .62, 'piede'], [4.75, .68, 'piede'], [4.45, 1.08, 'piede'], [5.05, 1.2, 'piede'], [4.72, 2.0, 'piede'], [4.7, 2.62, 'piede'], [4.75, 3.3, 'piede']] },
-  { id: 'medio', nome: 'Linea Storta', liv: 'Medio', col: 'blu', nomeCol: 'blu', w: 1, prese: [
-    [5.15, 1.55, 'giuga', 'P'], [5.6, 1.55, 'giuga', 'P'], [6.0, 2.05, 'giuga'], [5.5, 2.4, 'tacca'], [6.15, 2.75, 'pinza'], [6.7, 2.95, 'svaso'],
-    [6.25, 3.45, 'tacca'], [6.85, 3.7, 'giuga'], [6.45, 4.05, 'pinza'], [6.95, 4.42, 'giuga', 'T'],
-    [5.05, .65, 'piede'], [5.65, .72, 'piede'], [6.2, 1.12, 'piede'], [5.35, 1.08, 'piede'], [5.85, 1.75, 'piede'], [6.4, 2.2, 'piede'], [6.6, 2.62, 'piede'], [6.55, 3.2, 'piede']] },
-  { id: 'difficile', nome: 'Sottotetto', liv: 'Difficile', col: 'rosso', nomeCol: 'rosse', w: 2, prese: [
-    [3.4, 1.65, 'tacca', 'P'], [3.85, 1.65, 'giuga', 'P'], [3.35, 't1.36', 'giuga'], [3.9, 't1.72', 'pinza'], [3.5, 't2.06', 'giuga'], [4.1, 2.98, 'tacca'],
-    [3.6, 3.32, 'svaso'], [4.15, 4.05, 'giuga'], [4.55, 4.42, 'giuga', 'T'],
-    [3.2, .72, 'piede'], [3.95, .66, 'piede'], [3.55, 1.1, 'piede'], [3.75, 2.78, 'piede'], [4.35, 3.4, 'piede'], [3.95, 3.62, 'piede']] },
-];
+// ---------------------------------------------------------------- BLOCCHI E ALLESTIMENTI
+// Scala dei colori: dal bianco (più facile) al nero (più difficile)
+export const SCALA = { bianco: 'Molto facile', giallo: 'Facile', verde: 'Medio', blu: 'Impegnativo', rosso: 'Difficile', nero: 'Molto difficile' };
+export const BLOCCHI = [];                    // i blocchi dell'allestimento montato adesso
+export { ALLESTIMENTI };
+function caricaBlocchi(dati) {                // dati = [[colore, parete, stile, prima mano, [[s, t, tipo, k, rot], ...mani], [...piedi]], ...]
+  BLOCCHI.length = 0; for (const [col, wi, stile, prima, mani, piedi] of dati) BLOCCHI.push({ col, w: wi, stile, prima, nome: `Blocco ${BLOCCHI.length + 1} ${col}`, liv: SCALA[col], mani: mani.length, prese: [...mani.map((p, k) => [...p, k < 2 ? 'P' : k === mani.length - 1 ? 'T' : '']), ...piedi.map(p => [...p, ''])] });
+}
+const datiPresa = (wi, s, t, tipo, k, rot = 0) => { const w = PARETI[wi], P = puntoParete(w, s, t), b = TIPI[tipo]; return { pos: P.pos, n: P.n, su: P.su.clone().applyAxisAngle(P.n, rot), P, w, wi, s, t, tipo, q: b.q / Math.sqrt(k), r: b.r * k, d: b.d * k, blocco: null, start: false, top: false }; };
+function puntiBlocco(b) { const w = PARETI[b.w]; b.punto = suParete(w, (b.prese[0][0] + b.prese[1][0]) / 2, .3); b.punto.y = 0; b.dir = w.n.clone(); }
+// versione senza grafica, usata per collaudare i blocchi
+export function soloPrese(dati) { caricaBlocchi(dati); const L = []; BLOCCHI.forEach((b, bi) => { b.lista = b.prese.map(([s, t, tipo, k, rot, m]) => { const h = datiPresa(b.w, s, t, tipo, k, rot); h.blocco = bi; h.start = m === 'P'; h.top = m === 'T'; h.col = b.col; h.id = L.length; L.push(h); return h; }); puntiBlocco(b); }); return L; }
 
-function creaPrese(gruppo, matPrese) {
+function creaPrese(gruppo, matPrese, na) {
+  seme = 777 + na * 1013;
   const lista = [], matr = new T.Matrix4(), occ = [];
   const libero = (p, d) => occ.every(o => o.pos.distanceTo(p) > d + o.r);
   const ombre = new Lotto(), lotti = PARETI.map(() => new Lotto());
   const metti = (wi, s, t, tipo, col, extra = {}) => {
-    const w = PARETI[wi], P = puntoParete(w, s, t), base = TIPI[tipo], k = extra.k || (extra.blocco ? 1.05 : tra(.8, 1.2)), r = base.r * k, d = base.d * k;
-    const rot = extra.blocco ? tra(-.18, .18) : tra(-.7, .7), su = P.su.clone().applyAxisAngle(P.n, rot), x = su.clone().cross(P.n).normalize();
+    const k = extra.k || tra(.8, 1.2), rot = extra.rot ?? tra(-.7, .7), h = datiPresa(wi, s, t, tipo, k, rot), P = h.P, w = h.w, r = h.r, d = h.d, su = h.su, x = su.clone().cross(P.n).normalize();
     matr.makeBasis(x, su, P.n).setPosition(P.pos);
     const g = geoPresa(tipo, r, d), c = hex(COLORI[col]), l = luce(P.pos.clone().addScaledVector(P.n, .05), P.n, .3), L = Math.min(1.15, l[1] * 1.12);
     const cc = tipo === 'piede' ? c : c.map(v => v * tra(.94, 1.04));
@@ -256,43 +255,34 @@ function creaPrese(gruppo, matPrese) {
     const e = r * 1.75, O = P.pos.clone().addScaledVector(P.n, .006).addScaledVector(UP, -r * .22), i0 = ombre.p.length / 3;
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ombre.v(O.clone().addScaledVector(P.du, a * e).addScaledVector(P.su, b * e), P.n, [1, 1, 1], a, b);
     ombre.i.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3);
-    const h = { id: lista.length, pos: P.pos, n: P.n, su: P.su, w, wi, s, t, tipo, q: base.q, r, d, col, blocco: extra.blocco ?? null, start: !!extra.start, top: !!extra.top };
+    Object.assign(h, { id: lista.length, col, blocco: extra.blocco ?? null, start: !!extra.start, top: !!extra.top }); delete h.P;
     lista.push(h); occ.push(h); return h;
   };
-  // 1) i tre blocchi
-  BLOCCHI.forEach((b, bi) => {
-    b.lista = b.prese.map(([s, h, tipo, m]) => {
-      const t = typeof h === 'string' ? +h.slice(1) : tDaH(PARETI[b.w], s, h);
-      return metti(b.w, s, t, tipo, b.col, { blocco: bi, start: m === 'P', top: m === 'T' });
-    });
-  });
-  // spazio riservato ai cartelli
-  BLOCCHI.forEach(b => { const w = PARETI[b.w], s0 = b.prese[0][0] - 1.0; for (const k of [-.25, 0, .25]) occ.push({ pos: puntoParete(w, s0 + k, tDaH(w, s0, 1.62)).pos, r: .16 }); for (const h of b.lista) if (h.start || h.top) occ.push({ pos: h.pos.clone().addScaledVector(h.su, -.17), r: .1 }); });
-  // 2) prese degli altri tracciati (stessi colori delle foto, mai il colore del blocco vicino)
-  const tinte = ['giallo', 'verde', 'viola', 'nero', 'bianco', 'rosa', 'acqua', 'arancio', 'blu', 'rosso'];
+  // 1) i blocchi dell'allestimento
+  BLOCCHI.forEach((b, bi) => { b.lista = b.prese.map(([s, t, tipo, k, rot, m]) => metti(b.w, s, t, tipo, b.col, { blocco: bi, k, rot, start: m === 'P', top: m === 'T' })); puntiBlocco(b); });
+  // spazio per le targhette
+  for (const b of BLOCCHI) {
+    for (const h of b.lista) if (h.start || h.top) occ.push({ pos: h.pos.clone().addScaledVector(h.su, -.17), r: .09 }); const w = PARETI[b.w], s0 = (b.prese[0][0] + b.prese[1][0]) / 2; let mig = null, mv = -9;
+    for (const ds of [-.62, .62, -.75, .75, -.5, .5, 0]) for (const hh of [1.25, 1.0, .8, 1.5, 1.75, .6]) { const q = s0 + ds; if (q < .35 || q > w.L - .35 || (b.w === 2 && q > 6.3)) continue; const P = puntoParete(w, q, tDaH(w, q, hh)); if (P.n.y < -.6) continue; const g = Math.min(...occ.map(o => o.pos.distanceTo(P.pos) - o.r), .36) - Math.abs(hh - 1.25) * .04 - Math.abs(ds) * .02; if (g > mv) { mv = g; mig = P; } }
+    b.targa = mig; for (const k of [-.18, 0, .18]) occ.push({ pos: mig.pos.clone().addScaledVector(mig.du, k), r: .13 });
+  }
+  // 2) altre prese della sala: solo colori fuori scala, così i blocchi si leggono bene
+  const tinte = ['viola', 'rosa', 'acqua', 'arancio'];
   PARETI.forEach((w, wi) => {
     const tab = wi === 2 ? 6.35 : 99;                         // da qui in poi: pannello di allenamento
-    for (let k = 0; k < 14; k++) {                             // volumi triangolari
-      const s = tra(.5, Math.min(w.L, tab) - .5), t = tra(.4, 3.7), P = puntoParete(w, s, t);
-      if (libero(P.pos, .42) && distAngolo(w, s, t)) metti(wi, s, t, 'volume', rnd() < .62 ? 'grigio' : tinte[Math.floor(rnd() * 5)], { k: tra(.8, 1.5) });
+    for (let k = 0; k < 14; k++) {                             // volumi triangolari grigi: valgono per tutti i blocchi
+      const s = tra(.5, Math.min(w.L, tab) - .5), t = tra(.6, 3.6), P = puntoParete(w, s, t); if (libero(P.pos, .34) && distAngolo(w, s, t)) metti(wi, s, t, 'volume', 'grigio', { k: tra(.8, 1.4) });
     }
-    let n = 0;
-    for (let k = 0; k < 900 && n < (wi === 2 ? 70 : 105); k++) {
-      const s = tra(.25, Math.min(w.L, tab) - .2), t = tra(.35, 3.85), P = puntoParete(w, s, t);
-      const b = BLOCCHI[wi], zona = Math.abs(s - b.prese[0][0] - .6) < 2;
-      if (!libero(P.pos, zona ? .2 : .13) || !distAngolo(w, s, t)) continue;
-      // colori a zone, per ricordare i tracciati veri
-      let c = tinte[Math.floor((Math.sin(s * 1.3 + wi * 2) * .5 + .5) * 5 + rnd() * 5) % 10];
-      if (c === b.col && zona) c = c === 'rosso' ? 'verde' : c === 'blu' ? 'arancio' : 'viola';
-      if (zona && ((b.col === 'rosso' && c === 'arancio') || (b.col === 'blu' && c === 'viola'))) c = 'nero';
-      const v = rnd(), tipo = c === 'rosa' && v < .7 ? 'anello' : v < .28 ? 'giuga' : v < .46 ? 'svaso' : v < .62 ? 'pinza' : v < .8 ? 'tacca' : 'piede';
-      metti(wi, s, t, tipo, c, { interno: c === 'bianco' && tipo === 'svaso', k: tipo === 'svaso' ? tra(.9, 1.5) : undefined }); n++;
+    let n = 0; for (let k = 0; k < 900 && n < (wi === 2 ? 22 : 40); k++) {
+      const s = tra(.25, Math.min(w.L, tab) - .2), t = tra(.35, 3.85), P = puntoParete(w, s, t); if (!libero(P.pos, .17) || !distAngolo(w, s, t)) continue;
+      const c = tinte[Math.floor((Math.sin(s * 1.1 + wi * 2 + na) * .5 + .5) * 2.4 + rnd() * 2) % 4], v = rnd(), tipo = c === 'rosa' && v < .7 ? 'anello' : v < .28 ? 'giuga' : v < .46 ? 'svaso' : v < .62 ? 'pinza' : v < .8 ? 'tacca' : 'piede';
+      metti(wi, s, t, tipo, c); n++;
     }
   });
   // 3) pannello di allenamento fitto di prese piccole
   for (let i = 0; i < 13; i++) for (let j = 0; j < 14; j++) {
     const s = 6.95 + i * .2 + (j % 2) * .1, h = 1.0 + j * .24; if (s > 9.3) continue;
-    metti(2, s, tDaH(PARETI[2], s, h), j % 3 ? 'piede' : 'tacca', ['bianco', 'bianco', 'giallo', 'nero', 'bianco', 'acqua'][Math.floor(rnd() * 6)], { k: tra(.8, 1.05) });
+    metti(2, s, tDaH(PARETI[2], s, h), j % 3 ? 'piede' : 'tacca', ['legno', 'legno', 'acqua', 'legno', 'viola', 'legno'][Math.floor(rnd() * 6)], { k: tra(.8, 1.05) });
   }
   lotti.forEach(l => { const m = new T.Mesh(l.geo(), matPrese); m.matrixAutoUpdate = false; gruppo.add(m); });
   const mo = new T.ShaderMaterial({
@@ -303,6 +293,7 @@ function creaPrese(gruppo, matPrese) {
   const so = new T.Mesh(ombre.geo(), mo); so.renderOrder = 1; so.matrixAutoUpdate = false; gruppo.add(so);
   return lista;
 }
+export { suParete, profilo, distAngolo };
 function distAngolo(w, s, t) { // evita spigoli della parete e angoli della sala
   const P = suParete(w, s, t);
   for (const c of w.col) if (Math.abs(c.s - s) < .12) return false;
@@ -426,7 +417,6 @@ export async function creaMondo(scene, renderer, avanza = () => {}) {
 
   // prese: materiale lucido tipo plastica, un solo punto luce finto
   const mPrese = new T.MeshPhongMaterial({ vertexColors: true, shininess: 48, specular: 0x4a4a4a });
-  const prese = creaPrese(g, mPrese);
 
   // cartelli (nome inventato)
   const f = (x, s, c, t, px, py, al = 'left', w = 800) => { x.font = `${w} ${s}px "Arial Narrow",Arial,sans-serif`; x.fillStyle = c; x.textAlign = al; x.textBaseline = 'middle'; x.fillText(t, px, py); };
@@ -436,25 +426,25 @@ export async function creaMondo(scene, renderer, avanza = () => {}) {
     let cs = 90; do { x.font = `800 ${cs}px "Arial Narrow",Arial,sans-serif`; cs -= 2; } while (x.measureText('Pietro arrampica cose').width > 740); f(x, cs, '#1d1f21', 'Pietro arrampica cose', 246, 92); f(x, 38, '#5b5d5c', 'sala boulder immaginaria', 247, 168, 'left', 400);
   });
   cartello(g, banner, 2.5, .55, V(.2, 5.0, -3.85), V(0, 0, 1));
-  const n1 = V();
-  BLOCCHI.forEach((b, bi) => {
-    const w = PARETI[b.w];
-    const t = tela(512, 200, (x, W, H2) => {
-      x.fillStyle = '#17191b'; x.beginPath(); x.roundRect(0, 0, W, H2, 22); x.fill(); x.fillStyle = COLORI[b.col]; x.beginPath(); x.roundRect(0, 0, 58, H2, [22, 0, 0, 22]); x.fill();
-      f(x, 66, '#fff', b.nome, 84, 66); f(x, 42, '#c9cbc9', `${b.liv} · prese ${b.nomeCol}`, 84, 140, 'left', 400);
+  let ga = null; const mondo = { gruppo: g, prese: [], pareti: PARETI, n: -1 };
+  mondo.allestisci = na => {                       // smonta le prese vecchie e monta quelle nuove
+    if (ga) { g.remove(ga); ga.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (o.material !== mPrese) { o.material.map?.dispose(); o.material.dispose(); } }); }
+    ga = new T.Group(); g.add(ga); caricaBlocchi(ALLESTIMENTI[na].blocchi); mondo.n = na; mondo.prese = creaPrese(ga, mPrese, na);
+    BLOCCHI.forEach((b, bi) => {
+      const t = tela(512, 200, (x, W, H2) => {
+        x.fillStyle = '#17191b'; x.beginPath(); x.roundRect(0, 0, W, H2, 22); x.fill(); x.lineWidth = 6; x.strokeStyle = '#8b8f8d'; x.stroke(); x.fillStyle = COLORI[b.col]; x.beginPath(); x.roundRect(3, 3, 122, H2 - 6, [20, 0, 0, 20]); x.fill();
+        f(x, 112, ['bianco', 'giallo'].includes(b.col) ? '#16181a' : '#fff', bi + 1, 64, 104, 'center'); f(x, 62, '#fff', b.liv, 148, 68); f(x, 44, '#c9cbc9', b.stile, 148, 140, 'left', 400);
+      });
+      const P = b.targa; cartello(ga, t, .52, .203, P.pos.clone().addScaledVector(P.n, .05), P.n, P.su);
+      for (const h of b.lista) if (h.start || h.top) {
+        const e = tela(256, 88, (x, W, H2) => { x.fillStyle = h.top ? '#111' : '#f4f2ea'; x.fillRect(0, 0, W, H2); f(x, h.top ? 66 : 48, h.top ? '#fff' : '#111', h.top ? 'TOP' : 'PARTENZA', W / 2, H2 / 2 + 3, 'center'); }), su = puntoParete(h.w, h.s, h.t).su;
+        cartello(ga, e, .21, .072, h.pos.clone().addScaledVector(su, h.top ? -.165 : -.17).addScaledVector(h.n, .02), h.n, su);
+      }
     });
-    const s0 = b.prese[0][0] - 1.0, P = puntoParete(w, s0, tDaH(w, s0, 1.62));
-    cartello(g, t, .74, .289, P.pos.clone().addScaledVector(P.n, .06), P.n, P.su);
-    b.punto = suParete(w, (b.prese[0][0] + b.prese[1][0]) / 2, .3); b.dir = w.n.clone();
-    for (const h of b.lista) if (h.start || h.top) {
-      const e = tela(256, 88, (x, W, H2) => { x.fillStyle = h.top ? '#111' : '#f4f2ea'; x.fillRect(0, 0, W, H2); f(x, h.top ? 66 : 48, h.top ? '#fff' : '#111', h.top ? 'TOP' : 'PARTENZA', W / 2, H2 / 2 + 3, 'center'); });
-      const giu = h.top ? .165 : .17, p = h.pos.clone().addScaledVector(h.su, -giu).addScaledVector(h.n, .02);
-      cartello(g, e, .24, .0825, p, h.n, h.su);
-    }
-  });
+  };
   // luci per prese, mani e atleta: solo due, senza ombre
   scene.add(new T.HemisphereLight(0xffffff, 0x9a948a, 2.35)); const sole = new T.DirectionalLight(0xfffaf0, 1.35); sole.position.set(.6, 5, 2.2); scene.add(sole);
   scene.background = new T.Color(0x15130f);
-  return { gruppo: g, prese, pareti: PARETI };
+  return mondo;
 }
 export const export_ostacoli = [];

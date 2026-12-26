@@ -1,6 +1,6 @@
 // MANI E ATLETA: forme generate da formule (nessun modello esterno), con scheletro per l'animazione.
-import * as T from '../lib/three.module.min.js?v=2';
-import { tela } from './mondo.js?v=2';
+import * as T from '../lib/three.module.min.js?v=3';
+import { tela, distParete } from './mondo.js?v=3';
 // Grafica originale della squadra: profilo di cime con tre prese, e il nome del gioco
 const stampaMaglia = () => tela(1024, 700, (x, W, H) => {
   const o = '#f5a524'; x.strokeStyle = o; x.fillStyle = o; x.lineWidth = 40; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(270, 270); x.lineTo(430, 70); x.lineTo(530, 190); x.lineTo(620, 100); x.lineTo(760, 270); x.stroke();
@@ -86,12 +86,22 @@ export class Mano {
     }
     c.needsUpdate = true;
   }
+  // forma della mano per tipo di presa: [nocche, falange media, falange distale, pollice, opposizione]
+  forma(tipo, k, dt) {
+    const F = Mano.F, t = tipo ? F[tipo] || F.giuga : null, v = this.v || (this.v = [.12, .15, .1, .1, 0]), q = 1 - Math.exp(-dt * 16); let mosso = 0;
+    for (let i = 0; i < 5; i++) { const z = t ? t[i] : F.aperta[i] + (F.pugno[i] - F.aperta[i]) * k, d = (z - v[i]) * q; v[i] += d; mosso += Math.abs(d); }
+    if (mosso < .0008) return; const o = this.ossa; for (let f = 0; f < 4; f++) { const m = 1 + (f - 1.5) * .06; o[1 + f * 3].rotation.x = v[0] * m; o[2 + f * 3].rotation.x = v[1] * m; o[3 + f * 3].rotation.x = v[2]; }
+    o[13].rotation.set(.1 + v[3] * .55, 0, this.s * v[3] * .35 + this.s * v[4] * .25); o[14].rotation.set(v[3] * .3, 0, this.s * v[3] * .6);
+  }
   piega(k) { // 0 aperta, 1 chiusa
     if (Math.abs(k - this.curl) < .002) return; this.curl = k; const o = this.ossa;
     for (let f = 0; f < 4; f++) { o[1 + f * 3].rotation.x = .12 + k * 1.05; o[2 + f * 3].rotation.x = .12 + k * 1.15; o[3 + f * 3].rotation.x = .08 + k * .75; }
     o[13].rotation.set(.1 + k * .55, 0, this.s * k * .55); o[14].rotation.set(k * .25, 0, this.s * k * .7);
   }
 }
+
+// giuga = presa piena; tacca = semi-arcuata (la più sicura per i tendini); svaso = mano aperta, molto palmo; pinza = pollice opposto
+Mano.F = { aperta: [.12, .18, .12, .1, 0], pugno: [1.1, 1.2, .8, .9, .3], pronta: [.3, .5, .3, .25, .1], giuga: [.72, 1.2, .75, .55, .4], anello: [.85, 1.25, .8, .8, .5], tacca: [.38, 1.42, .12, .75, .15], svaso: [.34, .42, .28, .2, .1], volume: [.28, .34, .24, .15, 0], pinza: [.5, .7, .5, 1.0, 1.1], piede: [.4, 1.4, .1, .7, .1] };
 
 // ---------------------------------------------------------------- ATLETA
 const G = { bac: [0, .95, 0], pet: [0, 1.30, 0], tes: [0, 1.49, 0] };
@@ -109,7 +119,11 @@ export class Corpo {
       cap([s * (sp - .01), 1.415, 0], [s * (sp + .12), 1.415, 0], .062, d ? .05 : .058, 3 + o, 'magl'); cap([s * (sp + .1), 1.415, 0], [s * (sp + L1), 1.415, 0], d ? .042 : .05, d ? .034 : .04, 3 + o, 'pelle'); cap([s * (sp + L1), 1.415, 0], [s * (sp + L1 + .09), 1.415, 0], d ? .036 : .043, d ? .036 : .043, 5 + o, 'pelle'); cap([s * (sp + L1 + .09), 1.415, 0], [s * (sp + L1 + L2 + .0), 1.415, 0], d ? .036 : .043, .025, 5 + o, 'pelle');
       cap([s * an, .92, 0], [s * an, .52, 0], d ? .092 : .09, .064, 7 + o, 'pant'); cap([s * an, .50, 0], [s * an, .38, .012], .062, .064, 9 + o, 'pant'); cap([s * an, .38, .012], [s * an, .17, 0], .064, .047, 9 + o, 'pant'); cap([s * an, .17, 0], [s * an, .09, 0], .036, .034, 9 + o, 'pelle');
       cap([s * an, .065, .035], [s * an, .05, -.05], .043, .044, 11 + o, 'scar'); cap([s * an, .05, -.05], [s * an, .035, -.125], .044, .027, 11 + o, 'scar'); }
-    const g = superficie(P, .017, .035, .075, q => q.z);
+    for (const s of [-1, 1]) { const o = s < 0 ? 0 : 1, u = d ? .85 : 1;      // masse muscolari principali
+      cap([s * .035, 1.47, .012], [s * (sp - .045), 1.425, .018], .036 * u, .038 * u, 1, 'magl'); cap([s * (sp + .012), 1.42, 0], [s * (sp + .075), 1.408, 0], .068 * u, .05 * u, 3 + o, 'magl');   // trapezio, deltoide
+      cap([s * .105, 1.33, .035], [s * .072, 1.17, .03], .062 * u, .045 * u, 1, 'magl', .8); cap([s * .06, .945, .052], [s * .075, .88, .042], .082, .07, 0, 'pant');                              // gran dorsale, gluteo
+      cap([s * an, .82, -.018], [s * an, .60, -.012], .078, .056, 7 + o, 'pant'); cap([s * an, .43, .022], [s * an, .31, .02], .052, .046, 9 + o, 'pant'); }                                     // quadricipite, polpaccio
+    const g = superficie(P, .0158, .035, .07, q => q.z);
     this.gi = [G.bac, G.pet, G.tes, [-sp, 1.415, 0], [sp, 1.415, 0], [-sp - L1, 1.415, 0], [sp + L1, 1.415, 0], [-an, .95, 0], [an, .95, 0], [-an, .5, 0], [an, .5, 0], [-an, .09, 0], [an, .09, 0]].map(a => V(...a));
     this.ossa = this.gi.map(() => { const b = new T.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; });
     this.mat = new T.MeshPhongMaterial({ vertexColors: true, shininess: 6, specular: 0x111111 });
@@ -161,16 +175,17 @@ export class Corpo {
   // Posa: p = {bacino, petto, dx (asse destra), su, testaDir, polsi[2], gomiti pole, caviglie[2], punte[2]}
   posa(p) {
     const { m, a, b, c } = tmp, O = this.ossa, base = (o, pos, x, y) => { c.crossVectors(x, y).normalize(); a.crossVectors(y, c).normalize(); m.makeBasis(a, y, c).setPosition(pos); O[o].matrixWorld.copy(m); };
-    base(0, p.bacino, p.dx, p.su); base(1, p.petto, p.dx, p.su);
+    base(0, p.bacino, p.dxB, p.suB); base(1, p.petto, p.dx, p.su);
     const M0 = O[0].matrixWorld, M1 = O[1].matrixWorld;
     const te = tmp.te.set(0, .19, 0).applyMatrix4(M1);                       // testa: guarda verso p.sguardo
-    const av = tmp.av.copy(p.sguardo).sub(te).normalize().negate(); const lim = tmp.v1.copy(p.su); av.addScaledVector(lim, 0); tmp.v2.crossVectors(lim, av); if (tmp.v2.lengthSq() < .02) tmp.v2.copy(p.dx); tmp.v2.normalize(); tmp.v3.crossVectors(av, tmp.v2).normalize(); m.makeBasis(tmp.v2, tmp.v3, av).setPosition(te); O[2].matrixWorld.copy(m);
+    const av = tmp.av.copy(p.sguardo).sub(te).normalize().negate(); { const b1 = tmp.v3.setFromMatrixColumn(M1, 2), q = av.dot(b1); if (q < .3) av.addScaledVector(b1, .3 - q + .25).normalize(); } // il collo non ruota oltre 70 gradi circa
+     const lim = tmp.v1.copy(p.su); av.addScaledVector(lim, 0); tmp.v2.crossVectors(lim, av); if (tmp.v2.lengthSq() < .02) tmp.v2.copy(p.dx); tmp.v2.normalize(); tmp.v3.crossVectors(av, tmp.v2).normalize(); m.makeBasis(tmp.v2, tmp.v3, av).setPosition(te); O[2].matrixWorld.copy(m);
     for (let i = 0; i < 2; i++) {
-      const s = i ? 1 : -1, sp = tmp.sp.set(s * this.sp, .115, 0).applyMatrix4(M1), el = tmp.el;
-      due(sp, p.polsi[i], L1, L2, tmp.po.copy(p.su).multiplyScalar(-1).addScaledVector(p.dx, s * .55).addScaledVector(tmp.v1.setFromMatrixColumn(M1, 2), .35), el);
+      const s = i ? 1 : -1, sp = tmp.sp.copy(p.spalle[i]), el = tmp.el;
+      tmp.po.copy(p.su).multiplyScalar(-.9).addScaledVector(p.dx, s * .42).addScaledVector(tmp.v1.setFromMatrixColumn(M1, 2), .32); libera(sp, p.polsi[i], L1, L2, tmp.po, el, p.w, .055);
       osso(O[3 + i], sp, el, tmp.v1.subVectors(sp, el), s, 0); osso(O[5 + i], el, p.polsi[i], tmp.v1.subVectors(sp, el), s, 0);
       const an = tmp.sp.set(s * this.an, 0, 0).applyMatrix4(M0), gi = tmp.el;
-      due(an, p.caviglie[i], G1, G2, tmp.po.setFromMatrixColumn(M0, 2).multiplyScalar(-1).addScaledVector(p.dx, s * .75).addScaledVector(p.su, .25), gi);
+      const lat = p.terra ? .22 : .95 - 1.35 * Math.min(1, Math.max(0, p.tors * s)); tmp.po.setFromMatrixColumn(M0, 2).multiplyScalar(p.terra ? -1 : -.4).addScaledVector(p.dxB, s * lat).addScaledVector(p.suB, .3); libera(an, p.caviglie[i], G1, G2, tmp.po, gi, p.w, .075); // ginocchio verso fuori, oppure verso l'interno se l'anca ruota
       osso(O[7 + i], an, gi, tmp.po, 0, 1); osso(O[9 + i], gi, p.caviglie[i], tmp.po, 0, 1);
       // piede: guarda verso la punta
       const z = tmp.v1.subVectors(p.caviglie[i], p.punte[i]).normalize(), y = tmp.v2.copy(UP).addScaledVector(z, -UP.dot(z)).normalize(), x = tmp.v3.crossVectors(y, z); m.makeBasis(x, y, z).setPosition(p.caviglie[i]); O[11 + i].matrixWorld.copy(m);
@@ -187,6 +202,9 @@ function due(A, B, l1, l2, pole, out) {
   _d.subVectors(B, A); const L = Math.min(l1 + l2 - .002, Math.max(.08, _d.length())); _d.normalize();
   const c = (l1 * l1 + L * L - l2 * l2) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - c * c)); _p.copy(pole).addScaledVector(_d, -pole.dot(_d)).normalize(); out.copy(A).addScaledVector(_d, c).addScaledVector(_p, h);
 }
+// come sopra, ma gomito e ginocchio non entrano nella parete
+const _n = V(), _u = V();
+function libera(A, B, l1, l2, pole, out, w, r) { due(A, B, l1, l2, pole, out); if (!w) return; for (let k = 0; k < 4; k++) { const D = distParete(w, out, _n); if (D >= r) return; pole.normalize().addScaledVector(_n, .55); due(A, B, l1, l2, pole, out); } }
 const _x = V(), _y = V(), _z = V();
 function osso(o, A, B, aux, s, gamba) {
   if (gamba) { _y.subVectors(A, B).normalize(); _z.copy(aux).multiplyScalar(-1).addScaledVector(_y, aux.dot(_y)).normalize(); _x.crossVectors(_y, _z); }
