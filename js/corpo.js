@@ -1,7 +1,7 @@
 // MANI E ATLETA: forme generate da formule (nessun modello esterno), con scheletro per l'animazione.
-import * as T from '../lib/three.module.min.js?v=8';
-import { tela } from './mondo.js?v=8';
-import { L1, L2, G1, G2, Braccio, Gamba, amb, proporzioni, usa } from './anatomia.js?v=8';
+import * as T from '../lib/three.module.min.js?v=9';
+import { tela } from './mondo.js?v=9';
+import { L1, L2, G1, G2, Braccio, Gamba, amb, proporzioni, usa } from './anatomia.js?v=9';
 // Grafica originale della squadra: profilo di cime con tre prese, e il nome del gioco
 const stampaMaglia = () => tela(1024, 700, (x, W, H) => {
   const o = '#f5a524'; x.strokeStyle = o; x.fillStyle = o; x.lineWidth = 40; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(270, 270); x.lineTo(430, 70); x.lineTo(530, 190); x.lineTo(620, 100); x.lineTo(760, 270); x.stroke();
@@ -288,9 +288,9 @@ export class Corpo {
   }
   risolvi(p, Zp, Zb) {
     if (!this.br) { this.br = [new Braccio(0), new Braccio(1)]; this.ga = [new Gamba(0), new Gamba(1)]; this.Tp = { X: p.dx, Y: p.su, Z: V() }; this.Tb = { X: p.dxB, Y: p.suB, Z: V() }; p.auto = true; p.qmani = p.qmani || [new T.Quaternion(), new T.Quaternion()]; this._an = V(); }
-    const mie = usa(this.D); amb.dist = null; amb.prese = null; this.Tp.Z.copy(Zp); this.Tb.Z.copy(Zb); const dt = p.dt || 1 / 72; p.cer = this.br.map(b => b.cer); p.gin = this.ga.map(b => b.g); p.ginocchia = this.ga.map(b => b.K); const G = this.br.map(b => b.E);
+    const mie = usa(this.D), am = [amb.dist, amb.prese, amb.u]; amb.dist = amb.prese = amb.u = null; this.Tp.Z.copy(Zp); this.Tb.Z.copy(Zb); const dt = p.dt || 1 / 72; p.cer = this.br.map(b => b.cer); p.gin = this.ga.map(b => b.g); p.ginocchia = this.ga.map(b => b.K); const G = this.br.map(b => b.E);
     for (let i = 0; i < 2; i++) { this.br[i].libero(this.Tp, p.spalle[i], p.polsi[i], p.palmi[i], dt, this.br[i].nuovo, null, null, 0, p.fless ? p.fless[i] : -6); p.polsi[i].copy(this.br[i].W); p.qmani[i].copy(this.br[i].Q); this._an.copy(p.bacino).addScaledVector(p.dxB, (i ? 1 : -1) * this.an * this.D.s); this.ga[i].ginocchio(this.Tb, this._an, p.caviglie[i], p.punte[i], dt, this.ga[i].nuovo); }
-    p.gomiti = G; usa(mie);
+    p.gomiti = G; [amb.dist, amb.prese, amb.u] = am; usa(mie);
   }
 }
 const UP = V(0, 1, 0), tmp = { m: new T.Matrix4(), m2: new T.Matrix4() }, _x = V(), _z = V(), _eu = new T.Euler(); for (const k of ['a', 'b', 'c', 'te', 'av', 'v1', 'v2', 'v3', 'sp', 'd', 'e', 'f']) tmp[k] = V();

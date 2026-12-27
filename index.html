@@ -5,7 +5,7 @@
 <title>Pietro arrampica cose · arrampicata VR</title>
 <meta name="description" content="Gioco di arrampicata boulder dal browser: in realtà virtuale con Meta Quest 3 oppure al computer con mouse e tastiera.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231b6b63'/><path d='M6 24 13 9l5 9 6-9' fill='none' stroke='%23efece4' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
-<link rel="stylesheet" href="stile.css?v=8">
+<link rel="stylesheet" href="stile.css?v=9">
 </head>
 <body>
 <div id="scena"></div>
@@ -14,7 +14,7 @@
   <p class="sotto">Boulder in realtà virtuale con Meta Quest 3, oppure al computer. Allenati, sali 128 blocchi e fai le gare con il regolamento FASI.</p>
   <div class="azioni"><button id="entra" class="primo" disabled>Entra in VR</button><button id="prova" disabled>Gioca dal PC</button><button id="apriOpz">Cruscotto</button><button id="apriCarr">Carriera</button></div>
   <p id="stato" role="status">Carico…</p>
-  <p class="ver">Versione 8 · 27 dicembre 2026</p>
+  <p class="ver">Versione 9 · 27 dicembre 2026</p>
   <table><caption>Comandi al PC</caption><tbody>
     <tr><th>Mouse</th><td>Guarda intorno. Esc libera il mouse e mette in pausa, un clic riprende</td></tr>
     <tr><th>Tasto sinistro o Q</th><td>Mano sinistra sulla presa puntata</td></tr>
@@ -27,14 +27,14 @@
     <tr><th>Rotella</th><td>Scorre l’elenco sullo schermo della parete 40°</td></tr></tbody></table>
   <table><caption>Comandi nel visore</caption><thead><tr><th></th><th>Prima persona</th><th>Allenatore</th></tr></thead><tbody>
     <tr><th>Grilletti</th><td>Tieni premuto per afferrare, rilascia per staccare</td><td>Manda quella mano sulla presa puntata</td></tr>
-    <tr><th>Pulsanti laterali</th><td>Nessuna funzione: i piedi vanno da soli</td><td>Mandano quel piede sulla presa puntata</td></tr>
+    <tr><th>Pulsanti laterali</th><td>Afferrano come i grilletti; i piedi vanno da soli</td><td>Mandano quel piede sulla presa puntata</td></tr>
     <tr><th>Schermo della parete 40°</th><td colspan="2">Puntalo e premi il grilletto; la levetta scorre l’elenco</td></tr>
     <tr><th>Levetta sinistra</th><td>Cammina, solo a terra</td><td>Ti sposta nella sala</td></tr>
     <tr><th>Levetta destra</th><td colspan="2">Rotazione a scatti</td></tr>
     <tr><th>A</th><td colspan="2">Cambia vista</td></tr><tr><th>B</th><td colspan="2">Cruscotto</td></tr>
     <tr><th>X</th><td>Salto da terra</td><td>L’atleta prende la magnesite</td></tr>
     <tr><th>Y</th><td>In gara: avanti, salta l’attesa, ho finito</td><td>L’atleta si lascia cadere</td></tr>
-    <tr><th>Magnesite</th><td>Mano dietro la schiena e grilletto</td><td>Pulsante X</td></tr></tbody></table>
+    <tr><th>Magnesite</th><td>Chiudi la mano dietro la schiena</td><td>Pulsante X</td></tr></tbody></table>
   <p><a href="guida.html">Guida: pubblicazione, comandi e prove da fare</a></p>
 </main>
 <div id="barra">
@@ -52,6 +52,6 @@
 <p id="messaggio" role="status" hidden></p>
 <dialog id="cruscotto" aria-label="Cruscotto"><header><h2>Cruscotto</h2><button id="chiudi">Chiudi</button></header><div id="opzioni"></div><p>Le scelte restano salvate in questo browser. La risoluzione si applica quando entri in VR: se il contatore scende sotto 72 fps, abbassala di un livello.</p></dialog>
 <dialog id="carriera" aria-label="Carriera"><header><h2>Carriera di Pietro</h2><button id="chiudiC">Chiudi</button></header><p>Livello attuale su strapiombo: <strong class="livello"></strong></p><div class="barre"></div><p class="giorno"></p><p>Campus: soprattutto potenza. Parete 40°: soprattutto dita. Blocchi in sala: resistenza. La velocità di crescita si sceglie nel cruscotto.</p><div class="scelte"><button id="dormi">Vai a dormire</button><button id="esporta">Esporta</button><button id="importa">Importa</button><button id="azzera">Azzera</button></div><input type="file" id="fileImporta" accept=".json,application/json" hidden><p class="esito" role="status"></p></dialog>
-<script type="module" src="js/main.js?v=8"></script>
+<script type="module" src="js/main.js?v=9"></script>
 </body>
 </html>

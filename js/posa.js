@@ -1,9 +1,9 @@
 // POSA: la posizione che un arrampicatore cerca da solo.
 // Date le prese di mani e piedi trova dove stanno meglio petto, bacino, schiena, gomiti e ginocchia, senza uscire dai limiti del corpo umano.
 // Lavora su un corpo di prova, poco alla volta a ogni fotogramma: quello disegnato lo segue con la sua inerzia.
-import * as T from '../lib/three.module.min.js?v=8';
-import { distParete, pavimentoY } from './mondo.js?v=8';
-import { TG, KT, KM, SCHIENA, TESO, Braccio, Gamba, Impugna } from './anatomia.js?v=8';
+import * as T from '../lib/three.module.min.js?v=9';
+import { distParete, pavimentoY } from './mondo.js?v=9';
+import { TG, KL, KT, KM, SCHIENA, TESO, Braccio, Gamba, Impugna } from './anatomia.js?v=9';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), cl = (x, a, b) => Math.max(a, Math.min(b, x));
 const q = V(), r = V(), t = V(), H = V(), n_ = V(), M4 = new T.Matrix4();
 // variabili: petto (lungo la parete, in su, in fuori), imbardata, inclinazione, beccheggio del torace; torsione, piega laterale e flessione della schiena
@@ -43,6 +43,13 @@ export class Posa {
     }
     this.v[4] = di * .8; this.st.set(ST0); this.fermo = 0; this.monta(); return this;
   }
+  // riparte da un'altra posa, con le stesse mani e gli stessi piedi
+  copiaDa(S) {
+    this.mani[0] = S.mani[0]; this.mani[1] = S.mani[1]; riferimento(this.rif, S.rif.w, S.mani); const dop = S.mani[0] && S.mani[0] === S.mani[1]; this.O.copy(S.O); this.v.set(S.v); this.incl = S.incl; this.tors = this.tb = S.tors; this.st.set(ST0); this.fermo = 0;
+    for (let i = 0; i < 2; i++) { if (this.mani[i]) { this.R[i].metti(this.mani[i], i, dop); const a = this.br[i], b = S.br[i]; a.copia(b); a.g.copy(b.g); a.psi = b.psi; a.tilt = b.tilt; a.co = b.co; a.nuovo = false; a.W.copy(b.W); this.nuovi[i] = false; } const p = S.app[i], q = this.app[i]; q.tipo = p.tipo; q.presa = p.presa; q.punta.copy(p.punta); q.f0 = p.f0; q.k = p.k; this.ga[i].flo = S.ga[i].flo; this.ga[i].copia(S.ga[i]); this.ga[i].nuovo = S.ga[i].nuovo; this.nuove[i] = S.nuove[i]; } this.monta(); return this;
+  }
+  // quanto sono scomode le gambe che lavorano (0 = comode)
+  scomode() { let m = 0; for (let i = 0; i < 2; i++) if (this.app[i].tipo !== 'vuoto') m = Math.max(m, this.ga[i].co); return m; }
   // appoggio del piede i: tipo vuoto = gamba libera. peso k minore se il piede sta ancora arrivando
   mettiPiede(i, tipo, presa, punta, k = 1) {
     const a = this.app[i]; a.k = k; const pari = a.tipo === tipo && a.presa === presa && a.punta.distanceTo(punta) < .004; if (pari) return false; const vicino = a.tipo !== 'vuoto' && a.punta.distanceTo(punta) < .05; a.tipo = tipo; a.presa = presa; a.punta.copy(punta); a.f0 = tipo === 'terra' ? 27 : tipo === 'presa' ? 20 : 8; this.ga[i].flo = tipo === 'terra' ? 21 : -6; if (!vicino) this.nuove[i] = tipo !== 'vuoto'; for (let j = 0; j < 9; j++) this.st[j] = Math.max(this.st[j], ST0[j] * .5); this.fermo = 0; return true;
@@ -63,7 +70,9 @@ export class Posa {
     c += .45 * (v[6] / .42 - this.tors * .5 / .42) ** 2 + .35 * (v[7] / .34) ** 2 + .32 * ((v[8] - .12) / .42) ** 2;                                     // schiena comoda
     const p0 = np ? 0 : R.pend; c += .30 * ((v[3] - this.tors * .5) / .5) ** 2 + .35 * ((v[4] - this.incl) / .4) ** 2 + .45 * ((v[5] - p0) / .42) ** 2;   // busto nel verso naturale
     D = distParete(w, P) / TG; if (D < .185) c += 30 * ((.185 - D) / .05) ** 2; else c += .40 * ((D - .27 - .15 * R.strap - .10 * R.plac) / .14) ** 2;
-    D = distParete(w, B) / TG; if (D < .150) c += 30 * ((.150 - D) / .05) ** 2; else c += (np ? .75 : .25) * ((D - .175 - .16 * R.plac - (np ? 0 : .06)) / .13) ** 2;
+    // con un piede alto ci si siede in fuori: il bacino si stacca dalla parete per fare posto alla coscia
+    let alto = 0; for (const a of X) if (a.tipo === 'presa') alto = Math.max(alto, cl(1.1 - (B.y - a.punta.y - .16 * KL) / (.34 * KL), 0, 1));
+    D = distParete(w, B) / TG; if (D < .150) c += 30 * ((.150 - D) / .05) ** 2; else c += (np ? .75 : .25) * ((D - .175 - .16 * R.plac - .20 * alto - (np ? 0 : .06)) / .13) ** 2;
     q.copy(P).addScaledVector(this.Tp.Y, .34 * KT); D = distParete(w, q) / TG; if (D < .135) c += 30 * ((.135 - D) / .05) ** 2;                                      // la testa non entra nella parete
     let um = 0, nm = 0, up = 0; for (let i = 0; i < 2; i++) if (this.mani[i]) { um += this.mani[i].pos.dot(w.u); nm++; } um /= nm; if (np) { for (const a of X) if (a.tipo !== 'vuoto') up += a.punta.dot(w.u); up /= np; } else up = um;
     c += 1.0 * (((P.dot(w.u) - um) / TG - cl((up - um) / TG * .30, -.14, .14)) / .17) ** 2 + .8 * (((B.dot(w.u) - um) / TG - cl((up - um) / TG * .55, -.22, .22)) / .17) ** 2;      // equilibrio laterale
@@ -80,6 +89,8 @@ export class Posa {
     const F = this.Tp; for (let i = 0; i < 2; i++) if (this.nuovi[i] && this.mani[i]) { const a = this.br[i]; this.nuovi[i] = false; a.W.copy(this.R[i].C); scapola(this.S[i], this.P, F.X, F.Y, F.Z, a.s, this.sp, a.W); a.tutto(F, this.S[i], this.R[i]); a.nuovo = false; a.polso(this.R[i]); return true; }
     H.copy(this.rif.w.n).negate(); for (let i = 0; i < 2; i++) if (this.nuove[i]) { const a = this.app[i]; this.nuove[i] = false; if (a.tipo === 'vuoto') continue; this.ga[i].tutto(this.Tb, this.A[i], a.punta, H, a.f0); this.ga[i].nuovo = false; return true; } return false;
   }
+  // al massimo n passi in questo fotogramma. La ricerca completa di un arto è pesante: se tocca a quella, per ora basta così. Torna quanti ne ha fatti
+  passi(n) { for (let g = 1; g <= n; g++) { const apre = this.nuovi[0] || this.nuovi[1] || this.nuove[0] || this.nuove[1]; this.passo(); if (apre) return g; } return n; }
   // un passo di ricerca: prima gli arti attorno al corpo, poi il corpo attorno agli arti
   passo() {
     if (this.apri()) return this.costo; const v = this.v, st = this.st, F = this.Tp; H.copy(this.rif.w.n).negate();

@@ -1,15 +1,15 @@
 // PIETRO ARRAMPICA COSE · fase 1 · avvio, comandi, viste, ciclo di gioco
-import * as T from '../lib/three.module.min.js?v=8';
-import { creaMondo, PARETI, BLOCCHI, ALLESTIMENTI, COLORI, SCALA, SALA, distParete, sporgenza, puntoParete, tDaH, pavimentoY, export_ostacoli as OST, ostacoliSopra as OSU, SOP, sullaScala, MAT_H } from './mondo.js?v=8';
-import { Mano, Corpo, PELLI, MAGLIE, TAGLIO, SFUMA } from './corpo.js?v=8';
-import { Arrampicatore, quatMano } from './arrampicatore.js?v=8';
-import { Comparsa, Ombre } from './comparse.js?v=8';
-import { Gara } from './gara.js?v=8';
-import { Carriera } from './carriera.js?v=8';
-import { Schermo40 } from './schermo40.js?v=8';
-import { Preparatore } from './allenatore.js?v=8';
-import { Audio2 } from './audio.js?v=8';
-import { Opzioni, cruscottoWeb, carrieraWeb, Pannello } from './cruscotto.js?v=8';
+import * as T from '../lib/three.module.min.js?v=9';
+import { creaMondo, PARETI, BLOCCHI, ALLESTIMENTI, COLORI, SCALA, SALA, distParete, sporgenza, puntoParete, tDaH, pavimentoY, export_ostacoli as OST, ostacoliSopra as OSU, SOP, sullaScala, MAT_H } from './mondo.js?v=9';
+import { Mano, Corpo, PELLI, MAGLIE, TAGLIO, SFUMA } from './corpo.js?v=9';
+import { Arrampicatore, quatMano } from './arrampicatore.js?v=9';
+import { Comparsa, Ombre } from './comparse.js?v=9';
+import { Gara } from './gara.js?v=9';
+import { Carriera } from './carriera.js?v=9';
+import { Schermo40 } from './schermo40.js?v=9';
+import { Preparatore } from './allenatore.js?v=9';
+import { Audio2 } from './audio.js?v=9';
+import { Opzioni, cruscottoWeb, carrieraWeb, Pannello } from './cruscotto.js?v=9';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), $ = i => document.getElementById(i);
 const op = new Opzioni(), audio = new Audio2(), car = new Carriera(() => op.val('crescita'), () => op.val('stanco') === 1);
@@ -25,7 +25,7 @@ const scene = new T.Scene(), rigG = new T.Group(), camera = new T.PerspectiveCam
 // occhi: prima persona al computer. Usa lo stesso motore della vista allenatore, con la camera nella testa dell'atleta
 const S = { occhi: false, lucchetto: false, lucchettoOk: false, senzaLucchetto: false, vista: 'allenatore', menu: false, aria: false, vel: V(), tAria: 0, terra: true, vig: 0, buio: 0, buioA: 0, dopo: null, storia: [], fpsN: 0, fpsT: 0, yawTesta: 0, pronto: false, girato: false, avvisoG: 0, ris: 1, sc: 1, vera: 1.75, tVera: 0 };   // sc = quanto è ingrandito il giocatore nel visore, vera = altezza misurata dal visore
 const rig = { p: V(-.8, 0, .9), y: Math.PI / 2 };
-const C = [0, 1].map(i => ({ i, ok: false, gl: V(), gq: new T.Quaternion(), rl: V(), rq: new T.Quaternion(), pw: V(), qw: new T.Quaternion(), ro: V(), rd: V(), tr: 0, tp: 0, giu: false, su: false, tG: -9, ax: [0, 0], b: [], bp: [], gp: null }));
+const C = [0, 1].map(i => ({ i, ok: false, gl: V(), gq: new T.Quaternion(), rl: V(), rq: new T.Quaternion(), pw: V(), qw: new T.Quaternion(), ro: V(), rd: V(), tr: 0, tp: 0, giu: false, su: false, tG: -9, P: false, Pg: false, Ps: false, tieni: false, v: V(), pp: V(), vOk: false, ult: null, tU: -9, ax: [0, 0], b: [], bp: [], gp: null }));
 const sgu = V(), testaL = V(0, 1.65, 0), testaQ = new T.Quaternion(), testaW = V(), qy = new T.Quaternion(), a = V(), b = V(), c = V(), q = new T.Quaternion();
 let schermo, prep, ultCons = -99, comparse = [], mondo, atl, mani, corpi, pan, ora = 0;
 const RIDOTTO = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -67,7 +67,8 @@ const NP = 90, nuv = (() => { const g = new T.BufferGeometry(), p = new Float32A
   return { sbuffa(o, q2 = 40) { m.visible = true; for (let i = 0; i < q2; i++) { const k = n = (n + 1) % NP; p[k * 3] = o.x; p[k * 3 + 1] = o.y; p[k * 3 + 2] = o.z; e[k] = .75 + Math.random() * .25; v[k].set(Math.random() - .5, Math.random() * .7 - .1, Math.random() - .5).multiplyScalar(.9); } }, agg(dt) { if (!m.visible) return; let viva = false; for (let i = 0; i < NP; i++) if (e[i] > 0) { viva = true; e[i] = Math.max(0, e[i] - dt * .75); v[i].multiplyScalar(Math.exp(-dt * 3.2)); p[i * 3] += v[i].x * dt; p[i * 3 + 1] += (v[i].y - .05) * dt; p[i * 3 + 2] += v[i].z * dt; } g.attributes.position.needsUpdate = g.attributes.e.needsUpdate = true; m.visible = viva; } }; })();
 
 // ---------------------------------------------------------------- raggi e anello di selezione
-const raggi = [0, 1].map(i => { const g = new T.BufferGeometry().setFromPoints([V(), V(0, 0, -1)]), l = new T.Line(g, new T.LineBasicMaterial({ color: i ? 0xffd23a : 0x54d6c6, transparent: true, opacity: .85 })); l.visible = false; l.frustumCulled = false; scene.add(l); const an = new T.Mesh(new T.RingGeometry(.86, 1, 36), new T.MeshBasicMaterial({ color: i ? 0xffd23a : 0x54d6c6, side: T.DoubleSide, depthTest: false, transparent: true })); an.visible = false; an.renderOrder = 20; scene.add(an); return { l, an, h: null }; });
+const anVic = new T.RingGeometry(.945, 1, 48), anLon = new T.RingGeometry(.86, 1, 36);          // cerchietto sottile per la prima persona, più marcato da lontano
+const raggi = [0, 1].map(i => { const g = new T.BufferGeometry().setFromPoints([V(), V(0, 0, -1)]), l = new T.Line(g, new T.LineBasicMaterial({ color: i ? 0xffd23a : 0x54d6c6, transparent: true, opacity: .85 })); l.visible = false; l.frustumCulled = false; scene.add(l); const an = new T.Mesh(anLon, new T.MeshBasicMaterial({ color: i ? 0xffd23a : 0x54d6c6, side: T.DoubleSide, depthTest: false, transparent: true })); an.visible = false; an.renderOrder = 20; scene.add(an); return { l, an, h: null }; });
 // segni S e D sugli appoggi scelti dall'allenatore
 const segni = [0, 1].map(i => { const k = document.createElement('canvas'); k.width = k.height = 128; const x = k.getContext('2d'), col = i ? '#ffd23a' : '#54d6c6'; x.fillStyle = '#121415'; x.beginPath(); x.arc(64, 64, 60, 0, 7); x.fill(); x.lineWidth = 10; x.strokeStyle = col; x.beginPath(); x.arc(64, 64, 55, 0, 7); x.stroke(); x.fillStyle = col; x.font = '800 78px Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(i ? 'D' : 'S', 64, 69); const t = new T.CanvasTexture(k); t.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(new T.PlaneGeometry(.1, .1), new T.MeshBasicMaterial({ map: t, transparent: true, depthTest: false })); m.visible = false; m.renderOrder = 21; scene.add(m); return m; });
 const ombraA = new T.Mesh(new T.PlaneGeometry(1.1, 1.1).rotateX(-Math.PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { o: { value: .5 } }, vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform float o;void main(){gl_FragColor=vec4(0.,0.,0.,o*smoothstep(1.,.1,length(u)));}' })); ombraA.visible = false; scene.add(ombraA); const omb = new Ombre(scene);
@@ -79,7 +80,7 @@ const blk = n => n === 99 ? { nome: mondo.muro?.nome || 'Blocco' } : BLOCCHI[n];
 const eventi = {
   presa(i, h) { if (h.campus) { const o = atl.H[1 - i].presa?.campus; if (o && h.campus.n > o.n) car.stimola(.08, .16 * (h.campus.n - o.n), 0); } else if (h.blocco === 99) car.stimola(.3, .12, .05); audio.presa(); vibra(i, .65, 55); if (S.vista === 'prima' && atl.H[i].gesso > .12) nuv.sbuffa(atl.H[i].presa.pos, 5); }, lascia() { audio.lascia(); }, piede() { audio.piede(); }, passo() { audio.passo(); },
   scivola(i, h) {
-    audio.scivola(); vibra(i, 1, 260); msg.di('La mano è scivolata');
+    C[i].tieni = false; audio.scivola(); vibra(i, 1, 260); msg.di('La mano è scivolata');
     if (h && !h.campus && ora - ultCons > 25 && car.livello(h.q, Math.max(0, -h.n.y)) < .8) { ultCons = ora; const c = car.consiglio(h); audio.parla('cons_' + c, true); msg.di({ dita: 'Servono dita più forti: allenati sulla parete a 40 gradi', potenza: 'Serve più potenza: allenati al campus board', resistenza: 'Serve più resistenza: fai più blocchi facili', riposo: 'Sei stanco: riposa prima di riprovare' }[c], 5); }
   },
   solo() {},
@@ -89,7 +90,7 @@ const eventi = {
   gesso(i, p) { audio.polvere(); vibra(i, .4, 120); nuv.sbuffa(p); }, rifiuto(r) { rifiuta(r); },
   piedeStaccato(i) { audio.lascia(); msg.di(`Piede ${i ? 'destro' : 'sinistro'} staccato: di’ dove rimetterlo`, 2.5); },
 };
-const rifiuta = r => { audio.no(); if (r === 'attendi') return; const pp = { corta: 'Il braccio non ci arriva: alza prima un piede', corta_piedi: 'Non ci arrivi con questi piedi: spostane uno più in alto', girata: 'Da qui il polso non può girarsi così: prova con l’altra mano', incrocio: 'Le braccia si incrociano troppo: avvicina prima l’altra mano', g_aspetta: 'Aspetta il segnale di partenza', g_solo_partenza: 'In osservazione si toccano solo le prese START', g_isolamento: 'Sei in isolamento: aspetta il tuo turno', g_gia_top: 'Hai già fatto top su questo blocco', g_tentativi: 'Su questo blocco hai finito i tentativi', in_gara: 'Sei in gara: per uscire apri il cruscotto, pagina Gara', prima_mani: 'Prima metti le mani sulle prese, poi i piedi', piede_lontano: 'Il piede non ci arriva: scegli un appoggio più vicino', piede_alto: 'Appoggio troppo alto per il piede', occupata: 'Presa già occupata: scegline un’altra', solo_mani: 'Al campus si sale solo con le mani' }[r]; if (pp) { audio.parla(r); msg.di(pp, 4); return; } audio.parla('lontana'); msg.di(r === 'alta' ? 'Troppo in alto da terra: parti da una presa più bassa' : 'Troppo lontana: scegli una presa più vicina'); };
+const rifiuta = r => { audio.no(); if (r === 'attendi') return; const pp = { corta: 'Il braccio non ci arriva: alza prima un piede', corta_piedi: 'Non ci arrivi con questi piedi: spostane uno più in alto', girata: 'Da qui il polso non può girarsi così: prova con l’altra mano', incrocio: 'Le braccia si incrociano troppo: avvicina prima l’altra mano', g_aspetta: 'Aspetta il segnale di partenza', g_solo_partenza: 'In osservazione si toccano solo le prese START', g_isolamento: 'Sei in isolamento: aspetta il tuo turno', g_gia_top: 'Hai già fatto top su questo blocco', g_tentativi: 'Su questo blocco hai finito i tentativi', in_gara: 'Sei in gara: per uscire apri il cruscotto, pagina Gara', prima_mani: 'Prima metti le mani sulle prese, poi i piedi', piede_lontano: 'Il piede non ci arriva: scegli un appoggio più vicino', piede_alto: 'Appoggio troppo alto per il piede', piede_scomodo: 'Da qui la gamba non ci sta: sposta prima l’altro piede o una mano', occupata: 'Presa già occupata: scegline un’altra', solo_mani: 'Al campus si sale solo con le mani' }[r]; if (pp) { audio.parla(r); msg.di(pp, 4); return; } audio.parla('lontana'); msg.di(r === 'alta' ? 'Troppo in alto da terra: parti da una presa più bassa' : 'Troppo lontana: scegli una presa più vicina'); };
 
 // ---------------------------------------------------------------- opzioni
 // cambio dell'allestimento: si smontano le prese e si montano quelle nuove, a schermo buio
@@ -121,28 +122,45 @@ const FIS = () => [{ g: 9.8, vmax: 6 }, { g: 6.4, vmax: 2.7 }, { g: 5.5, vmax: 2
 // ---------------------------------------------------------------- viste
 const verso = (p, t) => Math.atan2(p.x - t.x, p.z - t.z); // yaw che fa guardare da p verso t
 const yawLocale = () => { a.set(0, 0, -1).applyQuaternion(testaQ); return Math.atan2(-a.x, -a.z); };
-function mettiTesta(p, yaw, quota) { rig.y = yaw - yawLocale(); qy.setFromAxisAngle(UP, rig.y); a.copy(testaL).multiplyScalar(S.sc).applyQuaternion(qy); rig.p.set(p.x - a.x, quota ?? (p.y - a.y), p.z - a.z); }
+// dopo lo spostamento testa e mani vanno ricalcolate subito: chi cambia la scala della sala (statura) riparte da testaW
+function mettiTesta(p, yaw, quota) { rig.y = yaw - yawLocale(); qy.setFromAxisAngle(UP, rig.y); a.copy(testaL).multiplyScalar(S.sc).applyQuaternion(qy); rig.p.set(p.x - a.x, quota ?? (p.y - a.y), p.z - a.z); precOk = false; mondoCoord(); for (const k of C) k.vOk = false; }
 function vaiAllenatore(subito) {
   const f = () => {
     if (S.aria) { atl.cadi(); }
-    if (atl.attaccato) { atl.modo = 'parete'; for (const H of atl.H) H.blocco = !!H.presa; } else { atl.modo = 'terra'; atl.pos.set(testaW.x, pavimentoY(testaW.x, testaW.z, rig.p.y), testaW.z); if (atl.w) atl.dir.copy(atl.w.n); else atl.dir.set(1, 0, 0); }
-    S.vista = 'allenatore'; S.aria = false; atl.mossa = atl.coda = atl.meta = atl.gessoT = null; for (const p of atl.piedi) p.t = 1; atl.assesta(); posizionaAllenatore(); applica('atleta'); if (!subito) { audio.parla('allenatore2', true); msg.di('Grilletti: mani. Pulsanti laterali: piedi', 5); }
+    if (atl.attaccato) { atl.modo = 'parete'; for (const H of atl.H) H.blocco = !!H.presa; } else { atl.modo = 'terra'; const y = pavimentoY(testaW.x, testaW.z, rig.p.y);
+      if (y < 1.2 && !sullaScala(testaW.x, testaW.z)) { atl.pos.set(testaW.x, y, testaW.z); const w = pareteVicina(atl.pos); if (w) { atl.w = w; atl.dir.copy(w.n); } else { const g = yawLocale() + rig.y; atl.dir.set(Math.sin(g), 0, Math.cos(g)); } }
+      else atl.pos.y = pavimentoY(atl.pos.x, atl.pos.z); }          // dal soppalco o dalla scala: l'atleta resta davanti all'ultima parete
+    S.vista = 'allenatore'; S.aria = false; atl.mossa = atl.coda = atl.meta = atl.gessoT = null; for (const p of atl.piedi) p.t = 1; applica('atleta'); atl.assesta(); posizionaAllenatore(); if (!subito) { audio.parla('allenatore2', true); msg.di('Grilletti: mani. Pulsanti laterali: piedi', 5); }
   };
   subito ? f() : dissolvi(f);
 }
 function posizionaAllenatore() {
   if (S.occhi) { mouse.y = Math.atan2(atl.dir.x, atl.dir.z); mouse.x = .12; testaOcchi(1); return; }
-  const w = atl.w || PARETI[0], p = atl.modo === 'terra' ? atl.pos : atl.bacino, t = V().copy(p).addScaledVector(w.n, w.campus ? 2.3 : 3.3).addScaledVector(w.u, .9); t.x = Math.min(SALA.x1 - .8, Math.max(SALA.x0 + .8, t.x)); t.z = Math.min(7.6, Math.max(SALA.z0 + .8, t.z)); fuoriOstacoli(t);
-  mettiTesta(t, verso(t, p), pavimentoY(t.x, t.z)); if (!renderer.xr.isPresenting) { mouse.y = verso(t, p); mouse.x = -.16; rig.y = 0; }
+  const p = atl.modo === 'terra' ? atl.pos : atl.bacino, t = postoAllenatore(p, atl.modo === 'terra' ? atl.dir : (atl.w || PARETI[0]).n, atl.w?.campus && atl.modo !== 'terra' ? 2.6 : 3.4);
+  mettiTesta(t, verso(t, p), t.y); if (!renderer.xr.isPresenting) { mouse.y = verso(t, p); mouse.x = -.16; rig.y = 0; }
 }
+// il posto da cui guardare l'atleta: alle sue spalle e un po' di lato, a 2,5-3,9 metri, dentro la sala e con la vista libera
+function postoAllenatore(p, dir, d0) {
+  const n = V(dir.x, 0, dir.z).normalize(), L = [...OST, { x: 3.45, z: 4.6, hx: .36, hz: .24 }]; let m = null, mc = 1e9;
+  for (const g of [15, -15, 0, 30, -30, 45, -45, 65, -65, 90, -90, 120, -120, 150, 180]) for (const d of [d0, d0 + .5, d0 - .5, d0 - .9]) {
+    const an = g * Math.PI / 180, t = V().copy(n).applyAxisAngle(UP, an).multiplyScalar(d).add(p), v = t.clone(); t.x = Math.min(SALA.x1 - .6, Math.max(SALA.x0 + .6, t.x)); t.z = Math.min(12.4, Math.max(SALA.z0 + .6, t.z)); fuoriOstacoli(t, .4, L);
+    t.y = pavimentoY(t.x, t.z); const D = Math.hypot(t.x - p.x, t.z - p.z); let c = Math.abs(d - d0) * .8 + Math.abs(g - 15) / 45 + 3 * Math.hypot(t.x - v.x, t.z - v.z) + 12 * Math.max(0, 2.5 - D) + (sullaScala(t.x, t.z) || (t.x < -3.8 && t.z > 11) ? 8 : 0);
+    for (const w of PARETI) { a.set(t.x, t.y + 1.3, t.z); const q = distParete(w, a); if (q < .7) c += 8 * (.7 - q); a.set(t.x, t.y + 1.65, t.z); const q2 = distParete(w, a); if (q2 < .5) c += 8 * (.5 - q2); }
+    for (const o of L) for (let k = 1; k < 12; k++) { const f = k / 12; if (Math.abs(p.x + (t.x - p.x) * f - o.x) < o.hx + .12 && Math.abs(p.z + (t.z - p.z) * f - o.z) < o.hz + .12) { c += f > .7 ? 2.4 : 1; break; } }          // qualcosa in mezzo
+    if (c < mc) { mc = c; m = t; }
+  }
+  return m;
+}
+// parete davanti a cui si trova p, se ce n'è una vicina
+function pareteVicina(p, max = 2.6) { let m = null, mp = max; for (const w of PARETI) { a.copy(p); a.y += 1.2; const D = distParete(w, a); if (D < mp && D > -.4) { mp = D; m = w; } } return m; }
 function vaiPrima() {
   if (!renderer.xr.isPresenting) return occhiPC(true);
   dissolvi(() => {
     if (atl.modo === 'aria') { atl.modo = 'terra'; atl.pos.y = pavimentoY(atl.pos.x, atl.pos.z); }
-    atl.mossa = atl.coda = atl.meta = atl.gessoT = null; S.vista = 'prima'; S.aria = false; S.vel.set(0, 0, 0); atl.liberaPiedi();
-    if (atl.attaccato) { atl.modo = 'parete'; atl.testa(b); b.addScaledVector(atl.w.n, .14); mettiTesta(b, verso(V().copy(b).add(atl.w.n), b)); for (const H of atl.H) H.blocco = !!H.presa; S.terra = false; audio.parla('prima_persona', true); msg.di('Premi i grilletti per riprendere le prese', 5); }
+    atl.mossa = atl.coda = atl.meta = atl.gessoT = null; S.vista = 'prima'; S.aria = false; S.vel.set(0, 0, 0); atl.liberaPiedi(); applica('atleta');          // prima la scala della sala, poi il posto della testa
+    for (const k of C) { k.tieni = false; k.vic = null; }
+    if (atl.attaccato) { atl.modo = 'parete'; atl.testa(b); b.addScaledVector(atl.w.n, .14); mettiTesta(b, verso(V().copy(b).add(atl.w.n), b)); const pv = pavimentoY(testaW.x, testaW.z); if (rig.p.y < pv) { rig.p.y = pv; mondoCoord(); } for (const H of atl.H) H.blocco = !!H.presa; S.terra = false; audio.parla('prima_persona', true); msg.di('Premi grilletto o pulsante laterale per riprendere le prese', 5); }
     else { atl.modo = 'terra'; S.terra = true; mettiTesta(atl.pos, verso(V().copy(atl.pos).add(atl.dir), atl.pos), pavimentoY(atl.pos.x, atl.pos.z)); audio.parla('prima_terra', true); }
-    applica('atleta');
   });
 }
 const cambiaVista = () => { if (S.dopo || !S.pronto) return; if (!renderer.xr.isPresenting) return occhiPC(!S.occhi); S.vista === 'prima' ? vaiAllenatore() : vaiPrima(); };
@@ -172,7 +190,7 @@ const garaIO = () => ({
 // schermi che si usano puntandoli: tabellone di gara e parete a 40 gradi
 function puntaSchermi(o, d) { let m = null; for (const k of [gara?.tab, schermo]) { const h = k?.punta(o, d); if (h && (!m || h.distance < m.distance)) { m = h; m.di = k; } } return m; }
 function apriMenu() { if (S.menu || !S.pronto) return; if (!renderer.xr.isPresenting) { sblocca(); $('cruscotto').showModal(); return; } S.menu = true; for (const H of atl.H) if (H.presa) H.blocco = true; a.set(0, 0, -1).applyQuaternion(q.copy(qy).multiply(testaQ)).setY(0).normalize(); b.copy(testaW).addScaledVector(a, 1.15); b.y -= .12; q.setFromAxisAngle(UP, Math.atan2(-a.x, -a.z)); pan.apri(b, q); audio.tic(); }
-function chiudiMenu() { if ($('cruscotto').open) $('cruscotto').close(); if (!S.menu) return; S.menu = false; pan.chiudi(); if (S.vista === 'prima' && atl.attaccato) msg.di('Premi i grilletti per riprendere le prese'); }
+function chiudiMenu() { if ($('cruscotto').open) $('cruscotto').close(); if (!S.menu) return; S.menu = false; pan.chiudi(); if (S.vista === 'prima' && atl.attaccato) msg.di('Premi grilletto o pulsante laterale per riprendere le prese'); }
 
 // ---------------------------------------------------------------- lettura controller
 const assi = { ax: 0, ay: 0, gx: 0 };
@@ -180,7 +198,7 @@ function leggi(frame) {
   const s = renderer.xr.getSession(), rs = renderer.xr.getReferenceSpace(); if (!s || !frame) return; const vp = frame.getViewerPose(rs); if (vp) { testaL.copy(vp.transform.position); testaQ.copy(vp.transform.orientation); }
   for (const sr of s.inputSources) {
     const i = sr.handedness === 'left' ? 0 : sr.handedness === 'right' ? 1 : -1; if (i < 0 || !sr.gripSpace || !sr.gamepad) continue; const k = C[i], g = frame.getPose(sr.gripSpace, rs), r = frame.getPose(sr.targetRaySpace, rs); k.gp = sr.gamepad; if (g) { k.gl.copy(g.transform.position); k.gq.copy(g.transform.orientation); k.ok = true; } if (r) { k.rl.copy(r.transform.position); k.rq.copy(r.transform.orientation); }
-    k.tp = k.tr; k.tr = sr.gamepad.buttons[0]?.value || 0; const pr = k.pr; k.pr = k.pr ? k.tr > .3 : k.tr > .5; k.giu = k.pr && !pr; k.su = !k.pr && pr; if (k.giu) k.tG = ora; const lp = k.lat; k.lat = lp ? (sr.gamepad.buttons[1]?.value || 0) > .3 : (sr.gamepad.buttons[1]?.value || 0) > .6; k.piede = k.lat && !lp; k.ax[0] = sr.gamepad.axes[2] || 0; k.ax[1] = sr.gamepad.axes[3] || 0; for (let j = 3; j < 6; j++) { k.bp[j] = k.b[j]; k.b[j] = !!sr.gamepad.buttons[j]?.pressed; }
+    k.tp = k.tr; k.tr = sr.gamepad.buttons[0]?.value || 0; const pr = k.pr; k.pr = k.pr ? k.tr > .3 : k.tr > .5; k.giu = k.pr && !pr; k.su = !k.pr && pr; if (k.giu) k.tG = ora; const lp = k.lat; k.lat = lp ? (sr.gamepad.buttons[1]?.value || 0) > .3 : (sr.gamepad.buttons[1]?.value || 0) > .6; k.piede = k.lat && !lp; const pP = k.P; k.P = k.pr || k.lat; k.Pg = k.giu || k.piede; k.Ps = pP && !k.P; if (k.Pg) k.tieni = true; /* P: mano chiusa, con uno qualunque dei due tasti */ k.ax[0] = sr.gamepad.axes[2] || 0; k.ax[1] = sr.gamepad.axes[3] || 0; for (let j = 3; j < 6; j++) { k.bp[j] = k.b[j]; k.b[j] = !!sr.gamepad.buttons[j]?.pressed; }
   }
 }
 const premuto = (i, j) => C[i].b[j] && !C[i].bp[j];
@@ -190,6 +208,7 @@ function fuoriOstacoli(p, r = .22, L = OST) { for (const o of L) { const dx = p.
 function cammina(dt, vel) {
   const x = C[0].ax[0], y = C[0].ax[1], L = Math.hypot(x, y); if (L < .15) return 0; a.set(x, 0, y).applyQuaternion(q.copy(testaQ)); const yaw = yawLocale() + rig.y; a.set(x, 0, y).applyAxisAngle(UP, yaw).multiplyScalar(vel * dt * Math.min(1, L)); rig.p.add(a); return Math.min(1, L);
 }
+const passoGara = () => inGara() ? gara.k || 1 : 1;          // a terra, in gara, le braccia recuperano alla velocità scelta per il tempo
 const prec = V(); let precOk = false;
 function contieni() { // resta dentro la sala, fuori da pareti e arredi, sulla scala o sul soppalco
   mondoCoord(); b.copy(testaW); b.x = Math.min(SALA.x1 - .3, Math.max(SALA.x0 + .3, b.x)); b.z = Math.min(SALA.z1 - .35, Math.max(SALA.z0 + .3, b.z)); const K = SOP.scala, su = rig.p.y > 1.9;
@@ -213,19 +232,41 @@ function vaiSoppalco() {
 
 // ---------------------------------------------------------------- PRIMA PERSONA
 const PALMO = .07; let distP = 0;
-function vicina(i) { // presa più vicina alla mano
-  const p = C[i].pw; let m = null, mp = 1e9; for (const h of mondo.prese) { const dx = h.pos.x - p.x; if (dx > .4 || dx < -.4) continue; c.subVectors(p, h.pos); const n = c.dot(h.n); if (n < -.12) continue; const lat = Math.sqrt(Math.max(0, c.lengthSq() - n * n)), D = Math.max(0, lat - h.r) + Math.max(0, Math.abs(n) - h.d) * .8; if (D < .115 && D < mp) { mp = D; m = h; } } return m;
+// Presa più vicina alla mano. Si misura dal palmo fino alla punta delle dita, un attimo avanti nella direzione in cui la mano si muove;
+// nel visore il muro non ferma il braccio, quindi una mano finita un po' oltre la parete conta lo stesso. L'aiuto si sceglie dal cruscotto.
+const DITA = .105, OLTRE = .06, pVic = V(), aiuto = () => op.val('aiuto') * Math.max(1, S.sc);
+function vicina(i, tol, tenuto) {
+  const k = C[i], kd = DITA * atl.D.km, g = inGara(), via = atl.via !== null && atl.valida && !atl.fatto; let m = null, mx = 1e9; F1.set(0, -1, 0).applyQuaternion(k.qw);
+  for (const h of mondo.prese) {
+    const R = h.r + h.d + tol + .5; if (Math.abs(h.pos.x - k.pw.x) > R || Math.abs(h.pos.y - k.pw.y) > R || Math.abs(h.pos.z - k.pw.z) > R) continue; let D = 9, x;
+    for (let e = 0; e < 3; e++) { pVic.copy(k.pw).addScaledVector(F1, kd * e * .5).addScaledVector(k.v, .035).sub(h.pos); const n = pVic.dot(h.n); if (n < -.45) continue; const lat = Math.sqrt(Math.max(0, pVic.lengthSq() - n * n)); D = Math.min(D, Math.hypot(Math.max(0, lat - h.r), n > h.d ? n - h.d : n < -OLTRE ? (-OLTRE - n) * .55 : 0)); }
+    if (D >= tol) continue; x = .45 * pVic.copy(k.pw).addScaledVector(F1, kd * .45).addScaledVector(k.v, .035).sub(h.pos).addScaledVector(h.n, -h.d * .6).length();          // tra più prese a portata vince quella più centrata nella mano
+    if (h === k.ult && ora - k.tU < (S.aria ? .35 : 1)) { if (tenuto || k.v.dot(pVic.subVectors(k.pw, h.pos).normalize()) > .35) continue; x += .3 * tol; }          // la stai lasciando: non la riprende
+    if (via) x += h.blocco === atl.via ? -.3 * tol : atl.neutra(h) ? 0 : .2 * tol; else if (h.start && !atl.attaccato) x -= .3 * tol;          // tra due prese attaccate vince quella del tuo blocco
+    if (g && (tenuto || !k.Pg ? gara.permette(h) || (tenuto && !atl.attaccato && !h.start) : 0)) continue; if (g && gara.permette(h)) x += 1;
+    if (D + x < mx) { mx = D + x; m = h; }
+  }
+  return m;
 }
-function prendi(i) { const h = vicina(i); if (!h) return false; if (inGara()) { const no = gara.permette(h); if (no) { if (C[i].giu) rifiuta(no); return true; } } const H = atl.H[i]; atl.afferra(i, h); H.blocco = false; H.off.subVectors(C[i].pw, h.pos); H.lim = .75; S.aria = false; S.terra = false; atl.w = h.w; S.storia.length = 0; C[i].tG = -9; return true; }
+function prendi(i, h) {
+  const k = C[i], H = atl.H[i]; if (!h) return false; if (inGara()) { const no = gara.permette(h); if (no) { rifiuta(no); k.tieni = false; return true; } }
+  atl.afferra(i, h); H.blocco = false; H.off.subVectors(k.pw, h.pos); H.lim = Math.max(.75, H.off.length() + .35); S.aria = false; S.terra = false; atl.w = h.w; S.storia.length = 0; k.tG = -9; k.vic = null; return true;
+}
 function dietroSchiena(i) { a.subVectors(C[i].pw, testaW); const yaw = S.yawTesta; const x = a.x * Math.cos(yaw) - a.z * Math.sin(yaw), z = a.x * Math.sin(yaw) + a.z * Math.cos(yaw); const e = S.sc; return z > .06 * e && Math.abs(x) < .38 * e && a.y < -.25 * e && a.y > -1.05 * e; }
 function primaPersona(dt) {
   const F = FIS(), H = atl.H, era = atl.attaccato; contaYaw(dt); let vig = 0;
+  for (const k of C) { if (k.vOk && dt > .002) { a.subVectors(k.pw, k.pp).multiplyScalar(1 / dt); if (a.lengthSq() > 25) a.setLength(5); k.v.lerp(a, .45); } else k.v.set(0, 0, 0); k.vOk = true; }
   if (!S.menu) {
     for (let i = 0; i < 2; i++) {
       const k = C[i]; if (!k.ok) continue;
-      if (k.giu) { if (H[i].presa && H[i].blocco) { H[i].blocco = false; H[i].off.subVectors(k.pw, H[i].presa.pos); H[i].lim = Math.max(.75, H[i].off.length() + .4); audio.presa(); vibra(i, .4, 40); k.tG = -9; S.storia.length = 0; } else if (!prendi(i) && dietroSchiena(i) && H[i].gesso < .97) { H[i].gesso = 1; eventi.gesso(i, k.pw); k.tG = -9; } }
-      else if (k.pr && !H[i].presa && ora - k.tG < (S.aria ? .9 : .45)) prendi(i);     // presa "al volo" durante i lanci
-      if (k.su && H[i].presa && !H[i].blocco) atl.lascia(i);
+      const o = H[i].presa; k.vic = o && !H[i].blocco ? null : vicina(i, aiuto());
+      // la mano era rimasta sulla sua presa mentre eri nel cruscotto o nell'altra vista: la riprende, a meno che tu non sia ormai su un'altra
+      if (o && H[i].blocco && !(k.vic && k.vic !== o && k.pw.distanceTo(o.pos) > .45 * S.sc + o.r && H[1 - i].presa)) k.vic = o;
+      if (k.Pg && o && H[i].blocco) {
+        if (k.vic !== o) { const h = k.vic; atl.lascia(i); prendi(i, h); } else { H[i].blocco = false; H[i].off.subVectors(k.pw, o.pos); H[i].lim = Math.max(.75, H[i].off.length() + .4); audio.presa(); vibra(i, .4, 40); S.storia.length = 0; k.tG = -9; }
+      } else if (k.Pg && !o) { if (!prendi(i, k.vic) && dietroSchiena(i) && H[i].gesso < .97) { H[i].gesso = 1; eventi.gesso(i, k.pw); k.tG = -9; k.tieni = false; } }
+      else if (k.P && k.tieni && !o && (S.aria || k.v.length() < 1.6 * S.sc)) prendi(i, vicina(i, aiuto() * (S.aria ? 1 : .7), true));     // tasto tenuto premuto: la mano si aggancia appena arriva su una presa
+      if (k.Ps && H[i].presa && !H[i].blocco) { k.ult = H[i].presa; k.tU = ora; atl.lascia(i); }
     }
     if (Math.abs(C[1].ax[0]) > .65) { if (!S.girato) { S.girato = true; ruota(-Math.sign(C[1].ax[0]) * op.val('rot') * Math.PI / 180); } } else if (Math.abs(C[1].ax[0]) < .3) S.girato = false;
   }
@@ -243,7 +284,7 @@ function primaPersona(dt) {
     S.storia.push([ora, rig.p.x, rig.p.y, rig.p.z]); while (S.storia.length > 2 && ora - S.storia[0][0] > .11) S.storia.shift();
     if (!S.menu) atl.stanca(dt); atl.regole(dt);
     for (let i = 0; i < 2; i++) if (H[i].presa && H[i].forza < .28 && !H[i].blocco) { if (Math.floor(ora * 6) !== S['r' + i]) { S['r' + i] = Math.floor(ora * 6); vibra(i, .5 * (1 - H[i].forza * 2.5), 70); } if (ora - ultCede > 9) { ultCede = ora; audio.parla('presa_cede'); msg.di('La presa sta cedendo!'); } }
-    if (H[0].gesso + H[1].gesso < .2 && ora - ultMag > 45) { ultMag = ora; audio.parla('magnesite'); msg.di('Poca magnesite: mano dietro la schiena + grilletto', 5); }
+    if (H[0].gesso + H[1].gesso < .2 && ora - ultMag > 45) { ultMag = ora; audio.parla('magnesite'); msg.di('Poca magnesite: chiudi la mano dietro la schiena', 5); }
     if (!atl.attaccato) stacca();
   } else if (S.aria) {
     S.tAria += dt; S.vel.y = Math.max(-F.vmax, S.vel.y - F.g * dt); rig.p.addScaledVector(S.vel, dt); S.vel.x *= Math.exp(-dt * .5); S.vel.z *= Math.exp(-dt * .5); mondoCoord();
@@ -253,8 +294,9 @@ function primaPersona(dt) {
     if (rig.p.y <= pv) terra(Math.min(1, -S.vel.y / 2.6));
   } else {
     atl.modo = 'terra'; const pv = pavimentoY(testaW.x, testaW.z, rig.p.y); rig.p.y += (pv + S.molla - rig.p.y) * (1 - Math.exp(-dt * 10)); S.molla *= Math.exp(-dt * 6);
-    if (!S.menu) { const L = cammina(dt, 1.7 * Math.sqrt(S.sc)); vig = L * .55; distP += L * dt * 1.7; if (distP > .7) { distP = 0; audio.passo(); } if (premuto(0, 4)) { S.aria = true; S.terra = false; S.tAria = 0; S.vel.set(0, F.g * .32, 0); atl.modo = 'aria'; } } contieni(); atl.stanca(dt); if (atl.via !== null) atl.aTerra();
+    if (!S.menu) { const L = cammina(dt, 1.7 * Math.sqrt(S.sc)); vig = L * .55; distP += L * dt * 1.7; if (distP > .7) { distP = 0; audio.passo(); } if (premuto(0, 4)) { S.aria = true; S.terra = false; S.tAria = 0; S.vel.set(0, F.g * .32, 0); atl.modo = 'aria'; } } contieni(); atl.stanca(dt * passoGara()); if (atl.via !== null) atl.aTerra();
   }
+  for (const k of C) k.pp.copy(k.pw);
   // corpo invisibile: serve per piedi, fatica e cambio vista
   atl.tempo += dt; if (atl.attaccato) { atl.modo = 'parete'; const w = atl.corpoAppeso(dt, false, testaW); if (w) { atl.piediInParete(dt, w); } }
   vig += Math.min(.5, prima.distanceTo(rig.p) / Math.max(dt, .004) * .09); return vig;
@@ -290,7 +332,7 @@ function allenatore(dt) {
   }
   if (!S.occhi && (renderer.xr.isPresenting || tasti.size)) { const pv = pavimentoY(testaW.x, testaW.z, rig.p.y); contieni(); rig.p.y += (pv - rig.p.y) * (1 - Math.exp(-dt * 10)); }
   if (S.menu || S.pausa) return; if (S.occhi && atl.modo === 'terra' && !atl.meta && !atl.att && !atl.gessoT && atl.w && atl.pos.y < 1.5 && !tasti.size) { const D = distParete(atl.w, a.copy(atl.pos).setY(atl.pos.y + 1.2), b); if (D < .85 && D > -.3) { atl.pos.addScaledVector(atl.w.n, Math.min(.9 * dt, .86 - D)); atl.libero.muove = true; } }
-  if (atl.modo === 'parete') atl.stanca(dt, atl.mossa || atl.coda?.length ? 1 : .3);   /* mentre l'allenatore pensa, la fatica rallenta */ else if (atl.modo === 'terra') atl.stanca(dt); atl.regole(dt); atl.aggiornaAllenatore(dt, FIS());
+  if (atl.modo === 'parete') atl.stanca(dt, atl.mossa || atl.coda?.length ? 1 : .3);   /* mentre l'allenatore pensa, la fatica rallenta */ else if (atl.modo === 'terra') atl.stanca(dt * passoGara()); atl.regole(dt); atl.aggiornaAllenatore(dt, FIS());
 }
 function gessoAtleta() { if (atl.prendiGesso()) audio.tic(); }
 const puntata = V(), tmpP = { polsi: [], caviglie: [], punte: [], qmani: [], gomiti: [], cer: [], ginocchia: [], gin: [] };
@@ -303,7 +345,7 @@ function disegnaAtleta() { const k = corpi[op.val('atleta')]; if (!k.mesh.visibl
 function disegnaSegni() { segni.forEach((m, i) => { const P = atl.piedi[i]; m.visible = S.vista === 'allenatore' && !!P.fisso && !!P.presa && !S.menu; if (m.visible) { m.position.copy(P.presa.pos).addScaledVector(P.presa.n, .05).addScaledVector(UP, -.11 - P.presa.r * .6); m.lookAt(testaW); } }); }
 // lo schermo della parete a 40 gradi si usa puntandolo, in entrambe le viste
 function toccaSchermo() {
-  let z = -1, chi = null; for (let i = 0; i < 2; i++) { const r = raggi[i], k = C[i]; r.s = !S.menu && k.ok && !(S.vista === 'prima' && atl.attaccato) ? puntaSchermi(k.ro, k.rd) : null; if (!r.s) continue; if (r.s.zona >= 0) { z = r.s.zona; chi = r.s.di; } if (k.giu) { k.giu = false; k.tG = -9; if (r.s.di.premi(r.s)) { audio.tic(); vibra(i, .3, 30); } } const y = k.ax[1]; if (Math.abs(y) > .6) { if (ora - (k.tS || 0) > .28) { k.tS = ora; r.s.di.scorri(Math.sign(y)); } } }
+  let z = -1, chi = null; for (let i = 0; i < 2; i++) { const r = raggi[i], k = C[i]; r.s = !S.menu && k.ok && !(S.vista === 'prima' && atl.attaccato) ? puntaSchermi(k.ro, k.rd) : null; if (!r.s) continue; if (r.s.zona >= 0) { z = r.s.zona; chi = r.s.di; } if (k.giu) { k.giu = k.Pg = k.tieni = false; k.tG = -9; if (r.s.di.premi(r.s)) { audio.tic(); vibra(i, .3, 30); } } const y = k.ax[1]; if (Math.abs(y) > .6) { if (ora - (k.tS || 0) > .28) { k.tS = ora; r.s.di.scorri(Math.sign(y)); } } }
   schermo.evidenzia(chi === schermo ? z : -1); gara?.tab.evidenzia(chi === gara?.tab ? z : -1);
 }
 function accendi(b) { if (atl.attaccato) { msg.di('Prima scendi dalla parete'); return; } mondo.accendi(b); if (b) { audio.presa(); msg.di(`${b.nome}: prese accese sulla parete`, 3); } }
@@ -316,8 +358,8 @@ function vaiLuogo(q) {
 }
 function dormi() { if (inGara()) return rifiuta('in_gara'); chiudiMenu(); dissolvi(() => { terraSubito(); if (atl.w && atl.pos.y < 1.5) { atl.pos.y = pavimentoY(atl.pos.x, atl.pos.z); atl.assesta(); } car.dormi(); for (const H of atl.H) { H.forza = 1; H.gesso = 1; } audio.parla('dormi', true); msg.di(`Buongiorno: giorno ${car.d.giorno}. Braccia fresche${car.stanco() ? `, stanchezza ${Math.round(car.d.stanchezza)} su 100` : ''}`, 5); }); }
 function disegnaRaggi() {
-  const vr = renderer.xr.isPresenting; for (let i = 0; i < 2; i++) { const r = raggi[i], k = C[i], on = vr && k.ok && (S.menu || S.vista === 'allenatore' || !!r.s); r.l.visible = on; let L = 6; if (S.menu && on) { const h = pan.punta(k.ro, k.rd); L = h ? h.distance : 2; r.zona = h ? h.zona : -1; r.pt = h; r.an.visible = false; } else { const h = S.vista === 'allenatore' ? r.h : null; r.an.visible = !!h && !S.menu; if (r.s) L = r.s.distance; if (h) { L = h.pos.distanceTo(k.ro); r.an.position.copy(h.pos).addScaledVector(h.n, h.d + .01); r.an.quaternion.setFromUnitVectors(a.set(0, 0, 1), h.n); r.an.scale.setScalar(h.r * 1.35 * (i ? 1 : 1.12)); } } if (on) { r.l.position.copy(k.ro); r.l.quaternion.setFromUnitVectors(a.set(0, 0, -1), k.rd); r.l.scale.setScalar(L); } }
-  if (S.menu) { const z = raggi[1].zona >= 0 ? raggi[1].zona : raggi[0].zona; pan.evidenzia(z ?? -1); for (let i = 0; i < 2; i++) if (C[i].giu && raggi[i].zona >= 0) { audio.tic(); vibra(i, .3, 30); C[i].giu = false; pan.zone[raggi[i].zona].fn(raggi[i].pt || {}); break; } }
+  const vr = renderer.xr.isPresenting; for (let i = 0; i < 2; i++) { const r = raggi[i], k = C[i], on = vr && k.ok && (S.menu || S.vista === 'allenatore' || !!r.s); r.l.visible = on; let L = 6; if (S.menu && on) { const h = pan.punta(k.ro, k.rd); L = h ? h.distance : 2; r.zona = h ? h.zona : -1; r.pt = h; r.an.visible = false; } else { const h = S.vista === 'allenatore' ? r.h : k.ok && op.val('aiuto') > .12 ? k.vic : null; r.an.visible = !!h && !S.menu; if (r.s) L = r.s.distance; if (h) { if (on) L = h.pos.distanceTo(k.ro); r.an.position.copy(h.pos).addScaledVector(h.n, h.d + .01); r.an.quaternion.setFromUnitVectors(a.set(0, 0, 1), h.n); const io = S.vista === 'prima'; r.an.geometry = io ? anVic : anLon; r.an.material.opacity = io ? .8 : 1; r.an.scale.setScalar(h.r * (io ? 1.18 : 1.35) * (i ? 1 : io ? 1.07 : 1.12)); } } if (on) { r.l.position.copy(k.ro); r.l.quaternion.setFromUnitVectors(a.set(0, 0, -1), k.rd); r.l.scale.setScalar(L); } }
+  if (S.menu) { const z = raggi[1].zona >= 0 ? raggi[1].zona : raggi[0].zona; pan.evidenzia(z ?? -1); for (let i = 0; i < 2; i++) if (C[i].giu && raggi[i].zona >= 0) { audio.tic(); vibra(i, .3, 30); C[i].giu = C[i].Pg = C[i].tieni = false; pan.zone[raggi[i].zona].fn(raggi[i].pt || {}); break; } }
 }
 
 // ---------------------------------------------------------------- GIOCO AL COMPUTER (mouse e tastiera, due viste)
@@ -415,7 +457,7 @@ let sess = null;
 async function entra() {
   try {
     if (S.occhi) occhiPC(false, true); audio.avvia(); renderer.xr.setFramebufferScaleFactor(op.val('ris')); sess = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] }); sess.addEventListener('end', fineVR); await renderer.xr.setSession(sess); S.ris = op.val('ris'); applica();
-    S.vera = 0; S.tVera = 0; let n = 0; const att = () => { if (n++ < 12) return setTimeout(att, 50); S.vera = Math.min(2.2, Math.max(1, testaL.y + .115)); S.vista = 'prima'; const B = BLOCCHI[0], w = PARETI[B.w]; atl.lascia(0); atl.lascia(1); atl.modo = 'terra'; atl.w = w; atl.aTerra(); S.aria = false; const p = V().copy(B.punto).addScaledVector(w.n, 1.5); mettiTesta(p, verso(V().copy(p).add(w.n), p), pavimentoY(p.x, p.z)); applica('atleta'); audio.parla('benvenuto', true); msg.di('Afferra le due prese PARTENZA tenendo premuti i grilletti', 7); }; att();
+    S.vera = 0; S.tVera = 0; let n = 0; const att = () => { if (n++ < 12) return setTimeout(att, 50); S.vera = Math.min(2.2, Math.max(1, testaL.y + .115)); S.vista = 'prima'; const B = BLOCCHI[0], w = PARETI[B.w]; atl.lascia(0); atl.lascia(1); atl.modo = 'terra'; atl.w = w; atl.aTerra(); S.aria = false; const p = V().copy(B.punto).addScaledVector(w.n, 1.5); mettiTesta(p, verso(V().copy(p).add(w.n), p), pavimentoY(p.x, p.z)); applica('atleta'); audio.parla('benvenuto', true); msg.di('Afferra le due prese PARTENZA e tieni premuto: grilletto o pulsante laterale', 7); }; att();
   } catch (e) { $('stato').textContent = `Non riesco ad avviare la VR (${e.message}). Ricarica la pagina e riprova.`; }
 }
 function fineVR() { S.menu = false; pan.chiudi(); S.vista = 'allenatore'; for (const r of raggi) r.l.visible = r.an.visible = false; msg.m.visible = false; rig.y = 0; S.sc = 1; rigG.scale.setScalar(1); atl.mossa = atl.coda = null; if (S.aria) { S.aria = false; atl.modo = 'terra'; } else if (!atl.attaccato) atl.modo = 'terra'; atl.assesta(); posizionaAllenatore(); applica('atleta'); velo.visible = false; document.body.classList.remove('gioca'); }

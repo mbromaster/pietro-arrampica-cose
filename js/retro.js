@@ -1,6 +1,6 @@
 // ZONA DIETRO: parete da corda, pannello in legno, scala, soppalco, bancone e arredi (ispirata alle foto, senza marchi reali)
-import * as T from '../lib/three.module.min.js?v=8';
-import { creaArredi } from './arredi.js?v=8';
+import * as T from '../lib/three.module.min.js?v=9';
+import { creaArredi } from './arredi.js?v=9';
 const V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
 const hex = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 export function creaRetro({ g, Lotto, luce, tela, cartello, a, cem, pav, mat, piano, SOP, ZM, ZF, H, geoPresa, mPrese, COLORI, OST, OST2, SCALA, NUMERI, NOMECOL, rnd, tra, PARETI, CORSIE, LISTELLI, puntoParete, tDaH, profilo, suParete }) {
@@ -28,7 +28,7 @@ export function creaRetro({ g, Lotto, luce, tela, cartello, a, cem, pav, mat, pi
     piano(mat, 3.5, ZM, 6, 6.6, .32, [1.02, 1.02, 1.02], 2.6); mat.quad(V(3.5, 0, 6.6), V(2.5, 0, 0), V(0, .32, 0), [.9, .9, .9], .5, 2.6); mat.quad(V(3.5, 0, ZM), V(0, 0, 1.8), V(0, .32, 0), [.9, .9, .9], .5, 2.6); }
   // numeri e lettere della parete a 40 gradi
   { const w = PARETI[2], P = puntoParete(w, 8.1, 2.0), t = tex(740, 940, (x, W, h2) => { x.clearRect(0, 0, W, h2); const px = 1000 / 3.2 * .94, X = c => W / 2 + (c - 5) * .222 * 293.75, Yy = r => h2 - (r - .3) * .176 * 293.75; for (let r = 1; r <= 18; r++) { testo(x, 25, '#2a1c10', r, X(0) - 38, Yy(r)); testo(x, 25, '#2a1c10', r, X(10) + 38, Yy(r)); } for (let c = 0; c < 11; c++) { testo(x, 25, '#2a1c10', 'ABCDEFGHIJK'[c], X(c), 14); x.fillStyle = 'rgba(30,20,12,.75)'; for (let r = 1; r <= 18; r++) { x.beginPath(); x.arc(X(c), Yy(r), 3, 0, 7); x.fill(); } } }); const m = cartello(g, t, 740 / 293.75, 3.2, P.pos.clone().addScaledVector(P.n, .004), P.n, P.su); m.material.color.setScalar(.9); }
-  // ---- parete da corda, dipinta a montagne (decorativa: si userà nella fase 4)
+  // ---- parete da corda, dipinta a montagne (senza blocchi, ma le prese si possono usare; la corda arriva nella fase 4)
   const LP = 4.2, HP = H, tl = tex(1024, 1340, (x, W, h2) => {
     x.fillStyle = '#d3d4cf'; x.fillRect(0, 0, W, h2); for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(120,122,120,${rnd() * .05})`; x.beginPath(); x.arc(rnd() * W, rnd() * h2, 10 + rnd() * 60, 0, 7); x.fill(); }
     const cr = (c, p) => { x.fillStyle = c; x.beginPath(); x.moveTo(0, h2); for (const [u, v] of p) x.lineTo(u * W, h2 - v * h2); x.lineTo(W, h2); x.fill(); };
@@ -36,8 +36,10 @@ export function creaRetro({ g, Lotto, luce, tela, cartello, a, cem, pav, mat, pi
     x.fillStyle = 'rgba(30,30,32,.75)'; for (let j = 0; j < 27; j++) for (let i = 0; i < 21; i++) { x.beginPath(); x.arc((i + .5) * W / 21, (j + .5) * h2 / 27, 2.6, 0, 7); x.fill(); } x.fillStyle = 'rgba(0,0,0,.18)'; for (const v of [.33, .66]) x.fillRect(0, v * h2, W, 2); x.fillRect(W / 2, 0, 2, h2);
   });
   { const l = new Lotto(); l.quad(V(-5.97, 0, ZM + LP), V(0, 0, -LP), V(0, HP, 0), [1, 1, 1], .4, 1); const n = l.uv.length / 2, gg = l.geo(), p = gg.attributes.position, u = gg.attributes.uv; for (let i = 0; i < n; i++) u.setXY(i, (ZM + LP - p.getZ(i)) / LP, p.getY(i) / HP); g.add(new T.Mesh(gg, new T.MeshBasicMaterial({ map: tl, vertexColors: true }))); }
-  const lp = new Lotto(), M = new T.Matrix4(), decor = (tipo, s, h, r, d, c, rot, base = V(-5.965, 0, ZM + LP), u = V(0, 0, -1), n = V(1, 0, 0)) => {
+  const appigli = [], lp = new Lotto(), M = new T.Matrix4(), decor = (tipo, s, h, r, d, c, rot, base = V(-5.965, 0, ZM + LP), u = V(0, 0, -1), n = V(1, 0, 0)) => {
     const ge = tipo === 'stella' ? stella(r, d) : geoPresa(tipo, r, d), su = UP.clone().applyAxisAngle(n, rot), x = su.clone().cross(n), p = base.clone().addScaledVector(u, s).setY(h), L = Math.min(1.15, luce(p.clone().addScaledVector(n, .08), n, .3)[1] * 1.1); M.makeBasis(x, su, n).setPosition(p); lp.agg(ge, M, hex(COLORI[c] || c).map(v => v * L), true);
+    // si possono afferrare davvero: diventano prese in mondo.js. Le stelle sono irregolari: conta quanto sporgono sopra il centro
+    let alto = r; if (tipo === 'stella') { alto = .06; const q = ge.attributes.position; for (let i = q.count - 30; i < q.count; i++) { const lx = q.getX(i) * x.dot(u) + q.getY(i) * su.dot(u), ly = q.getX(i) * x.y + q.getY(i) * su.y; if (Math.abs(lx) < .05 && ly > alto) alto = ly; } } appigli.push([tipo, s, h, alto, d, c, rot]);
   };
   function stella(r, d) { const P = [0, 0, d], I = [], N = 30, R = 5, ph = rnd() * 6, nl = 4 + Math.floor(rnd() * 2); for (let j = 1; j <= R; j++) for (let i = 0; i < N; i++) { const t = i / N * Math.PI * 2, f = j / R, k = 1 + .34 * f * Math.cos(nl * t + ph) + .22 * f * Math.cos((nl - 2) * t + ph * 2.3) + .12 * f * Math.cos(t + ph); P.push(Math.cos(t) * r * f * k * .8, Math.sin(t) * r * f * k, d * Math.pow(1 - f * f * f, .7)); } for (let i = 0; i < N; i++) I.push(0, 1 + i, 1 + (i + 1) % N); for (let j = 0; j < R - 1; j++) for (let i = 0; i < N; i++) { const q = 1 + j * N + i, w = 1 + j * N + (i + 1) % N; I.push(q, q + N, w, w, q + N, w + N); } const e = new T.BufferGeometry(); e.setAttribute('position', new T.Float32BufferAttribute(P, 3)); e.setIndex(I); e.computeVertexNormals(); return e; }
   for (let k = 0; k < 15; k++) decor('stella', .45 + (k % 3) * 1.15 + tra(-.2, .25), .7 + k * .32, .2, .07, 'rosso', tra(0, 6)); for (let k = 0; k < 14; k++) decor(k % 3 ? 'pinza' : 'svaso', tra(.3, 3.9), .5 + k * .35, .09, .06, 'verde', tra(-1, 1)); for (let k = 0; k < 24; k++) decor(k % 4 ? 'piede' : 'tacca', tra(.2, 4), tra(.3, 5.2), k % 4 ? .045 : .06, .035, ['giallo', 'rosso', 'bianco', 'arancio'][k % 4], tra(-1, 1));
@@ -119,5 +121,5 @@ export function creaRetro({ g, Lotto, luce, tela, cartello, a, cem, pav, mat, pi
   quadro(tex(700, 520, (x, W, h2) => { x.fillStyle = '#d9b98a'; x.fillRect(0, 0, W, h2); x.fillStyle = '#a8713f'; x.fillRect(34, 10, W - 68, h2 - 20); const f = (px, py, w, h, c, t, s = 24) => { x.fillStyle = c; x.fillRect(px, py, w, h); t.forEach((q, i) => testo(x, s, '#22282c', q, px + w / 2, py + 34 + i * (s + 8), 'center', i ? 400 : 800)); }; f(60, 34, 190, 190, '#fff', ['CORSI', 'bambini', 'adulti', 'agonismo'], 28); f(280, 30, 200, 150, '#fff', ['CERTIFICATO', 'MEDICO', 'obbligatorio'], 26); f(510, 40, 130, 210, '#fff', ['REGOLE', 'non sostare', 'sotto chi', 'arrampica'], 20); f(70, 270, 170, 210, '#cfe6da', ['USCITA', 'IN FALESIA', 'in primavera'], 24); f(290, 330, 220, 130, '#f3e08a', ['GARA SOCIALE', 'iscriviti qui'], 26); }), 1.9, 1.41, V(1.6, Y + 1.45, ZF - .03), V(0, 0, -1));
   arr.poltrona(.1, ZF - .39, 0); arr.poltrona(2.9, ZF - .39, 0); arr.poltrona(-5.61, 16.52, -Math.PI / 2, 2); arr.chiudi();
   quadro(tex(1200, 620, (x, W, h2) => { x.clearRect(0, 0, W, h2); x.strokeStyle = '#17191b'; x.lineWidth = 34; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(90, 330); x.lineTo(300, 70); x.lineTo(430, 230); x.lineTo(560, 110); x.lineTo(740, 330); x.stroke(); x.fillStyle = '#ef6a1a'; for (const [u, v, r] of [[300, 300, 26], [440, 338, 19], [580, 280, 23]]) { x.beginPath(); x.arc(u, v, r, 0, 7); x.fill(); } testo(x, 118, '#17191b', 'Pietro arrampica cose', 600, 470); }), 3.3, 1.7, V(-5.975, Y + 1.55, 13.4), V(1, 0, 0));
-  return { insegne };
+  return { insegne, appigli };
 }

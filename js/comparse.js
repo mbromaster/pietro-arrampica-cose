@@ -1,6 +1,6 @@
 // PERSONAGGI DI CONTORNO (inventati): il barista dell'angolo birra e la ragazza all'ingresso
-import * as T from '../lib/three.module.min.js?v=8';
-import { Corpo, Mano, PELLI } from './corpo.js?v=8';
+import * as T from '../lib/three.module.min.js?v=9';
+import { Corpo, Mano, PELLI } from './corpo.js?v=9';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), a = V(), b = V(), f = V(), F = V(), P = V();
 export class Comparsa {
   constructor(scene, o) {

@@ -1,16 +1,18 @@
 // CRUSCOTTO: opzioni condivise tra la pagina web e il pannello nel visore.
-import * as T from '../lib/three.module.min.js?v=8';
-import { NOMI } from './carriera.js?v=8';
-import { ALLESTIMENTI } from './allestimenti.js?v=8';
-import { BLOCCHI, COLORI } from './mondo.js?v=8';
-import { PELLI, MAGLIE } from './corpo.js?v=8';
-import { GARE, FORMATI, TAPPE, ANNO } from './regole.js?v=8';
+import * as T from '../lib/three.module.min.js?v=9';
+import { NOMI } from './carriera.js?v=9';
+import { ALLESTIMENTI } from './allestimenti.js?v=9';
+import { BLOCCHI, COLORI } from './mondo.js?v=9';
+import { PELLI, MAGLIE } from './corpo.js?v=9';
+import { GARE, FORMATI, TAPPE, ANNO } from './regole.js?v=9';
 // pag = pagina del cruscotto: gioca, gara, atleta, opzioni, carriera
 export const OPZ = [
   { id: 'allest', pag: 'gioca', nome: 'Allestimento', v: ALLESTIMENTI.map((a, i) => [`${i + 1}`, i]), titoli: ALLESTIMENTI.map(a => a.nome), def: 0 },
   { id: 'fatica', pag: 'gioca', nome: 'Fatica', v: [['Leggera', .6], ['Normale', 1], ['Dura', 1.5]], def: 1 },
   { id: 'stanco', pag: 'gioca', nome: 'Stanchezza tra i giorni', v: [['No', 0], ['Sì', 1]], def: 0, nota: 'con “Sì” allenarsi stanca e si recupera andando a dormire' },
   { id: 'piedi', pag: 'gioca', nome: 'Piedi (allenatore)', v: [['Automatici + ordini', 0], ['Solo ordini', 1]], def: 0 },
+  { id: 'aiuto', pag: 'gioca', nome: 'Aiuto alla presa (visore)', v: [['Preciso', .115], ['Normale', .18], ['Forte', .28]], def: 1, nota: 'quanto vicino deve arrivare la mano perché si agganci' },
+  { id: 'veloce', pag: 'gara', nome: 'Velocità del tempo', v: [['x1', 1], ['x2', 2], ['x5', 5], ['x10', 10], ['x20', 20]], def: 0, nota: 'per attese, tempo a terra e avversari; in parete e nell’ultimo minuto è sempre x1' },
   { id: 'tempi', pag: 'gara', nome: 'Tempi di gara', v: [['Recuperi brevi', 0], ['Tutto a tempi veri', 1]], def: 0, nota: 'il tempo sui blocchi è sempre quello del regolamento; le attese si possono saltare' },
   { id: 'rivali', pag: 'gara', nome: 'Avversari', v: [['A: in finale li vedo', 0], ['B: solo classifica', 1], ['C: solo i miei punti', 2]], def: 0 },
   { id: 'atleta', pag: 'atleta', nome: 'Atleta', v: [['Pietro', 0], ['Donna', 1]], def: 0 },
@@ -81,7 +83,7 @@ export class Pannello {
   riga(o, y) { // una opzione: nome a sinistra, scelte a destra
     this.tx(o.nome, 44, y + 25, 27, '#d3d6d4', 'left', 400, 330); const i0 = this.op.i[o.id];
     if (o.cursore) { const n = o.v.length - 1; this.bot(390, y, 90, 50, '–', () => this.op.metti(o.id, Math.max(0, this.op.i[o.id] - 1)), { s: 38 }); this.x.fillStyle = '#30363a'; this.x.beginPath(); this.x.roundRect(500, y + 17, 420, 16, 8); this.x.fill(); this.x.fillStyle = '#f2c20c'; this.x.beginPath(); this.x.arc(508 + 404 * i0 / n, y + 25, 17, 0, 7); this.x.fill(); this.zone.push({ bx: 500, by: y, bw: 420, bh: 50, t: o.nome, fn: h => { const k = Math.round((h.px - 508) / 404 * n); this.op.metti(o.id, Math.max(0, Math.min(n, k))); } }); this.bot(940, y, 90, 50, '+', () => this.op.metti(o.id, Math.min(n, this.op.i[o.id] + 1)), { s: 38 }); this.tx(o.v[i0][0], W - 44, y + 26, 36, '#fff', 'right', 700); }
-    else { const n = o.v.length, tot = W - 390 - 40, bw = Math.min(n === 2 ? 300 : 276, (tot - (n - 1) * 10) / n); o.v.forEach(([t], i) => this.bot(390 + i * (bw + 10), y, bw, 50, t, () => this.op.metti(o.id, i), { on: i0 === i, col: o.col && o.col[i] })); }
+    else { const n = o.v.length, tot = W - 390 - 44, bw = Math.min(n === 2 ? 300 : 276, (tot - (n - 1) * 10) / n); o.v.forEach(([t], i) => this.bot(390 + i * (bw + 10), y, bw, 50, t, () => this.op.metti(o.id, i), { on: i0 === i, col: o.col && o.col[i] })); }
     y += 58; const nt = o.nota || (o.titoli && o.titoli[i0]); if (nt) { this.tx(nt, 390, y + 6, 20, '#a4a9a6'); y += 24; } return y + 6;
   }
   disegna() {

@@ -1,7 +1,7 @@
 // ANATOMIA: angoli delle articolazioni, limiti del corpo umano, soluzione di braccia e gambe.
 // Tutti gli angoli sono in gradi. Il lato sinistro viene specchiato, così ogni formula vale per il destro.
 // Riferimento del tronco: X = destra, Y = su, Z = dietro. Mano: X = pollice (destra), Y = dita, Z = palmo.
-import * as T from '../lib/three.module.min.js?v=8';
+import * as T from '../lib/three.module.min.js?v=9';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), GR = 180 / Math.PI, cl = (x, a, b) => Math.max(a, Math.min(b, x));
 const curva = (x, P) => { if (x <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (x <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (x - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return P[P.length - 1][1]; };
 // Limiti di movimento attivo di un arrampicatore allenato (valori clinici, con la mobilità d'anca tipica di chi scala)
@@ -75,9 +75,10 @@ export function proporzioni(H = 1.8) {
   const s = H / 1.8, kl = s ** 1.12, kb = s ** 1.10, kh = s ** .40, kt = (1.766 * s - .95 * kl - .225 * kh) / .591; return { H, s, kl, kb, kh, kt, km: s ** .95 };
 }
 let _D = proporzioni(); export const usa = d => { const p = _D; if (d === p) return p; _D = d; TG = d.s; KL = d.kl; KT = d.kt; KM = d.km; L1 = .28 * d.kb; L2 = .25 * d.kb; G1 = .45 * d.kl; G2 = .41 * d.kl; PIEDE = .148 * d.kl; SCHIENA = .35 * d.kt; BRACCIO = L1 + L2 - .008 * d.kb; TESO = L1 + L2 - .035 * d.kb; GAMBA = G1 + G2 - .015 * d.kl; PUNTA = .0895 * d.kl - PIEDE * .4352; LM = L1 + L2 - .006 * d.kb; GM = G1 + G2 - .010 * d.kl; return p; };
-export const amb = { dist: null, prese: null };                            // distanza dalla parete e prese vicine, fornite dal motore
+export const amb = { dist: null, prese: null, u: null, ku: 1 };            // distanza dalla parete, prese vicine, direzione lungo la parete e quanto conta tenere le ginocchia aperte: li fornisce il motore
 // quanto un punto del corpo di raggio q entra nella parete o in una presa sporgente (0 = fuori, 1 = in pieno)
 const urto = (P, q) => { let m = 0; if (amb.dist) { const D = amb.dist(P); if (D < q) m = (q - D) / q; } const L = amb.prese; if (L) for (let i = 0; i < L.length; i++) { const h = L[i], x = P.x - h.pos.x, y = P.y - h.pos.y, z = P.z - h.pos.z, a = x * h.n.x + y * h.n.y + z * h.n.z, rr = h.r + q, dd = h.d + q; if (a > dd) continue; const k = (x * x + y * y + z * z - a * a) / (rr * rr) + (a > 0 ? a * a / (dd * dd) : 0); if (k < 1) m = Math.max(m, (1 - Math.sqrt(k)) * 1.2); } return m; };
+const RUOTA = 1.4, SOTTO = 2.6, FUORI = 2.6, SCELTA = .25;                                           // quanto pesa un ginocchio girato in dentro o più basso del piede
 let LM = L1 + L2 - .006, GM = G1 + G2 - .010; const RAD = 1 / GR, UP = V(0, 1, 0), exp = (dt, k) => 1 - Math.exp(-dt * k);
 // costo di un angolo: comodo al centro, scomodo vicino al limite, quasi vietato oltre
 const costo = (v, lo, m, hi, w) => { const x = v > m ? (v - m) / (hi - m) : (m - v) / (m - lo); return w * (x * x + (x > .78 ? 9 * (x - .78) * (x - .78) : 0)) + (x > .96 ? 260 * (x - .96) * (x - .96) : 0); };
@@ -230,6 +231,8 @@ function componi(s, f, cer, g2, ro, th, de, Q) {
 }
 
 // ---------------------------------------------------------------- GAMBA
+// punta del piede con la caviglia rilassata: segue la tibia, senza storcersi
+const _P5 = V(); function rilassa(B, A, K, C, out) { _f2.subVectors(C, K).normalize(); _u2.subVectors(K, A).normalize(); _g3.copy(_u2).addScaledVector(_f2, -_u2.dot(_f2)); if (_g3.lengthSq() < .01) _g3.copy(B.Z).negate().addScaledVector(_f2, B.Z.dot(_f2)); _g3.normalize(); return out.copy(C).addScaledVector(_f2, PIEDE * Math.cos(42 * RAD)).addScaledVector(_g3, PIEDE * Math.sin(42 * RAD)); }
 export class Gamba {
   constructor(i) { this.vmx = 0; this.vm0 = .16; this.i = i; this.s = i ? 1 : -1; this.K = V(); this.C = V(); this.g = V(this.s * .5, .2, -.8); this.go = this.g.clone(); this.yaw = this.yawo = 18; this.fi = this.fio = 20; this.passi = [.2, 5, 5]; this.nuovo = true; this.flo = -6; this.m = {}; this.e = {}; this.ecc = 0; this.costo = 0; this.co = 0; this.tc = 0; }
   // P punto d'appoggio della punta, H direzione in cui guarda il piede (orizzontale), fi0 inclinazione comoda
@@ -240,12 +243,21 @@ export class Gamba {
   }
   arto(B, A, C, P, g) {
     const L = this.piega(B, A, C, g), o = misuraGamba(this.i, B.X, B.Y, B.Z, A, _E, _k, P, _o); let c = L > GM ? 3 * ((L - GM) / (.03 * KL)) ** 2 : L < .30 * KL ? 3 * ((.30 * KL - L) / (.05 * KL)) ** 2 : 0;
-    c += barr(o.ancaElev / curva(o.ancaPiano, ANCA_EL), .4) + costo(o.ginocchio, -20, 55, 146, .12) + costo(o.caviglia, LIM.caviglia[0], 8, LIM.caviglia[1], .4); if (!o.tesa) { const lo = curva(o.ancaElev, ANCA_INT), hi = curva(o.ancaElev, ANCA_EST); c += costo(o.ancaRot, lo, 14, hi, .4) + costo(o.piedeLato, LIM.piedeLato[0], 6, LIM.piedeLato[1], .4); }
+    c += barr(o.ancaElev / curva(o.ancaPiano, ANCA_EL), .4) + costo(o.ginocchio, -20, 55, 146, .12) + costo(o.caviglia, LIM.caviglia[0], 8, LIM.caviglia[1], .4); if (!o.tesa) {
+      // a gamba piegata l'anca si apre: ginocchio verso l'esterno (a rana). In dentro ci va solo se serve davvero, come nel tallonaggio d'anca in strapiombo
+      const lo = curva(o.ancaElev, ANCA_INT), hi = curva(o.ancaElev, ANCA_EST), pg = cl((o.ginocchio - 32) / 40, 0, 1), me = 14 + 14 * pg, R = o.ancaRot; c += R > me ? costo(R, lo, me, hi, .4) : costo(R, lo, me, hi, .4 + RUOTA * pg) ; c += costo(o.piedeLato, LIM.piedeLato[0], 6, LIM.piedeLato[1], .4);
+      // visto da dietro il ginocchio punta fuori, dalla parte del suo fianco. In strapiombo conta meno: lì girarlo in dentro è una tecnica vera
+      if (amb.u && pg > 0) { const f = .45 - _gg.dot(amb.u) * this.s; if (f > 0) c += pg * amb.ku * FUORI * f * f; }
+      // il ginocchio sta sopra il piede che spinge, mai sotto
+      const su = cl((A.y - C.y + .06 * KL) / (.20 * KL), 0, 1); if (su > 0) { const d = (C.y + .13 * KL - _E.y) / (.13 * KL); if (d > 0) c += su * SOTTO * d * d; }
+    }
     { const q = urto(_E, .078 * TG); if (q) c += 5 * q + 26 * q * q; } return c;
   }
   valuta(B, A, P, H, fi0, g, yaw, fi) { this.caviglia(P, H, yaw, fi, _C); return this.arto(B, A, _C, P, g) + costo(yaw, -55, 16, 72, .22) + costo(fi, this.flo, fi0, 62, .25); }
   // giudizio veloce su un appoggio: serve a scegliere dove mettere i piedi
-  rapido(B, A, P, H, fi0, giri = 1) { let c = 1e9, my = 0; for (const y of [-12, 22]) { this.caviglia(P, H, y, fi0, _C); _g0.copy(B.Z).negate().addScaledVector(B.X, this.s * .5).addScaledVector(B.Y, .2); this.asse(A, _C, _g0, B); for (const k of [-.7, 0, .7, 1.3]) { ruotaG(_g1, _g0, k * this.s); const n = this.valuta(B, A, P, H, fi0, _g1, y, fi0); if (n < c) { c = n; my = y; _g3.copy(_g1); } this.asse(A, _C, _g0, B); } } if (c > .7 && c < 60) { this.go.copy(_g3); this.yawo = my; this.fio = fi0; this.passi[0] = .22; this.passi[1] = this.passi[2] = 8; c = this.locale(B, A, P, H, fi0, giri + 1); } return c; }
+  rapido(B, A, P, H, fi0, giri = 1) { const ku = amb.ku; amb.ku = ku * SCELTA; const c = this.rapido_(B, A, P, H, fi0, giri); amb.ku = ku; return c; }          // per scegliere, il ginocchio in fuori conta meno: ci pensa poi il corpo ad aprirsi
+  rapido_(B, A, P, H, fi0, giri) { let c = 1e9, my = 0; for (const y of [-12, 22]) { this.caviglia(P, H, y, fi0, _C); _g0.copy(B.Z).negate().addScaledVector(B.X, this.s * .5).addScaledVector(B.Y, .2); this.asse(A, _C, _g0, B); for (const k of [-.7, 0, .7, 1.3]) { ruotaG(_g1, _g0, k * this.s); const n = this.valuta(B, A, P, H, fi0, _g1, y, fi0); if (n < c) { c = n; my = y; _g3.copy(_g1); } this.asse(A, _C, _g0, B); } } if (c > .7 && c < 60) { this.go.copy(_g3); this.yawo = my; this.fio = fi0; this.passi[0] = .22; this.passi[1] = this.passi[2] = 8; c = this.locale(B, A, P, H, fi0, giri + 1); } return c; }
+  ultimoK() { return _E; }
   asse(A, C, base, B) { _ax.subVectors(C, A).normalize(); base.addScaledVector(_ax, -base.dot(_ax)); if (base.lengthSq() < 1e-6) base.copy(B.Z).negate().addScaledVector(B.X, this.s * .4).addScaledVector(_ax, 0); base.addScaledVector(_ax, -base.dot(_ax)); return base.normalize(); }
   locale(B, A, P, H, fi0, giri = 1) {
     const st = this.passi; this.caviglia(P, H, this.yawo, this.fio, _C); this.asse(A, _C, this.go, B); let c = this.valuta(B, A, P, H, fi0, this.go, this.yawo, this.fio); const rG = ruotaG;
@@ -281,18 +293,27 @@ export class Gamba {
   }
   // caviglia già decisa (camminata, atterraggio, gamba nel vuoto): trova solo il ginocchio. molle = piede rilassato, la punta segue la tibia
   ginocchio(B, A, C, P, dt, subito, molle) {
-    this.asse(A, C, this.go, B); const val = g => this.arto(B, A, C, P, g); let c = val(this.go); if (this.nuovo || subito) { _g0.copy(this.go); for (let k = 1; k < 12; k++) { ruotaG(_g1, _g0, k * Math.PI / 6); const n = val(_g1); if (n < c) { c = n; this.go.copy(_g1); } } this.passi[0] = .15; }
+    this.asse(A, C, this.go, B); const val = molle ? g => { this.piega(B, A, C, g); return this.arto(B, A, C, rilassa(B, A, _E, _k, _P5), g); } : g => this.arto(B, A, C, P, g); let c = val(this.go); if (this.nuovo || subito) { _g0.copy(this.go); for (let k = 1; k < 12; k++) { ruotaG(_g1, _g0, k * Math.PI / 6); const n = val(_g1); if (n < c) { c = n; this.go.copy(_g1); } } this.passi[0] = .15; }
     c = cerca(this, val, dt, c); if (this.nuovo || subito) { c = cerca(this, val, 0, c); cerca(this, val, 0, c); this.g.copy(this.go); } else this.verso(A, C, B, dt, 18, 12, val); this.possibile(B, A, C, dt); this.nuovo = false; this.costo = val(this.g); this.K.copy(_E); this.C.copy(_k);
-    if (molle) { _f2.subVectors(this.C, this.K).normalize(); _u2.subVectors(this.K, A).normalize(); _g3.copy(_u2).addScaledVector(_f2, -_u2.dot(_f2)); if (_g3.lengthSq() < .01) _g3.copy(B.Z).negate().addScaledVector(_f2, B.Z.dot(_f2)); _g3.normalize(); const an = 42 * RAD; _P.copy(this.C).addScaledVector(_f2, PIEDE * Math.cos(an)).addScaledVector(_g3, PIEDE * Math.sin(an)); P.lerp(_P, subito ? 1 : exp(dt, 30)); this.limita(A, P); }
+    if (molle) { P.lerp(rilassa(B, A, this.K, this.C, _P5), subito ? 1 : exp(dt, 30)); this.limita(A, P); }
     return this.chiudi(B, A, P);
   }
   limita(A, P, dir) { // corregge la punta P perché caviglia e rotazione del piede restino possibili
     _f2.subVectors(this.C, this.K).normalize(); _u2.subVectors(this.K, A).normalize(); _g3.copy(_u2).addScaledVector(_f2, -_u2.dot(_f2)); if (_g3.lengthSq() < .004) _g3.copy(this.g).addScaledVector(_f2, -this.g.dot(_f2)); _g3.normalize(); _g4.crossVectors(_f2, _g3); if (dir) _P.copy(dir); else _P.subVectors(P, this.C); _P.normalize();
     const an = cl(Math.acos(cl(_P.dot(_f2), -1, 1)), (90 - 25.8 - 46) * RAD, (90 - 25.8 + 27) * RAD); let y = Math.atan2(_P.dot(_g4), _P.dot(_g3)); y = this.s > 0 ? cl(y, -36 * RAD, 30 * RAD) : cl(y, -30 * RAD, 36 * RAD); P.copy(this.C).addScaledVector(_f2, PIEDE * Math.cos(an)).addScaledVector(_g3, PIEDE * Math.sin(an) * Math.cos(y)).addScaledVector(_g4, PIEDE * Math.sin(an) * Math.sin(y)); return P;
   }
-  // piede che si sposta verso l'appoggio: caviglia in C, punta che guarda verso dir
+  // la gamba letta come angoli: direzione della coscia nel bacino, rotazione dell'anca, piegamento del ginocchio
+  leggi(B, A, K, C, P, o) { misuraGamba(this.i, B.X, B.Y, B.Z, A, K, C, P, _o); o.u = (o.u || V()).copy(_u); o.r = _o.ancaRot; o.g = _o.ginocchio; return o; }
+  // a metà strada tra due posizioni ruotano anca e ginocchio, come in un corpo vero: il piede segue il ginocchio. q = piega in più a metà passo
+  tra(B, A, a, b, k, q, C, gd) {
+    const an = Math.acos(cl(a.u.dot(b.u), -1, 1)), sn = Math.sin(an); if (sn < .02) _x1.copy(a.u).lerp(b.u, k).normalize(); else _x1.copy(a.u).multiplyScalar(Math.sin((1 - k) * an) / sn).addScaledVector(b.u, Math.sin(k * an) / sn);
+    const pa = cl((a.g - 12) / 28, 0, 1), pb = cl((b.g - 12) / 28, 0, 1), ra = b.r + (a.r - b.r) * Math.max(pa, 1 - pb), rb = a.r + (b.r - a.r) * Math.max(pb, 1 - pa), R = (ra + (rb - ra) * k) * RAD, G = Math.min(146, a.g + (b.g - a.g) * k + q) * RAD;      // gamba quasi tesa: la rotazione non conta, si usa quella dell'altra posizione
+    _q.setFromUnitVectors(_y1.set(0, -1, 0), _x1); _y1.copy(AVANTI).applyQuaternion(_q).multiplyScalar(Math.cos(R)).addScaledVector(_z1.copy(LATO).applyQuaternion(_q), Math.sin(R)); _z1.copy(_x1).multiplyScalar(Math.cos(G)).addScaledVector(_y1, -Math.sin(G));
+    const w = (v, o) => o.set(0, 0, 0).addScaledVector(B.X, v.x * this.s).addScaledVector(B.Y, v.y).addScaledVector(B.Z, v.z); w(_y1, gd); w(_x1, _g4); C.copy(A).addScaledVector(_g4, G1); w(_z1, _g4); return C.addScaledVector(_g4, G2);
+  }
+  // piede che si sposta verso l'appoggio: caviglia in C, punta che guarda verso dir. Il ginocchio si orienta subito, finché la gamba è quasi tesa
   vola(B, A, C, P, dir, gd, kd, dt) {
-    this.asse(A, C, this.go, B); _P3.copy(C).addScaledVector(dir, PIEDE); const val = g => this.arto(B, A, C, _P3, g) + (gd ? .7 * kd * (1 - _gg.dot(gd)) : 0); cerca(this, val, dt, val(this.go)); this.verso(A, C, B, dt, 14, 8, val); this.possibile(B, A, C, dt); this.costo = val(this.g); this.K.copy(_E); this.C.copy(_k); this.limita(A, P, dir); return this.chiudi(B, A, P);
+    this.asse(A, C, this.go, B); _P3.copy(C).addScaledVector(dir, PIEDE); const kk = 2.2, val = g => this.arto(B, A, C, _P3, g) + (gd ? kk * (1 - _gg.dot(gd)) : 0); if (gd) { this.go.copy(gd); this.asse(A, C, this.go, B); this.tg = .5; } cerca(this, val, dt, val(this.go)); this.verso(A, C, B, dt, 22, 9 + 15 * cl((70 - (this.m.ginocchio || 0)) / 50, 0, 1), val); this.possibile(B, A, C, dt); this.costo = val(this.g); this.K.copy(_E); this.C.copy(_k); this.limita(A, P, dir); return this.chiudi(B, A, P);
   }
   chiudi(B, A, P) { misuraGamba(this.i, B.X, B.Y, B.Z, A, this.K, this.C, P, this.m); eccessiGamba(this.m, this.e); let q = 0; for (const k in this.e) q += Math.abs(this.e[k]); this.ecc = q; return this; }
 }

@@ -1,7 +1,7 @@
 // RIVALE: un finalista che arrampica davvero, con lo stesso motore di Pietro. Un solo corpo, che cambia aspetto per ogni atleta
-import * as T from '../lib/three.module.min.js?v=8';
-import { Corpo, Mano, PELLI } from './corpo.js?v=8';
-import { Arrampicatore } from './arrampicatore.js?v=8';
+import * as T from '../lib/three.module.min.js?v=9';
+import { Corpo, Mano, PELLI } from './corpo.js?v=9';
+import { Arrampicatore } from './arrampicatore.js?v=9';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), MAG = ['#c0392b', '#2d7d46', '#e0a21a', '#6b4fa3', '#2b2f33'], CAP = ['#2a1b13', '#5b3f2b', '#8a6a3f', '#1a1512', '#b08a4e'], PAN = ['#3a3f45', '#5a4a3a', '#2f4858', '#444b3a', '#26292d'];
 export class Rivale {
   constructor(scene, mondo, donna) {
@@ -16,8 +16,10 @@ export class Rivale {
     // si vedono al massimo due tentativi: uno fallito, se c'è, e l'ultimo
     this.prove = []; const f = p => Math.max(2, Math.min(B.mani - 2, p)), z = B.zona; if (e.top) { if (e.top > 1) this.prove.push(f(e.zona && e.zona < e.top ? z + 1 + (a.pett % 2) : z)); this.prove.push(99); } else if (e.zona) this.prove.push(f(z + 1 + (a.pett % 3))); else this.prove.push(f(z - (a.pett % 2))); this.n = 0; this.t = 0; this.passo = -1; this.vis(true); this.fine = false;
   }
-  aggiorna(dt, vmax) {
-    if (!this.attivo) return; const A = this.atl, B = this.B; this.t += dt; if (A.modo === 'parete') A.stanca(dt, .2); A.regole(dt); A.aggiornaAllenatore(dt, vmax);
+  // k = velocità del tempo: più passi piccoli nello stesso fotogramma, poi si disegna una volta sola
+  aggiorna(dt, vmax, k = 1) { if (!this.attivo) return; const tot = dt * k, n = Math.max(1, Math.ceil(tot / .042)), t0 = performance.now(); for (let j = 0; j < n; j++) { this.avanza(tot / n, vmax); if (performance.now() - t0 > 6) break; } this.disegna(dt); }
+  avanza(dt, vmax) {
+    const A = this.atl, B = this.B; this.t += dt; if (A.modo === 'parete') A.stanca(dt, .2); A.regole(dt); A.aggiornaAllenatore(dt, vmax);
     if (!this.fine) {
       if (this.passo < 0) { if (this.t > 1.1 && A.modo === 'terra' && !A.att) { this.passo = 0; const o = [[0, 0], [1, 1]]; let m = B.prima; for (let k = 2; k < B.mani; k++) { o.push([m, k]); m = 1 - m; } o.push([m, B.mani - 1]); this.ord = o; this.fatto = false; } }
       else if (A.modo === 'terra' && !A.meta && !A.mossa && this.passo > 1 && !A.att) { this.n++; this.passo = -1; this.t = -.6; if (this.n >= this.prove.length) this.fine = true; }
@@ -25,7 +27,6 @@ export class Rivale {
       else if (!A.mossa && !A.meta && !A.coda?.length && this.t > .22) { const lim = this.prove[this.n], q = this.ord[this.passo]; if (q && q[1] > lim) { if (this.t > .7) { A.cadi(); this.t = 0; } } else if (q) { const r = A.ordina(q[0], B.lista[q[1]]); this.passo++; this.t = 0; if (r) A.cadi(); } else if (this.t > 3) A.cadi(); }
       else if (A.mossa || A.meta) this.t = Math.min(this.t, .1);
     } else if (this.top && this.t > 1.6 && A.modo === 'parete') { A.cadi(); this.top = false; }
-    this.disegna(dt);
   }
   disegna(dt) {
     const A = this.atl, p = this.p; p.bacino = A.bacino; p.petto = A.petto; p.dx = A.dx; p.su = A.su; p.dxB = A.dxB; p.suB = A.suB; p.terra = A.modo !== 'parete'; p.w = A.w; p.sguardo = A.sguardo;

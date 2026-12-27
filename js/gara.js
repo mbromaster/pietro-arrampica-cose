@@ -1,9 +1,9 @@
 // GARA: turni, tempi, tentativi, giudice e classifiche. I numeri del regolamento sono in regole.js
-import * as T from '../lib/three.module.min.js?v=8';
-import { FORMATI, GARE, TAPPE, BREVI, ANNO, punti, somma, classifica, qualificati, creaAvversari, provaBlocco, caso } from './regole.js?v=8';
-import { BLOCCHI_GARA } from './gareblocchi.js?v=8';
-import { Tabellone, mmss } from './tabellone.js?v=8';
-import { Rivale } from './rivale.js?v=8';
+import * as T from '../lib/three.module.min.js?v=9';
+import { FORMATI, GARE, TAPPE, BREVI, ANNO, punti, somma, classifica, qualificati, creaAvversari, provaBlocco, caso } from './regole.js?v=9';
+import { BLOCCHI_GARA } from './gareblocchi.js?v=9';
+import { Tabellone, mmss } from './tabellone.js?v=9';
+import { Rivale } from './rivale.js?v=9';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), virg = x => x.toFixed(1).replace('.', ',');
 const ORD = ['', 'Primo', 'Secondo', 'Terzo'];
 export const GARE_NUOVE = () => ({ fatte: {}, migliori: {}, medaglie: [0, 0, 0], tappa: 0, corso: null });
@@ -33,9 +33,9 @@ export class Gara {
   salva() { this.io.car.d.gare.corso = JSON.parse(JSON.stringify(this.s)); this.io.car.salva(); }
   // esce dalla gara: butta = rinuncia, altrimenti resta salvata e si può riprendere
   esci(butta) { if (!this.attiva) return; if (butta) this.io.car.d.gare.corso = null; this.io.car.cambia(); this.passaggio(() => { this.pulisci(); this.attiva = false; this.s = null; this.tab.via(); this.io.pettorale(false); this.io.giudice(null); this.rivale?.vis(false); this.io.monta(null); this.io.hud(null); this.io.stato(); this.io.finita(); }); }
-  pulisci() { this.tent = null; this.io.libera(); this.tSu = 0; this.chiude = 0; this.deveTerra = false; this.minuto = false; this.conf = 0; }
+  pulisci() { this.tent = null; this.io.atl().soloTerra = false; this.io.libera(); this.tSu = 0; this.chiude = 0; this.deveTerra = false; this.minuto = false; this.conf = 0; }
   passaggio(f) { if (this.occupato) return; this.occupato = true; this.io.dissolvi(() => { this.io.terra(); f(); this.occupato = false; this.mostra(); }); }
-  vai(fase, t) { const s = this.s; s.fase = fase; this.t = t ?? 0; this.conta = t !== undefined; this.minuto = false; this.conf = 0; if (fase === 'intro') this.dopoPosti = null; if (['riposo', 'classifica'].includes(fase) || (fase === 'intro' && !this.ripresa)) this.salva(); if (fase === 'intro') { this.io.voce('g_' + s.gara); this.io.di(`${GARE[s.gara].nome}: pettorale ${s.pett}`, 5); } this.mostra(); }
+  vai(fase, t) { const s = this.s; s.fase = fase; this.k = 0; this.io.atl().soloTerra = fase === 'osserva'; this.t = t ?? 0; this.conta = t !== undefined; this.minuto = false; this.conf = 0; if (fase === 'intro') this.dopoPosti = null; if (['riposo', 'classifica'].includes(fase) || (fase === 'intro' && !this.ripresa)) this.salva(); if (fase === 'intro') { this.io.voce('g_' + s.gara); this.io.di(`${GARE[s.gara].nome}: pettorale ${s.pett}`, 5); } this.mostra(); }
   isola() { this.io.giudice(null); this.rivale?.vis(false); this.io.monta({ dati: [], nome: 'vuoto' }); this.tab.oro.visible = false; this.tab.metti(V(-.3, 0, -.55), 0); this.io.giocatore(V(-.3, 0, 1.35), V(-.3, 1.5, -.55)); }
   // ---------------------------------------------------------- TURNI
   avviaTurno(k) {
@@ -110,11 +110,15 @@ export class Gara {
     if (n === 'top') { const q = this.tent; if (!q || !q.ok || q.b !== b || !(f === 'arrampica' || f === 'raduno')) return true; const e = this.esito(b); e.top = q.n; if (!e.zona) e.zona = q.n; this.io.alza(2.6); this.io.festa(); this.io.voce('g_top', true); this.io.di(`Top al tentativo ${q.n}: ${virg(punti(e))} punti`, 5); this.chiude = 2.8; this.tent = null; this.mostra(); return true; } return false;
   }
   // ---------------------------------------------------------- CICLO
+  // quanto corre il tempo: la velocità scelta nel cruscotto, ma normale appena si va in parete, durante un tentativo e nell'ultimo minuto di un blocco
+  get arrampica() { const a = this.io.atl(); return a.attaccato || a.modo !== 'terra' || !!(a.att || a.meta || a.mossa || this.tent || this.chiude || this.deveTerra); }
+  get stretto() { const f = this.s.fase; return f === 'arrampica' || (f === 'raduno' && !(this.fermo > 0)); }
+  velocita() { const v = this.io.op.val('veloce'), f = this.s.fase; return v === 1 || (f !== 'guarda' && this.arrampica) || (this.stretto && this.t <= 60) ? 1 : v; }
   aggiorna(dt, fermo) {
-    if (!this.attiva) return; this.tab.aggiorna(); if (fermo || this.occupato) return; const s = this.s, f = s.fase; if (this.conf > 0 && (this.conf -= dt) <= 0) this.mostra(); this.adesso = (this.adesso || 0) + dt; if (this.adesso > .5) { this.adesso = 0; this.hud(); }
-    if (f === 'guarda') { const R = this.rivale; R.aggiorna(dt, this.io.fis()); if (R.fine && R.atl.modo === 'terra' && !R.atl.att && R.t > 1.2) this.guarda(this.g + 1); if (R.top && !this.gt) { this.gt = true; this.io.festa(); this.mostra(); } if (!R.top) this.gt = false; return; }
-    if (f === 'raduno' && this.fermo > 0) { this.fermo -= dt; this.tab.tempo(this.fermo, mmss(this.fermo)); if (this.fermo <= 0) { this.segnale(); } return; }
-    if (this.conta) { const p = this.t; this.t = Math.max(0, this.t - dt); this.tab.tempo(this.t); if (f === 'raduno') s.resta = this.t; const corre = f === 'arrampica' || f === 'raduno'; if (corre && !this.minuto && this.t <= 60 && p > 60) { this.minuto = true; this.io.suono('minuto'); this.io.voce('g_minuto', true); } if (corre && Math.ceil(this.t) !== Math.ceil(p) && this.t <= 5 && this.t > 0) this.io.suono('tic');
+    if (!this.attiva) { this.k = 1; return; } this.tab.aggiorna(); if (fermo || this.occupato) return; const s = this.s, f = s.fase, k = this.velocita(), dv = dt * k; if (k !== this.k) { this.k = k; this.tab.passo(this.io.op.val('veloce') === 1 ? '' : 'x' + k); this.hud(); } if (this.conf > 0 && (this.conf -= dt) <= 0) this.mostra(); this.adesso = (this.adesso || 0) + dt; if (this.adesso > .5) { this.adesso = 0; this.hud(); }
+    if (f === 'guarda') { const R = this.rivale; R.aggiorna(dt, this.io.fis(), k); if (R.fine && R.atl.modo === 'terra' && !R.atl.att && R.t > 1.2) this.guarda(this.g + 1); if (R.top && !this.gt) { this.gt = true; this.io.festa(); this.mostra(); } if (!R.top) this.gt = false; return; }
+    if (f === 'raduno' && this.fermo > 0) { this.fermo -= dv; this.tab.tempo(this.fermo, mmss(this.fermo)); if (this.fermo <= 0) { this.segnale(); } return; }
+    if (this.conta) { const p = this.t; this.t = Math.max(k > 1 && this.stretto && p > 60 ? 60 : 0, this.t - dv); this.tab.tempo(this.t); if (f === 'raduno') s.resta = this.t; const corre = f === 'arrampica' || f === 'raduno'; if (corre && !this.minuto && this.t <= 60 && p > 60) { this.minuto = true; this.io.suono('minuto'); this.io.voce('g_minuto', true); } if (corre && Math.ceil(this.t) !== Math.ceil(p) && this.t <= 5 && this.t > 0) this.io.suono('tic');
       if (this.t <= 0 && !this.chiude) { if (f === 'prepara') { this.segnale(); this.vai('arrampica', this.turno.tempo); } else if (f === 'arrampica') { this.io.suono('fine'); if (this.tent) this.chiudiTent('tempo'); else this.io.voce('g_tempo', true); return this.finito(); } else if (f === 'raduno') { this.io.suono('fine'); if (this.tent) this.chiudiTent('tempo'); return this.passaggio(() => { this.pulisci(); this.isola(); this.finisceTurno(); }); } else if (f === 'riposo') return this.prepara(s.b); else if (f === 'osserva') return this.avanti(); } }
     if (f === 'arrampica' || f === 'raduno' || f === 'osserva') this.segui(dt);
     if (this.chiude && (this.chiude -= dt) <= 0) { this.chiude = 0; if (f === 'arrampica') this.finito(); else { this.deveTerra = true; this.io.giu(); if (this.s.miei[s.turno].every((e, i) => this.chiuso(i))) this.passaggio(() => { this.pulisci(); this.isola(); this.finisceTurno(); }); else this.mostra(); } }
@@ -136,6 +140,6 @@ export class Gara {
   }
   hud() { // riga in alto al computer
     const s = this.s; if (!s || !this.attiva) return; const f = s.fase, T_ = this.turno, corre = ['prepara', 'arrampica', 'raduno', 'riposo', 'osserva'].includes(f), e = f === 'raduno' ? this.tent && this.esito(this.tent.b) : s.miei[s.turno]?.[s.b], nm = { intro: 'Presentazione', classifica: 'Classifica', fine: 'Gara finita', guarda: 'Finale: gli altri atleti', riposo: `Riposo, poi blocco ${s.b + 1} di ${T_.blocchi}`, osserva: `Osservazione, blocco ${s.b + 1} di ${T_.blocchi}` }[f] || `${T_.nome}, blocco ${f === 'raduno' ? (this.tent ? this.indice(this.tent.b) + 1 : 'a scelta') : `${s.b + 1} di ${T_.blocchi}`}`;
-    this.io.hud({ nome: nm, tempo: corre ? mmss(f === 'raduno' && this.fermo > 0 ? this.fermo : this.t) : '', stretto: this.t <= 60 && (f === 'arrampica' || f === 'raduno'), info: f === 'arrampica' || (f === 'raduno' && this.tent) ? `Tentativi ${e?.tent || 0}${e?.top ? ' · Top' : e?.zona ? ' · Zona presa' : ''}` : `${virg(somma(s.miei[s.turno]).punti)} punti`, tasto: { arrampica: this.conf > 0 ? 'N: confermi?' : 'N: ho finito', raduno: this.conf > 0 ? 'N: confermi?' : 'N: consegna', prepara: '', guarda: 'N: prossimo', intro: 'N: comincia', fine: 'N: esci' }[f] ?? 'N: avanti' });
+    const ve = this.io.op.val('veloce') === 1 ? '' : `x${this.k || 1}`; this.io.hud({ nome: nm, tempo: corre ? mmss(f === 'raduno' && this.fermo > 0 ? this.fermo : this.t) + (ve && ` · ${ve}`) : f === 'guarda' ? ve : '', stretto: this.t <= 60 && (f === 'arrampica' || f === 'raduno'), info: f === 'arrampica' || (f === 'raduno' && this.tent) ? `Tentativi ${e?.tent || 0}${e?.top ? ' · Top' : e?.zona ? ' · Zona presa' : ''}` : `${virg(somma(s.miei[s.turno]).punti)} punti`, tasto: { arrampica: this.conf > 0 ? 'N: confermi?' : 'N: ho finito', raduno: this.conf > 0 ? 'N: confermi?' : 'N: consegna', prepara: '', guarda: 'N: prossimo', intro: 'N: comincia', fine: 'N: esci' }[f] ?? 'N: avanti' });
   }
 }
