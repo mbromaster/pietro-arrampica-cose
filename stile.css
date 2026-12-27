@@ -24,3 +24,13 @@ table+table{margin-top:28px}.azioni+p{margin-top:16px}
 .occhi .aiAll{display:none}.occhi:not(.trascina) #gArti{display:none}.occhi:not(.trascina) .aiPausa,.occhi.trascina .aiTra{display:block}#barra .aiPausa{font-size:17px;font-weight:700;color:#f2c20c}
 .occhi #messaggio{top:84px}
 @media(max-width:900px){#aiuto{white-space:normal!important;width:calc(100% - 40px);text-align:center}}
+
+#opzioni section{border-top:1px solid #3a4043;margin-top:14px;padding-top:10px}#opzioni h3{margin:0 0 4px;font-size:22px}#opzioni h4{margin:14px 0 8px}.nota{margin:6px 0 0;font-size:14px;color:#b4b8b3}
+.alto{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.alto button{font-size:19px;padding:13px 24px;min-height:52px}.alto button+button{background:#33507a}.alto button+button:hover{background:#41659a}.statoG{margin:0;color:#cfd0c9}
+.secGara .primo{font-size:17px;padding:12px 20px}.tappe{list-style:none;counter-reset:t;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0;margin:12px 0}.tappe li{counter-increment:t;background:#23282b;border-radius:10px;padding:10px 12px;font-weight:700}.tappe li::before{content:counter(t) ". "}.tappe small,.libere small{display:block;font-weight:400;font-size:13px;color:#cfd3cf}.tappe .k1{background:#6b5608}.tappe .k2{background:#1b6b45}
+.cursore{display:flex;align-items:center;gap:16px}.cursore input{flex:1;height:32px;accent-color:#f2c20c}.cursore output{min-width:5em;font-weight:700;font-size:20px}
+#hudGara{display:none}.gioca.inGara #hudGara:not([hidden]){position:fixed;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:18px;padding:8px 18px;border-radius:12px;background:rgba(18,20,21,.88);font-weight:600;white-space:nowrap;z-index:2}#hudGara strong{font-size:30px;font-variant-numeric:tabular-nums}#hudGara strong:empty{display:none}#hudGara .stretto{color:#ffd84a}#hudGara button{min-height:36px;padding:6px 12px;font-size:15px}
+.inGara #messaggio{top:84px}.inGara #allest,.inGara #barra label,.inGara #bMuro,.inGara #bCampus,.inGara #bSop,.inGara #bCarr,.inGara:not(.raduno) #blocchi{display:none}
+@media(max-width:900px){.tappe{grid-template-columns:1fr}.gioca.inGara #hudGara:not([hidden]){white-space:normal;top:96px;width:calc(100% - 32px);gap:10px;flex-wrap:wrap}.inGara #messaggio{top:170px}}
+
+.ver{font-size:14px;color:#a4a9a6;margin-top:-6px}

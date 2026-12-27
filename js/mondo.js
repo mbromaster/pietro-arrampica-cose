@@ -1,11 +1,11 @@
 // SALA: pareti, materassi, soffitto, arredi, luci precalcolate, prese e blocchi.
 // Tutto è creato dal codice. Le luci sono "cotte" nei colori dei vertici: niente luci dinamiche sulla sala.
-import * as T from '../lib/three.module.min.js?v=7';
+import * as T from '../lib/three.module.min.js?v=8';
 
-import { MURO } from './muro40.js?v=7';
+import { MURO } from './muro40.js?v=8';
 export { MURO };
-import { creaRetro } from './retro.js?v=7';
-import { ALLESTIMENTI } from './allestimenti.js?v=7';
+import { creaRetro } from './retro.js?v=8';
+import { ALLESTIMENTI } from './allestimenti.js?v=8';
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const UP = V(0, 1, 0);
 export const MAT_H = 0.32;                       // altezza materassi
@@ -237,18 +237,18 @@ export const NOMECOL = c => c === 'blu' ? 'azzurro' : c;
 export const BLOCCHI = [];                    // i blocchi dell'allestimento montato adesso
 export { ALLESTIMENTI };
 function caricaBlocchi(dati) {                // dati = [[colore, parete, stile, prima mano, [[s, t, tipo, k, rot], ...mani], [...piedi]], ...]
-  BLOCCHI.length = 0; for (const [col, wi, stile, prima, mani, piedi, num] of dati) BLOCCHI.push({ col, w: wi, stile, prima, num: num || NUMERI[col][0], nome: `Blocco ${num || ''} ${NOMECOL(col)}`, liv: SCALA[col], mani: mani.length, prese: [...mani.map((p, k) => [...p, k < 2 ? 'P' : k === mani.length - 1 ? 'T' : '']), ...piedi.map(p => [...p, ''])] });
+  BLOCCHI.length = 0; for (const [col, wi, stile, prima, mani, piedi, num, zona] of dati) BLOCCHI.push({ col, w: wi, stile, prima, zona, num: num || NUMERI[col][0], nome: `Blocco ${num || ''} ${NOMECOL(col)}`, liv: SCALA[col], mani: mani.length, prese: [...mani.map((p, k) => [...p, k < 2 ? 'P' : k === mani.length - 1 ? 'T' : k === zona ? 'Z' : '']), ...piedi.map(p => [...p, ''])] });
 }
 const datiPresa = (wi, s, t, tipo, k, rot = 0) => { const w = PARETI[wi], P = puntoParete(w, s, t), b = TIPI[tipo]; return { pos: P.pos, n: P.n, su: P.su.clone().applyAxisAngle(P.n, rot), P, w, wi, s, t, tipo, q: b.q / Math.sqrt(k), r: b.r * k, d: b.d * k, blocco: null, start: false, top: false }; };
 function puntiBlocco(b) { const w = PARETI[b.w]; b.punto = suParete(w, (b.prese[0][0] + b.prese[1][0]) / 2, .3); b.punto.y = 0; b.dir = w.n.clone(); }
 // versione senza grafica, usata per collaudare i blocchi
-export function soloPrese(dati) { caricaBlocchi(dati); const L = []; BLOCCHI.forEach((b, bi) => { b.lista = b.prese.map(([s, t, tipo, k, rot, m]) => { const h = datiPresa(b.w, s, t, tipo, k, rot); h.blocco = bi; h.start = m === 'P'; h.top = m === 'T'; h.col = b.col; h.id = L.length; L.push(h); return h; }); puntiBlocco(b); }); return L; }
+export function soloPrese(dati) { caricaBlocchi(dati); const L = []; BLOCCHI.forEach((b, bi) => { b.lista = b.prese.map(([s, t, tipo, k, rot, m]) => { const h = datiPresa(b.w, s, t, tipo, k, rot); h.blocco = bi; h.start = m === 'P'; h.top = m === 'T'; h.zona = m === 'Z'; h.col = b.col; h.id = L.length; L.push(h); return h; }); puntiBlocco(b); }); return L; }
 
 // griglia della parete a 40 gradi: colonna 0-10 (A-K), riga 1-18; riga 0 = zoccolo
 export const cella = (c, r) => r ? [8.1 + (c - 5) * .222, 1 + (r - .3) * .176 / 1.6] : [8.1 + (c - 5) * .222, c % 2 ? .82 : .6];
 export const LISTELLI = 9, CORSIE = [['listello', .30, .75, .024], ['listello', .80, 1, .036], ['cilindro', 1.30, 1, .085]];
 export function preseCampus() { const L = [], w = PARETI[3]; for (let k = 0; k < 3; k++) for (let n = 1; n <= LISTELLI; n++) for (const lato of [0, 1]) { const [tipo, s, kk] = CORSIE[k], h = datiPresa(3, s + (lato ? .11 : -.11), tDaH(w, s, 1.95 + (n - 1) * .2285), tipo, 1, 0); h.q = TIPI[tipo].q / kk; h.d = CORSIE[k][3]; h.campus = { k, n, lato }; delete h.P; L.push(h); } return L; }
-function creaPrese(gruppo, matPrese, na) {
+function creaPrese(gruppo, matPrese, na, gara) {
   seme = 777 + na * 1013;
   const lista = [], matr = new T.Matrix4(), occ = [];
   const libero = (p, d) => occ.every(o => o.pos.distanceTo(p) > d + o.r);
@@ -273,11 +273,11 @@ function creaPrese(gruppo, matPrese, na) {
     const e = r * 1.75, O = P.pos.clone().addScaledVector(P.n, .006).addScaledVector(UP, -r * .22), i0 = ombre.p.length / 3;
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ombre.v(O.clone().addScaledVector(P.du, a * e).addScaledVector(P.su, b * e), P.n, [1, 1, 1], a, b);
     ombre.i.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3);
-    Object.assign(h, { id: lista.length, col, blocco: extra.blocco ?? null, start: !!extra.start, top: !!extra.top }); delete h.P;
+    Object.assign(h, { id: lista.length, col, blocco: extra.blocco ?? null, start: !!extra.start, top: !!extra.top, zona: !!extra.zona }); delete h.P;
     lista.push(h); occ.push(h); return h;
   };
   // 1) i blocchi dell'allestimento
-  BLOCCHI.forEach((b, bi) => { b.lista = b.prese.map(([s, t, tipo, k, rot, m]) => metti(b.w, s, t, tipo, b.col, { blocco: bi, k, rot, start: m === 'P', top: m === 'T' })); puntiBlocco(b); });
+  BLOCCHI.forEach((b, bi) => { b.lista = b.prese.map(([s, t, tipo, k, rot, m]) => metti(b.w, s, t, tipo, b.col, { blocco: bi, k, rot, start: m === 'P', top: m === 'T', zona: m === 'Z' })); puntiBlocco(b); });
   // spazio per le targhette
   for (const b of BLOCCHI) {
     for (const h of b.lista) if (h.start || h.top) occ.push({ pos: h.pos.clone().addScaledVector(h.su, -.17), r: .09 }); const w = PARETI[b.w], s0 = (b.prese[0][0] + b.prese[1][0]) / 2; let mig = null, mv = -9;
@@ -285,11 +285,11 @@ function creaPrese(gruppo, matPrese, na) {
     b.targa = mig; for (const k of [-.18, 0, .18]) occ.push({ pos: mig.pos.clone().addScaledVector(mig.du, k), r: .13 });
   }
   // prese della foto che non fanno parte di un blocco
-  const foto = ALLESTIMENTI[na].extra; if (foto) for (const [wi, s, t, tipo, col, k, rot, interno] of foto) { const bi = BLOCCHI.findIndex(b => b.col === col && !interno && b.w === wi); metti(wi, s, t, tipo, col, { k, rot, interno, blocco: bi < 0 ? undefined : bi }); }
+  const foto = !gara && ALLESTIMENTI[na].extra; if (foto) for (const [wi, s, t, tipo, col, k, rot, interno] of foto) { const bi = BLOCCHI.findIndex(b => b.col === col && !interno && b.w === wi); metti(wi, s, t, tipo, col, { k, rot, interno, blocco: bi < 0 ? undefined : bi }); }
   // 2) altre prese della sala: solo colori fuori scala, così i blocchi si leggono bene
   const tinte = ['viola', 'rosa', 'acqua', 'arancio'];
   PARETI.forEach((w, wi) => {
-    if (wi === 3 || (foto && wi === 1)) return; const tab = wi === 2 ? 6.35 : 99;                         // da qui in poi: pannello di allenamento
+    if (gara || wi === 3 || (foto && wi === 1)) return; const tab = wi === 2 ? 6.35 : 99;                         // da qui in poi: pannello di allenamento
     for (let k = 0; k < 14; k++) {                             // volumi triangolari grigi: valgono per tutti i blocchi
       const s = tra(.5, Math.min(w.L, tab) - .5), t = tra(.6, 3.6), P = puntoParete(w, s, t); if (libero(P.pos, .34) && distAngolo(w, s, t)) metti(wi, s, t, 'volume', 'grigio', { k: tra(.8, 1.4) });
     }
@@ -451,9 +451,9 @@ lato(6.8, 1.02, 6.8, 2.98, 22); lato(9.4, 1.02, 9.4, 2.98, 22); }
     const l = new Lotto(), M = new T.Matrix4(); for (const [c, r, ruolo] of b.p) { const h = mondo.prese.find(q => q.muro && q.muro[0] === c && q.muro[1] === r); if (!h) continue; h.blocco = 99; h.start = ruolo === 0; h.top = ruolo === 2; const P = puntoParete(h.w, h.s, h.t), x = P.su.clone().cross(P.n), col = hex(LUCI[ruolo]), R = Math.max(.062, h.r * 1.15); M.makeBasis(x, P.su, P.n).setPosition(P.pos.clone().addScaledVector(P.n, .012)); l.agg(new T.RingGeometry(R, R + .013, 28), M, col, true); M.setPosition(P.pos.clone().addScaledVector(P.n, .014).addScaledVector(P.su, -R - .028)); l.agg(new T.CircleGeometry(.013, 14), M, col.map(v => v * 1.3 + .1), true); }
     gl = new T.Mesh(l.geo(), new T.MeshBasicMaterial({ vertexColors: true })); gl.matrixAutoUpdate = false; g.add(gl);
   };
-  mondo.allestisci = na => {                       // smonta le prese vecchie e monta quelle nuove
+  mondo.allestisci = (na, gara) => {                       // smonta le prese vecchie e monta quelle nuove
     if (ga) { g.remove(ga); ga.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (o.material !== mPrese) { o.material.map?.dispose(); o.material.dispose(); } }); }
-    ga = new T.Group(); g.add(ga); caricaBlocchi(ALLESTIMENTI[na].blocchi); mondo.n = na; mondo.prese = creaPrese(ga, mPrese, na);
+    ga = new T.Group(); g.add(ga); caricaBlocchi(gara ? gara.dati : ALLESTIMENTI[na].blocchi); mondo.n = gara ? -1 : na; mondo.gara = gara || null; mondo.prese = creaPrese(ga, mPrese, na, gara); if (gara) return segniGara(gara);
     mondo.accendi(mondo.muro || null);
     BLOCCHI.forEach((b, bi) => {
       const t = tela(512, 200, (x, W, H2) => {
@@ -466,6 +466,11 @@ lato(6.8, 1.02, 6.8, 2.98, 22); lato(9.4, 1.02, 9.4, 2.98, 22); }
         cartello(ga, e, .21, .072, h.pos.clone().addScaledVector(su, h.top ? -.165 : -.17).addScaledVector(h.n, .02), h.n, su);
       }
     });
+  };
+  // in gara: START e TOP dello stesso colore, ZONA di colore diverso, numero del blocco sulla targhetta
+  const segniGara = gara => {
+    mondo.accendi(null); const eti = (h, t, bg, fg, giu, l = .21) => { const e = tela(256, 88, (x, W, H2) => { x.fillStyle = bg; x.fillRect(0, 0, W, H2); f(x, 60, fg, t, W / 2, H2 / 2 + 3, 'center'); }), su = puntoParete(h.w, h.s, h.t).su; cartello(ga, e, l, l * .343, h.pos.clone().addScaledVector(su, giu - h.r * .55).addScaledVector(h.n, .02), h.n, su); };
+    BLOCCHI.forEach(b => { const t = tela(512, 200, (x, W, H2) => { x.fillStyle = '#17191b'; x.beginPath(); x.roundRect(0, 0, W, H2, 22); x.fill(); x.lineWidth = 6; x.strokeStyle = '#8b8f8d'; x.stroke(); x.fillStyle = COLORI[b.col]; x.beginPath(); x.roundRect(3, 3, 142, H2 - 6, [20, 0, 0, 20]); x.fill(); f(x, 96, ['bianco', 'giallo'].includes(b.col) ? '#16181a' : '#fff', `${gara.sigla || ''}${b.num}`, 74, 104, 'center'); f(x, 50, '#fff', gara.nome, 166, 70); f(x, 42, '#c9cbc9', `Blocco ${b.num}`, 168, 140, 'left', 400); }), P = b.targa; cartello(ga, t, .52, .203, P.pos.clone().addScaledVector(P.n, .05), P.n, P.su); for (const h of b.lista) { if (h.start) eti(h, 'START', '#c8281f', '#fff', -.12); if (h.top) eti(h, 'TOP', '#c8281f', '#fff', -.12); if (h.zona) eti(h, 'ZONA', '#f2c20c', '#141414', -.11, .19); } });
   };
   // luci per prese, mani e atleta: solo due, senza ombre
   scene.add(new T.HemisphereLight(0xffffff, 0x9a948a, 2.35)); const sole = new T.DirectionalLight(0xfffaf0, 1.35); sole.position.set(.6, 5, 2.2); scene.add(sole);

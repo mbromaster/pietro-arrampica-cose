@@ -1,5 +1,5 @@
 // ALLENATORE del campus board: sceglie gli esercizi in base al livello di Pietro, conta, corregge, fa recuperare
-import * as T from '../lib/three.module.min.js?v=7';
+import * as T from '../lib/three.module.min.js?v=8';
 // k: corsia (0 listelli piccoli, 1 medi, 2 cilindri); seq: listelli da toccare; min: livello minimo
 const ES = [
   { id: 'sosp_c', min: 0, nome: 'Sospensione sui cilindri', k: 2, tieni: 5, rip: 3, rec: 14, dice: 'Appeso ai cilindri, cinque secondi' },
@@ -23,7 +23,7 @@ export class Preparatore {
   smetti() { this.st = 'via'; this.barra.visible = false; }
   aggiorna(dt, testa) {
     const lon = Math.hypot(testa.x - this.centro.x, testa.z - this.centro.z), atl = this.atl(), H = atl.H, pr = H.map(h => h.presa?.campus || null), qui = lon < (this.vista() === 'prima' ? 2.6 : 7) && testa.y < 4.6 && (this.vista() === 'prima' || Math.hypot(atl.pos.x - 4.7, atl.pos.z - 5.7) < 1.7); this.t -= dt;
-    if (this.st === 'via') { if (qui) { this.fuori = 0; if (this.finita && this.finita > 0) { this.finita -= dt; return; } if (this.car.modo === 2 && this.car.d.stanchezza > 80) { this.di('all_stop', 'Sei troppo stanco: riposa, i muscoli crescono nel recupero', 6); this.finita = 40; return; } this.programma(); this.st = 'saluto'; this.t = this.di('all_ciao', 'Ciao! Oggi lavoriamo al campus: ti dico io cosa fare', 5) + .3; } return; }
+    if (this.st === 'via') { if (qui) { this.fuori = 0; if (this.finita && this.finita > 0) { this.finita -= dt; return; } if (this.car.stanco() && this.car.d.stanchezza > 80) { this.di('all_stop', 'Sei troppo stanco: riposa, i muscoli crescono nel recupero', 6); this.finita = 40; return; } this.programma(); this.st = 'saluto'; this.t = this.di('all_ciao', 'Ciao! Oggi lavoriamo al campus: ti dico io cosa fare', 5) + .3; } return; }
     if (!qui && !atl.attaccato) { this.fuori = (this.fuori || 0) + dt; if (this.fuori > 4) return this.smetti(); } else this.fuori = 0; this.barra.material.opacity = .55 + .35 * Math.sin((this.tac += dt) * 5);
     const e = this.e, due = n => pr[0] && pr[1] && pr[0].n === n && pr[1].n === n && pr[0].k === e.k && pr[1].k === e.k, una = n => pr.some(p => p && p.n === n && p.k === e.k);
     switch (this.st) {
@@ -41,6 +41,6 @@ export class Preparatore {
   }
   passo() { const e = this.e; if (e.tieni) return this.segna(e.k, 0); const n = e.seq[Math.min(this.i, e.seq.length - 1)]; this.segna(e.k, n); if (this.i > 1) this.audio.tic(); if (this.i === e.seq.length && !e.tipo) this.msg.di('Unisci le mani sull’ultimo listello', 2); }
   fatta() { this.r++; this.car.d.ripetizioni++; this.car.stimola(.35, .5, .1); this.segna(0, 0); const d = this.di(['all_bene', 'all_ottimo', 'all_spalle'][this.r % 3], `Fatta! ${this.r} di ${this.e.rip}. Scendi e riposa`, 3); this.recupera(d, this.e.rec); }
-  recupera(d, s) { this.st = 'recupero'; this.t = d + s; this.sec = 99; this.segna(0, 0); if (this.car.modo === 2 && this.car.d.stanchezza > 85) { this.st = 'cambio'; this.t = 2.5; this.dopo = () => { this.di('all_stop', 'Basta così per oggi: adesso serve riposo', 6); this.finita = 60; this.smetti(); }; } }
+  recupera(d, s) { this.st = 'recupero'; this.t = d + s; this.sec = 99; this.segna(0, 0); if (this.car.stanco() && this.car.d.stanchezza > 85) { this.st = 'cambio'; this.t = 2.5; this.dopo = () => { this.di('all_stop', 'Basta così per oggi: adesso serve riposo', 6); this.finita = 60; this.smetti(); }; } }
   chiudi() { this.car.d.sedute++; this.car.cambia(); this.audio.festa(); this.di('all_fine', `Seduta finita! ${this.car.modo === 2 ? 'Dormi bene: domani sarai più forte' : 'Pietro è più forte'}`, 6); this.finita = 25; this.smetti(); }
 }

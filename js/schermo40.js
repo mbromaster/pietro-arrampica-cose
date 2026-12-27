@@ -1,7 +1,7 @@
 // SCHERMO della parete a 40 gradi: elenco dei blocchi, prese cerchiate, preferiti, creazione
-import * as T from '../lib/three.module.min.js?v=7';
-import { MURO } from './muro40.js?v=7';
-import { GRADI } from './carriera.js?v=7';
+import * as T from '../lib/three.module.min.js?v=8';
+import { MURO } from './muro40.js?v=8';
+import { GRADI } from './carriera.js?v=8';
 const W = 720, H = 1100, V = (x, y, z) => new T.Vector3(x, y, z), COL = ['#19c24a', '#2f7bff', '#ff2a22'], LET = 'ABCDEFGHIJK';
 const PRESA = new Map(MURO.prese.map(h => [h[0] + '_' + h[1], h]));
 export class Schermo40 {

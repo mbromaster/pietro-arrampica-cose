@@ -3,7 +3,7 @@
 export class Audio2 {
   constructor() {
     this.voci = {}; this.dati = {};
-    fetch('audio/voci.bin?v=7').then(r => r.arrayBuffer()).then(b => { const n = new DataView(b).getUint32(0, true); let p = 4 + n; for (const [f, l] of JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))) { this.dati[f] = b.slice(p, p + l); p += l; } if (this.c) this.decodifica(); }).catch(() => {});
+    fetch('audio/voci.bin?v=8').then(r => r.arrayBuffer()).then(b => { const n = new DataView(b).getUint32(0, true); let p = 4 + n; for (const [f, l] of JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))) { this.dati[f] = b.slice(p, p + l); p += l; } if (this.c) this.decodifica(); }).catch(() => {});
   }
   decodifica() { for (const f in this.dati) if (!this.voci[f]) this.c.decodeAudioData(this.dati[f].slice(0)).then(b => this.voci[f] = b).catch(() => {}); }
   async avvia() {
@@ -33,6 +33,11 @@ export class Audio2 {
   tonfo(k = 1) { this.nota(95, .28, .7 * k, 'sine', 0, 38); this.soffio(300, .6, .4, .55 * k, 'lowpass'); this.soffio(1500, .7, .5, .1 * k, 'bandpass', .05); }
   polvere() { this.soffio(3800, .7, .32, .28, 'bandpass', .03); this.soffio(2600, .8, .2, .22, 'bandpass', .01); }
   tic() { this.nota(720, .05, .14, 'triangle'); }
+  segnale() { this.nota(880, .9, .30, 'square'); this.nota(1320, .9, .10, 'sine'); }
+  minuto() { for (const t of [0, .28]) this.nota(660, .2, .26, 'square', t); }
+  fineTempo() { this.nota(440, 1.5, .32, 'square'); this.nota(330, 1.5, .16, 'square'); }
+  zona() { [660, 880].forEach((f, i) => this.nota(f, .3, .18, 'triangle', i * .1)); }
+  applausi(d = 2.2) { if (!this.c) return; const c = this.c, t = c.currentTime; for (let i = 0; i < 70; i++) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), q = t + Math.random() * d, v = .10 * Math.min(1, (t + d - q) / (d * .6)); s.buffer = this.rum; f.type = 'bandpass'; f.frequency.value = 900 + Math.random() * 1500; f.Q.value = 1.4; g.gain.setValueAtTime(Math.max(.001, v), q); g.gain.exponentialRampToValueAtTime(.0006, q + .05); s.connect(f).connect(g).connect(this.vS); s.start(q, Math.random() * .8, .06); } }
   no() { this.nota(190, .14, .22, 'triangle', 0, 140); }
   festa() { [523, 659, 784, 1047].forEach((f, i) => { this.nota(f, .5, .2, 'triangle', i * .11); this.nota(f * 2, .4, .05, 'sine', i * .11); }); }
 }
