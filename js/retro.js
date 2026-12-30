@@ -1,6 +1,6 @@
 // ZONA DIETRO: parete da corda, pannello in legno, scala, soppalco, bancone e arredi (ispirata alle foto, senza marchi reali)
-import * as T from '../lib/three.module.min.js?v=11';
-import { creaArredi } from './arredi.js?v=11';
+import * as T from '../lib/three.module.min.js?v=12';
+import { creaArredi } from './arredi.js?v=12';
 const V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
 const hex = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 export function creaRetro({ g, Lotto, luce, tela, cartello, a, cem, pav, mat, piano, SOP, ZM, ZF, H, geoPresa, mPrese, COLORI, OST, OST2, SCALA, NUMERI, NOMECOL, rnd, tra, PARETI, CORSIE, LISTELLI, puntoParete, tDaH, profilo, suParete }) {
@@ -114,7 +114,7 @@ export function creaRetro({ g, Lotto, luce, tela, cartello, a, cem, pav, mat, pi
   const bil = arr.biliardino(2.6, 12.3);
   // bancone arancione e nicchia
   a.box(4.55, Y + .52, 14.4, .5, 1.04, 1.5, ar); a.box(4.55, Y + 1.06, 14.4, .62, .05, 1.6, [.14, .15, .17]); a.box(4.55, Y + .42, 15.7, .5, .84, 1.15, ar); a.box(4.55, Y + .86, 15.7, .66, .05, 1.2, [.14, .15, .17]); box(4.3, Y + .03, 14.95, .02, .07, 2.6, nero); OST2.push({ x: 5.2, z: 14.95, hx: .95, hz: 1.35 });
-  for (const y of [.5, 1.0, 1.5, 1.95]) box(5.8, Y + y, 15.0, .3, .03, 1.6, [.85, .85, .84]); for (const z of [14.2, 15.0, 15.8]) box(5.8, Y + 1.1, z, .3, 1.75, .03, [.85, .85, .84]); for (let i = 0; i < 22; i++) box(5.75, Y + 1.15 + Math.floor(i / 11) * .5, 14.28 + (i % 11) * .135, .2, .26, .05, hex(['#2447b8', '#c8281f', '#ef6a1a', '#1c1c20', '#2f8f4a'][i % 5])); Object.keys(SCALA).forEach((c, i) => tub(V(5.78, Y + 1.97, 14.4 + i * .22), V(5.78, Y + 2.15, 14.4 + i * .22), .055, hex(COLORI[c]), 12)); for (let i = 0; i < 4; i++) box(4.5, Y + 1.09, 13.85 + i * .3, .2, .006, .27, [.9, .9, .88], i * .2); box(4.6, Y + .97, 16.02, .32, .16, .42, [.04, .04, .05]);
+  for (const y of [.5, 1.0, 1.5, 1.95]) box(5.8, Y + y, 15.0, .3, .03, 1.6, [.85, .85, .84]); for (const z of [14.2, 15.0, 15.8]) box(5.8, Y + 1.1, z, .3, 1.75, .03, [.85, .85, .84]); for (let i = 0; i < 22; i++) box(5.75, Y + 1.15 + Math.floor(i / 11) * .5, 14.28 + (i % 11) * .135, .2, .26, .05, hex(['#2447b8', '#c8281f', '#ef6a1a', '#1c1c20', '#2f8f4a'][i % 5])); Object.keys(SCALA).forEach((c, i) => tub(V(5.78, Y + 1.97, 14.4 + i * .22), V(5.78, Y + 2.15, 14.4 + i * .22), .055, hex(COLORI[c]), 12)); for (let i = 0; i < 4; i++) box(4.5, Y + 1.09, 13.85 + i * .3, .2, .006, .27, [.9, .9, .88], i * .2); box(4.6, Y + .97, 15.33, .32, .16, .42, [.04, .04, .05]);
   // porta d'ingresso a vetri, luce del giorno
   a.box(5.97, Y + 1.1, 16.75, .08, 2.2, 1.3, nero); quadro(tex(256, 440, (x, W, h2) => { const q = x.createLinearGradient(0, 0, 0, h2); q.addColorStop(0, '#f4f9ff'); q.addColorStop(.6, '#dfe9f2'); q.addColorStop(1, '#8fa3b4'); x.fillStyle = q; x.fillRect(0, 0, W, h2); x.fillStyle = '#0c0d10'; x.fillRect(168, 0, 16, h2); x.fillRect(0, 205, W, 34); x.fillStyle = '#c8281f'; x.fillRect(8, 228, 152, 8); x.fillRect(188, 228, 60, 8); x.fillStyle = '#fff'; x.fillRect(48, 60, 64, 84); testo(x, 15, '#333', 'ORARI', 80, 78); }), 1.12, 2.0, V(5.92, Y + 1.08, 16.75), V(-1, 0, 0), 1.25); box(5.1, Y + .006, 16.75, 1.6, .01, .62, hex('#a8764e'));
   // bacheca, armadietto, poltrone, parete bianca con grafica del gioco

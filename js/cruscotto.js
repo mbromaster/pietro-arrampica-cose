@@ -1,10 +1,10 @@
 // CRUSCOTTO: opzioni condivise tra la pagina web e il pannello nel visore.
-import * as T from '../lib/three.module.min.js?v=11';
-import { NOMI } from './carriera.js?v=11';
-import { ALLESTIMENTI } from './allestimenti.js?v=11';
-import { BLOCCHI, COLORI } from './mondo.js?v=11';
-import { PELLI, MAGLIE } from './corpo.js?v=11';
-import { GARE, FORMATI, TAPPE, ANNO } from './regole.js?v=11';
+import * as T from '../lib/three.module.min.js?v=12';
+import { NOMI } from './carriera.js?v=12';
+import { ALLESTIMENTI } from './allestimenti.js?v=12';
+import { BLOCCHI, COLORI } from './mondo.js?v=12';
+import { PELLI, MAGLIE } from './corpo.js?v=12';
+import { GARE, FORMATI, TAPPE, ANNO, LIVELLI } from './regole.js?v=12';
 // pag = pagina del cruscotto: gioca, gara, atleta, opzioni, carriera
 export const OPZ = [
   { id: 'allest', pag: 'gioca', nome: 'Allestimento', v: ALLESTIMENTI.map((a, i) => [`${i + 1}`, i]), titoli: ALLESTIMENTI.map(a => a.nome), def: 0 },
@@ -45,7 +45,7 @@ export function scelteGara(car, az) {
   if (a) { L.testo.push('Sei in gara. Il tempo si ferma finché questo pannello è aperto.'); L.pulsanti.push(['Torna in gara', az.torna, true], ['Esci e riprendi più tardi', () => az.esci(false)], ['Ritirati', () => az.esci(true)]); return L; }
   if (c) L.pulsanti.push([`Riprendi: ${GARE[c.gara].nome}, ${FORMATI[GARE[c.gara].formato].turni[c.turno].nome.toLowerCase()}`, az.riprendi, true]);
   L.tappe = TAPPE.map((q, i) => [`${i + 1}. ${GARE[q.gara].nome}`, i < g.tappa ? 'superata' : i === g.tappa ? 'da fare' : 'bloccata', i < g.tappa ? 2 : i === g.tappa ? 1 : 0]); if (t) L.pulsanti.push([`Gioca la tappa ${g.tappa + 1}: ${GARE[t.gara].nome}`, () => az.inizia(t.gara, true), !c]); L.testo.push(t ? `${t.testo}.` : 'Percorso completato! Puoi rifare le gare quando vuoi.');
-  L.libere = [['regionale', 'Regionale a raduno'], ['giovanile', 'Giovanile'], ['coppa', 'Nazionale: Coppa Italia'], ['campionato', 'Nazionale: Campionato']].map(([k, n]) => [n, () => az.inizia(k, false), posto(g.migliori[k])]); L.medaglie = g.medaglie; return L;
+  L.libere = [['regionale', 'Regionale'], ['giovanile', 'Giovanile'], ['coppa', 'Coppa Italia'], ['campionato', 'Campionato']].map(([k, n]) => [n, () => az.inizia(k, false), [LIVELLI[GARE[k].liv], posto(g.migliori[k])].filter(Boolean).join(', ')]); L.medaglie = g.medaglie; return L;
 }
 // ---------------------------------------------------------------- PAGINA WEB
 export function cruscottoWeb(el, op, car, az) {
@@ -99,7 +99,7 @@ export class Pannello {
   pagGara(y) {
     const L = scelteGara(this.car, this.gara), x = this.x; y += 12; if (L.tappe.length) { this.tx('Percorso a tappe', 44, y + 8, 30, '#fff', 'left', 700); y += 38; const l = (W - 88 - 28) / 3; L.tappe.forEach(([t, q, k], i) => { const bx = 44 + i * (l + 14); x.fillStyle = ['#23282b', '#6b5608', '#1b6b45'][k]; x.beginPath(); x.roundRect(bx, y, l, 84, 14); x.fill(); this.tx(t, bx + l / 2, y + 30, 26, '#fff', 'center', 700, l - 20); this.tx(q, bx + l / 2, y + 62, 22, '#d9dcd8', 'center'); }); y += 100; }
     for (const t of L.testo) { this.tx(t, 44, y + 12, 25, '#d3d6d4', 'left', 400, W - 88); y += 36; } y += 6; for (const [t, fn, on] of L.pulsanti) { this.bot(44, y, W - 88, 66, t === 'Ritirati' && this.rit > Date.now() ? 'Confermi il ritiro? Premi ancora' : t, t === 'Ritirati' ? () => { if (this.rit > Date.now()) { this.rit = 0; fn(); } else { this.rit = Date.now() + 5000; this.disegna(); } } : fn, { on, s: 31 }); y += 78; }
-    if (L.libere.length) { y += 6; this.tx('Gara libera', 44, y + 12, 30, '#fff', 'left', 700); if (L.medaglie.some(q => q)) this.tx(`Medaglie: ${['oro', 'argento', 'bronzo'].map((n, i) => `${L.medaglie[i]} ${n}`).join(', ')}`, W - 44, y + 12, 24, '#e4cf8a', 'right'); y += 40; const l = (W - 88 - 30) / 4; L.libere.forEach(([t, fn, m], i) => { this.bot(44 + i * (l + 10), y, l, 62, t, fn, { s: 24 }); this.tx(m, 44 + i * (l + 10) + l / 2, y + 82, 21, '#a4a9a6', 'center'); }); y += 112; } this.tx(`Regolamento FASI ${ANNO}: top 25, zona 10, meno 0,1 per tentativo fallito.`, 44, y + 8, 22, '#a4a9a6'); return y + 34;
+    if (L.libere.length) { y += 6; this.tx('Gara libera', 44, y + 12, 30, '#fff', 'left', 700); if (L.medaglie.some(q => q)) this.tx(`Medaglie: ${['oro', 'argento', 'bronzo'].map((n, i) => `${L.medaglie[i]} ${n}`).join(', ')}`, W - 44, y + 12, 24, '#e4cf8a', 'right'); y += 40; const l = (W - 88 - 30) / 4; L.libere.forEach(([t, fn, m], i) => { this.bot(44 + i * (l + 10), y, l, 62, t, fn, { s: 24 }); this.tx(m, 44 + i * (l + 10) + l / 2, y + 82, 21, '#c9cdca', 'center', 500, l); }); y += 112; } this.tx(`Regolamento FASI ${ANNO}: top 25, zona 10, meno 0,1 per tentativo fallito.`, 44, y + 8, 22, '#a4a9a6'); return y + 34;
   }
   pagCarriera(y) {
     const c = this.car, d = c.d, x = this.x; x.fillStyle = '#1b6b63'; x.beginPath(); x.roundRect(44, y, W - 88, 120, 20); x.fill(); this.tx('Livello attuale su strapiombo', 76, y + 62, 36); this.tx(c.grado(), W - 80, y + 64, 76, '#fff', 'right', 800); y += 176;

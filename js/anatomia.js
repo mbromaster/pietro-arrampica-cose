@@ -1,7 +1,7 @@
 // ANATOMIA: angoli delle articolazioni, limiti del corpo umano, soluzione di braccia e gambe.
 // Tutti gli angoli sono in gradi. Il lato sinistro viene specchiato, così ogni formula vale per il destro.
 // Riferimento del tronco: X = destra, Y = su, Z = dietro. Mano: X = pollice (destra), Y = dita, Z = palmo.
-import * as T from '../lib/three.module.min.js?v=11';
+import * as T from '../lib/three.module.min.js?v=12';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), GR = 180 / Math.PI, cl = (x, a, b) => Math.max(a, Math.min(b, x));
 const curva = (x, P) => { if (x <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (x <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (x - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return P[P.length - 1][1]; };
 // Limiti di movimento attivo di un arrampicatore allenato (valori clinici, con la mobilità d'anca tipica di chi scala)

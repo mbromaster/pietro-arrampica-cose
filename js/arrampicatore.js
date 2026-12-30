@@ -7,10 +7,10 @@
 //  · la mano segue un profilo di velocità a campana, la scapola si alza con il braccio, il tallone si alza se serve
 //  · la forza sulle mani viene dall'equilibrio dei momenti tra mani, piedi e baricentro
 //  · polso, gomito, spalla, anca, ginocchio e caviglia restano nei limiti del corpo umano (anatomia.js): se una posizione è scomoda si spostano petto, bacino e piedi
-import * as T from '../lib/three.module.min.js?v=11';
-import { distParete, sporgenza, puntoParete, tDaH, pavimentoY } from './mondo.js?v=11';
-import { TG, KL, KT, KM, PIEDE, SCHIENA, BRACCIO, TESO, GAMBA, PUNTA, Braccio, Gamba, Impugna, amb, misuraColonna, eccessiColonna, proporzioni, usa } from './anatomia.js?v=11';
-import { Posa, scapola, riferimento } from './posa.js?v=11';
+import * as T from '../lib/three.module.min.js?v=12';
+import { distParete, sporgenza, puntoParete, tDaH, pavimentoY } from './mondo.js?v=12';
+import { TG, KL, KT, KM, PIEDE, SCHIENA, BRACCIO, TESO, GAMBA, PUNTA, Braccio, Gamba, Impugna, amb, misuraColonna, eccessiColonna, proporzioni, usa } from './anatomia.js?v=12';
+import { Posa, scapola, riferimento } from './posa.js?v=12';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
 const a = V(), b = V(), c = V(), d = V(), e = V(), m = new T.Matrix4();
 const _A2 = V(), n_ = V(), s_ = V(), nn = V(), tp = V(), tb = V(), q1 = V(), q2 = V(), ind = V(), sx_ = V(), oP = V(), oB = V();

@@ -9,12 +9,14 @@ export const FORMATI = {
   giovanile: { nome: 'Giovanile', atleti: 30, turni: [{ ...Q5, flash: true, passano: 8, max: 10, min: 6 }, FIN] },
   nazionale: { nome: 'Nazionale assoluta', atleti: 40, turni: [{ ...Q5, passano: 24, max: 40, min: 24 }, { ...Q5, id: 'semifinale', nome: 'Semifinale', blocchi: 4, passano: 8, max: 10, min: 6 }, FIN] },
 };
-// le gare: formato, blocchi e livello degli avversari (0-100, la stessa scala della forza di Pietro)
+// le gare, dalla più facile alla più difficile: formato, blocchi e forza degli avversari (0-100, la stessa scala della forza di Pietro).
+// liv = scalino di difficoltà; dur = quanto si stancano in più le mani in prima persona, dove si sale molto più in fretta che dalla vista allenatore
+export const LIVELLI = ['', 'facile', 'medio', 'difficile', 'molto difficile'];
 export const GARE = {
-  regionale: { nome: 'Campionato regionale', formato: 'regionale', set: ['R1+R2', 'R3'], forza: [31, 11] },
-  giovanile: { nome: 'Coppa Italia giovanile', formato: 'giovanile', set: ['G1', 'G2'], forza: [40, 8] },
-  coppa: { nome: 'Coppa Italia', formato: 'nazionale', set: ['C1', 'C2', 'C3'], forza: [53, 8] },
-  campionato: { nome: 'Campionato Italiano', formato: 'nazionale', set: ['I1', 'I2', 'I3'], forza: [64, 7.5] },
+  regionale: { nome: 'Campionato regionale', formato: 'regionale', set: ['R1+R2', 'R3'], forza: [31, 11], liv: 1, dur: 1 },
+  giovanile: { nome: 'Coppa Italia giovanile', formato: 'giovanile', set: ['G1', 'G2'], forza: [46, 8], liv: 2, dur: 1.25 },
+  coppa: { nome: 'Coppa Italia', formato: 'nazionale', set: ['C1', 'C2', 'C3'], forza: [60, 8], liv: 3, dur: 1.4 },
+  campionato: { nome: 'Campionato Italiano', formato: 'nazionale', set: ['I1', 'I2', 'I3'], forza: [73, 7.5], liv: 4, dur: 1.55 },
 };
 export const TAPPE = [{ gara: 'regionale', serve: 8, testo: 'Entra tra i primi 8 per passare alla Coppa Italia' }, { gara: 'coppa', serve: 24, testo: 'Arriva in semifinale (primi 24) per passare al Campionato Italiano' }, { gara: 'campionato', serve: 3, testo: 'Punta al podio' }];
 export const BREVI = { riposo: 40, osserva: 45, raduno: 2400 };          // tempi accorciati: quelli sui blocchi restano veri

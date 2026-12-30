@@ -1,9 +1,9 @@
 // GARA: turni, tempi, tentativi, giudice e classifiche. I numeri del regolamento sono in regole.js
-import * as T from '../lib/three.module.min.js?v=11';
-import { FORMATI, GARE, TAPPE, BREVI, ANNO, punti, somma, classifica, qualificati, creaAvversari, provaBlocco, caso } from './regole.js?v=11';
-import { BLOCCHI_GARA } from './gareblocchi.js?v=11';
-import { Tabellone, mmss } from './tabellone.js?v=11';
-import { Rivale } from './rivale.js?v=11';
+import * as T from '../lib/three.module.min.js?v=12';
+import { FORMATI, GARE, TAPPE, BREVI, ANNO, punti, somma, classifica, qualificati, creaAvversari, provaBlocco, caso, LIVELLI } from './regole.js?v=12';
+import { BLOCCHI_GARA } from './gareblocchi.js?v=12';
+import { Tabellone, mmss } from './tabellone.js?v=12';
+import { Rivale } from './rivale.js?v=12';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), virg = x => x.toFixed(1).replace('.', ',');
 const ORD = ['', 'Primo', 'Secondo', 'Terzo'];
 export const GARE_NUOVE = () => ({ fatte: {}, migliori: {}, medaglie: [0, 0, 0], tappa: 0, corso: null });
@@ -15,6 +15,7 @@ export function pulisciGare(s) {
 }
 export class Gara {
   constructor(io) { this.io = io; this.tab = new Tabellone(io.scene); this.s = null; this.attiva = false; this.tent = null; this.t = 0; this.conf = 0; this.lato = 1; }
+  get durezza() { return this.attiva && this.s ? GARE[this.s.gara].dur : 1; }
   get F() { return FORMATI[GARE[this.s.gara].formato]; } get turno() { return this.F.turni[this.s.turno]; } get brevi() { return this.io.op.val('tempi') === 0; } get modo() { return this.io.op.val('rivali'); }   // 0 li vedo in finale, 1 classifica in diretta, 2 solo il mio punteggio
   get nome() { return this.io.donna() ? 'Tu' : 'Pietro'; }
   dati(k = this.s.turno) { return GARE[this.s.gara].set[k].split('+').flatMap(n => BLOCCHI_GARA[this.s.ed][n]); }
@@ -128,7 +129,7 @@ export class Gara {
   righe(L, n = 10) { const i = L.findIndex(x => x.a.io), f = (x, linea) => ({ pos: x.pos, nome: `${x.a.nome}`, top: `${x.s.top} top (${x.s.tTop})`, zone: `${x.s.zone} zone (${x.s.tZona})`, punti: virg(x.s.punti), io: x.a.io, linea }); if (i < n || L.length <= n) return L.slice(0, n).map(x => f(x)); return [...L.slice(0, n - 3).map(x => f(x)), f(L[i - 1], true), f(L[i]), ...(L[i + 1] ? [f(L[i + 1])] : [])]; }
   mostra() {
     const s = this.s; if (!s || !this.attiva) return; const G = GARE[s.gara], T_ = this.turno, f = s.fase, d = { titolo: G.nome, sotto: `${this.F.nome} · regolamento ${ANNO}`, bottoni: [] }, av = (t, on = true) => d.bottoni.push([t, () => this.avanti(), on]), mio = s.miei[s.turno], cas = (att = -1) => { d.caselle = { e: mio, n: T_.blocchi, att }; d.punti = somma(mio).punti; }, C2 = this.modo === 2;
-    if (f === 'intro') { d.testo = this.F.turni.map(t => `${t.nome}: ${t.blocchi} blocchi${t.modo === 'raduno' ? `, ordine libero, ${Math.round((this.brevi ? BREVI.raduno : t.tempo) / 60)} minuti, massimo ${t.tentativi} tentativi per blocco` : `, ${t.tempo / 60} minuti per blocco`}${t.passano ? `, passano in ${t.passano}` : ''}`); d.testo.push('', 'Top 25 punti, zona 10. Ogni tentativo fallito toglie 0,1 punti.', `Atleti: ${this.F.atleti}. Il tuo pettorale è il ${s.pett}.`, ...(s.percorso ? [TAPPE.find(t => t.gara === s.gara).testo + '.'] : [])); av(this.ripresa && this.ripresa !== 'intro' ? 'Riprendi la gara' : s.turno ? 'Continua' : 'Comincia'); }
+    if (f === 'intro') { d.testo = this.F.turni.map(t => `${t.nome}: ${t.blocchi} blocchi${t.modo === 'raduno' ? `, ordine libero, ${Math.round((this.brevi ? BREVI.raduno : t.tempo) / 60)} minuti, massimo ${t.tentativi} tentativi per blocco` : `, ${t.tempo / 60} minuti per blocco`}${t.passano ? `, passano in ${t.passano}` : ''}`); d.testo.push('', 'Top 25 punti, zona 10. Ogni tentativo fallito toglie 0,1 punti.', `Difficoltà: ${LIVELLI[G.liv]} (${G.liv} di 4). Atleti: ${this.F.atleti}. Il tuo pettorale è il ${s.pett}.`, ...(s.percorso ? [TAPPE.find(t => t.gara === s.gara).testo + '.'] : [])); av(this.ripresa && this.ripresa !== 'intro' ? 'Riprendi la gara' : s.turno ? 'Continua' : 'Comincia'); }
     else if (f === 'prepara' || f === 'arrampica') { d.ora = true; d.sotto = `${T_.nome}, blocco ${s.b + 1} di ${T_.blocchi}`; const e = mio?.[s.b]; d.testo = [f === 'prepara' ? 'Preparati: si parte al segnale' : `Tentativi: ${e?.tent || 0}   Zona: ${e?.zona ? 'sì' : 'no'}   Top: ${e?.top ? 'sì' : 'no'}`]; cas(s.b); if (f === 'arrampica') av(this.conf > 0 ? 'Confermi? Il blocco si chiude' : 'Ho finito questo blocco', this.conf > 0); }
     else if (f === 'raduno') { d.ora = true; d.sotto = `Raduno, settore ${s.sett + 1} di 2 (blocchi ${s.sett * 5 + 1}-${s.sett * 5 + 5})`; d.testo = ['Scegli tu l’ordine. Cinque tentativi per blocco.']; cas(this.tent ? this.indice(this.tent.b) : -1); if (!this.tent) { d.bottoni.push([`Vai al settore ${2 - s.sett}`, () => this.settore(1 - s.sett)]); av(this.conf > 0 ? 'Confermi? Il raduno finisce' : 'Consegna il cartellino', this.conf > 0); } }
     else if (f === 'osserva') { d.ora = true; d.sotto = `Osservazione, blocco ${s.b + 1} di ${T_.blocchi}`; d.testo = ['Studia il blocco. Puoi toccare solo le prese START, con i piedi a terra.']; av(s.b + 1 < T_.blocchi ? 'Blocco successivo' : 'Ho finito di osservare'); }
