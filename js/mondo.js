@@ -1,11 +1,11 @@
 // SALA: pareti, materassi, soffitto, arredi, luci precalcolate, prese e blocchi.
 // Tutto è creato dal codice. Le luci sono "cotte" nei colori dei vertici: niente luci dinamiche sulla sala.
-import * as T from '../lib/three.module.min.js?v=9';
+import * as T from '../lib/three.module.min.js?v=11';
 
-import { MURO } from './muro40.js?v=9';
+import { MURO } from './muro40.js?v=11';
 export { MURO };
-import { creaRetro } from './retro.js?v=9';
-import { ALLESTIMENTI } from './allestimenti.js?v=9';
+import { creaRetro } from './retro.js?v=11';
+import { ALLESTIMENTI } from './allestimenti.js?v=11';
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const UP = V(0, 1, 0);
 export const MAT_H = 0.32;                       // altezza materassi
@@ -450,7 +450,7 @@ lato(6.8, 1.02, 6.8, 2.98, 22); lato(9.4, 1.02, 9.4, 2.98, 22); }
     let cs = 90; do { x.font = `800 ${cs}px "Arial Narrow",Arial,sans-serif`; cs -= 2; } while (x.measureText('Pietro arrampica cose').width > 740); f(x, cs, '#1d1f21', 'Pietro arrampica cose', 246, 92); f(x, 38, '#5b5d5c', 'sala boulder immaginaria', 247, 168, 'left', 400);
   });
   cartello(g, banner, 2.5, .55, V(.2, 5.0, -3.85), V(0, 0, 1));
-  let ga = null; const mondo = { gruppo: g, prese: [], pareti: PARETI, n: -1, insegne: retro.insegne };
+  let ga = null; const mondo = { gruppo: g, prese: [], pareti: PARETI, n: -1, insegne: retro.insegne, bil: retro.bil };
   let gl = null; const LUCI = ['#19d64a', '#2f7bff', '#ff2a22'];
   mondo.accendi = b => {                           // illumina un blocco della parete a 40 gradi: verde partenza, blu intermedie, rosso arrivo
     if (gl) { g.remove(gl); gl.geometry.dispose(); gl = null; } for (const h of mondo.prese) if (h.muro && !h.zoccolo) { h.blocco = null; h.start = h.top = false; } mondo.muro = b; if (!b) return;

@@ -1,6 +1,6 @@
 // PERSONAGGI DI CONTORNO (inventati): il barista dell'angolo birra e la ragazza all'ingresso
-import * as T from '../lib/three.module.min.js?v=9';
-import { Corpo, Mano, PELLI } from './corpo.js?v=9';
+import * as T from '../lib/three.module.min.js?v=11';
+import { Corpo, Mano, PELLI } from './corpo.js?v=11';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), a = V(), b = V(), f = V(), F = V(), P = V();
 export class Comparsa {
   constructor(scene, o) {
@@ -19,7 +19,7 @@ export class Comparsa {
     f.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); const p = this.p, on = Math.sin(this.t * .7) * .012, re = Math.sin(this.t * 1.7) * .004; p.dx.crossVectors(f, UP).normalize(); p.dxB.copy(p.dx); p.bacino.copy(this.pos).addScaledVector(p.dx, on * 1.6); p.bacino.y += .935; p.su.copy(UP).addScaledVector(p.dx, -on * 1.2).normalize(); p.petto.copy(p.bacino).addScaledVector(p.su, .35 + re);
     if (vede) a.copy(testa); else a.copy(this.pos).addScaledVector(f, 2).addScaledVector(p.dx, Math.sin(this.t * .3)).setY(this.pos.y + 1.5); this.sg.lerp(a, this.primo ? 1 : 1 - Math.exp(-dt * 4));
     for (let i = 0; i < 2; i++) {
-      const s = i ? 1 : -1, sp = p.spalle[i].copy(p.petto).addScaledVector(p.dx, s * this.k.sp).addScaledVector(p.su, .115); if (this.banco) a.copy(p.petto).addScaledVector(p.dx, s * .23).addScaledVector(UP, -.17).addScaledVector(f, .33); else a.copy(p.petto).addScaledVector(p.dx, s * (this.k.sp + .06)).addScaledVector(UP, -.37).addScaledVector(f, .05);
+      const s = i ? 1 : -1, sp = p.spalle[i].copy(p.petto).addScaledVector(p.dx, s * this.k.sp).addScaledVector(p.su, .115); if (this.banco > 0 && this.banco !== true) a.copy(p.petto).addScaledVector(p.dx, s * .19).addScaledVector(f, .30).setY(this.pos.y + this.banco + .045); else if (this.banco) a.copy(p.petto).addScaledVector(p.dx, s * .23).addScaledVector(UP, -.17).addScaledVector(f, .33); else a.copy(p.petto).addScaledVector(p.dx, s * (this.k.sp + .06)).addScaledVector(UP, -.37).addScaledVector(f, .05);
       let salu = 0; P.copy(p.dx).multiplyScalar(-s); p.fless[i] = -6; if (this.banco) { P.copy(UP).negate(); p.fless[i] = -18; }
       if (i) { if (this.bic) { b.copy(p.petto).addScaledVector(p.dx, .13).addScaledVector(UP, -.02).addScaledVector(f, .36); a.lerp(b, this.g); if (this.g > .3) { P.copy(p.dx).negate(); p.fless[1] = -10; } } else { b.copy(p.petto).addScaledVector(p.dx, .31 + .045 * Math.sin(this.t * 9) * this.g).addScaledVector(UP, .20).addScaledVector(f, .17); a.lerp(b, this.g); salu = this.g; if (salu > .3) { P.copy(f); p.fless[1] = -12; } } }
       if (i && this.alza > 0) { this.alza -= dt; a.copy(p.petto).addScaledVector(p.dx, .20).addScaledVector(UP, .58).addScaledVector(f, .10); P.copy(f); p.fless[1] = -8; }

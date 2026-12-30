@@ -1,6 +1,7 @@
 // ARREDI DELL'INGRESSO, ripresi dalle foto: poltrone e divano in intreccio scuro, biliardino da bar. Misure vere in metri.
 // La luce si legge una volta per arredo; ombre, riflessi e trame sono già dipinti: nessuna luce in più da calcolare nel visore.
-import * as T from '../lib/three.module.min.js?v=9';
+import * as T from '../lib/three.module.min.js?v=11';
+import { STECCHE, MIS } from './biliardino.js?v=11';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), RIF = V(.22, .94, .26).normalize();
 
 // scatola con gli spigoli tondi: le facce restano piatte, il bordo prende il riflesso. Coordinate della trama in metri
@@ -97,17 +98,21 @@ export function creaArredi({ g, a, Lotto, luce, tela, os2, Y }) {
     const busto = new T.LatheGeometry([[.0045, .025], [.0118, .017], [.0140, .005], [.0124, -.012], [.0100, -.026], [.0106, -.036]].map(p => new T.Vector2(...p)).reverse(), 7), testa = new T.SphereGeometry(.0128, 7, 5), collare = cil(.0128, .0128, .036, 8, true); busto.scale(.86, 1, 1.34); testa.translate(.001, .0345, 0); collare.rotateX(Math.PI / 2);
     const uomo = [busto, testa, collare, cuneo([-.0052, .0062, -.0088, .0088], [-.0072, .0076, -.0104, .0104], -.0625, -.034), cuneo([-.0070, .0150, -.0118, .0118], [-.0058, .0078, -.0092, .0092], -.0755, -.0600)], N = new T.Matrix4(), g180 = new T.Matrix4().makeRotationY(Math.PI);
     const manico = new T.LatheGeometry([[0, .122], [.0095, .1205], [.0150, .112], [.0168, .098], [.0160, .092], [.0176, .080], [.0166, .072], [.0176, .058], [.0162, .050], [.0165, .036], [.0125, .020], [.0118, .012], [.0185, .009], [.0190, .002], [.0082, 0]].map(p => new T.Vector2(...p)).reverse(), 8);
-    // aste da sinistra: portiere e difesa rossi, attacco blu, centrocampi, attacco rosso, difesa e portiere blu
-    [[1, 1, 0, .02, .10], [1, 2, .24, -.03, .35], [-1, 3, .185, .02, -.22], [1, 5, .118, -.02, -.12], [-1, 5, .118, .015, .18], [1, 3, .185, .03, 1.35], [-1, 2, .24, -.02, -.10], [-1, 1, 0, -.03, .28]].forEach(([sq, n, passo, sl, ang], i) => {
-      const u = -.525 + i * .15, c = sq > 0 ? RS : BL, sp = hw + (sq > 0 ? .135 : .12), dx = hw + (sq > 0 ? .12 : .135);
-      const asta = cil(.008, .008, sp + dx, 7); asta.rotateX(Math.PI / 2); pz(asta, u, As, (sp - dx) / 2 + sl, [.66, .67, .69], { met: 1 });                                      // il manico sta dal lato della squadra
-      { const M = new T.Matrix4().makeRotationX(sq * Math.PI / 2).setPosition(u, As, sq * (hw + .125) + sl).premultiply(R); metti(a, manico, M, [.030, .030, .034], { luc: .30 }); } { const t = cil(.0115, .0115, .03, 6, true); t.rotateX(Math.PI / 2); pz(t, u, As, -sq * (hw + .118) + sl, nero, { luc: .1 }); }
-      for (const e of [1, -1]) { const b1 = cil(.022, .024, .014, 9, true); b1.rotateX(e * Math.PI / 2); pz(b1, u, As, e * (hw + .006), nero, { luc: .18 }); const b2 = cil(.014, .016, .012, 8, true); b2.rotateX(-e * Math.PI / 2); pz(new T.BoxGeometry(.06, .05, .005), u, As, e * (fw - .002), nero); pz(b2, u, As, e * (fw - .008), [.40, .41, .43], { luc: .2 }); const w = e * ((n - 1) / 2 * passo + .036) + sl, b3 = cil(.0145, .0145, .022, 8, true); b3.rotateX(Math.PI / 2); pz(b3, u, As, w, c, { luc: .16 }); }
-      for (let j = 0; j < n; j++) { N.makeRotationZ(sq * ang); if (sq < 0) N.multiply(g180); N.setPosition(u, As, (j - (n - 1) / 2) * passo + sl).premultiply(R); for (const p of uomo) metti(a, p, N, c, { luc: .20 }); }
+    // stecche, omini, manopole e pallina: una maglia sola che si muove. Ogni vertice sa a quale stecca appartiene (0-7, 8 = pallina); qui le misure partono dall'asse
+    const mob = new Lotto(), chi = [], T0 = R, segna = i => { while (chi.length < mob.p.length / 3) chi.push(i); }, qui = (geo, w, c, o) => metti(mob, geo, loc(0, 0, w), c, o); R = new T.Matrix4();
+    STECCHE.forEach(([sq, n, passo, corsa], i) => {
+      const c = sq > 0 ? RS : BL, m0 = MIS.man - .065, asta = cil(.008, .008, 2 * m0 + .012, 7); asta.rotateX(Math.PI / 2); qui(asta, 0, [.66, .67, .69], { met: 1 });          // il manico sta dal lato della squadra
+      metti(mob, manico, new T.Matrix4().makeRotationX(sq * Math.PI / 2).setPosition(0, 0, sq * m0), [.030, .030, .034], { luc: .30 }); { const t = cil(.0115, .0115, .03, 6, true); t.rotateX(Math.PI / 2); qui(t, -sq * m0, nero, { luc: .1 }); }
+      for (const e of [1, -1]) { const b3 = cil(.0145, .0145, .022, 8, true); b3.rotateX(Math.PI / 2); qui(b3, e * (fw - .013 - corsa), c, { luc: .16 }); }
+      for (let j = 0; j < n; j++) { N.identity(); if (sq < 0) N.multiply(g180); N.setPosition(0, 0, (j - (n - 1) / 2) * passo); for (const p of uomo) metti(mob, p, N, c, { luc: .20 }); } segna(i);
     });
-    pz(new T.SphereGeometry(.017, 9, 7), .055, F + .017, .12, [.92, .91, .86], { luc: .2 }); pz(new T.CylinderGeometry(.006, .006, .03, 6).rotateZ(Math.PI / 2), -hu - .014, .765, -.24, all, { luc: .3 }); pz(new T.SphereGeometry(.011, 8, 6), -hu - .032, .765, -.24, nero, { luc: .3 });
-    ombra(.80, .47, .9); os2(x, z, .72, .60);
+    { const p = new T.SphereGeometry(MIS.R, 12, 9); qui(p, 0, [.95, .94, .88], { luc: .25 }); segna(8); } R = T0;
+    // boccole ferme nei fianchi
+    for (let i = 0; i < 8; i++) for (const e of [1, -1]) { const u = -.525 + i * .15, b1 = cil(.022, .024, .014, 9, true); b1.rotateX(e * Math.PI / 2); pz(b1, u, As, e * (hw + .006), nero, { luc: .18 }); const b2 = cil(.014, .016, .012, 8, true); b2.rotateX(-e * Math.PI / 2); pz(new T.BoxGeometry(.06, .05, .005), u, As, e * (fw - .002), nero); pz(b2, u, As, e * (fw - .008), [.40, .41, .43], { luc: .2 }); }
+    pz(new T.CylinderGeometry(.006, .006, .03, 6).rotateZ(Math.PI / 2), -hu - .014, .765, -.24, all, { luc: .3 }); pz(new T.SphereGeometry(.011, 8, 6), -hu - .032, .765, -.24, nero, { luc: .3 });
+    ombra(.80, .47, .9); os2(x, z, .72, .66);
     const m = new T.Mesh(banco.geo(), new T.MeshBasicMaterial({ map: im, vertexColors: true })); m.name = 'biliardino'; g.add(m);
+    const geo = mob.geo(); geo.setAttribute('stecca', new T.Float32BufferAttribute(chi, 1)); geo.boundingSphere = new T.Sphere(V(0, As, 0), 1.15); return { x, Y, z, geo };
   };
 
   // chiude i lotti condivisi: intreccio delle poltrone e ombre a terra

@@ -3,7 +3,7 @@
 export class Audio2 {
   constructor() {
     this.voci = {}; this.dati = {};
-    fetch('audio/voci.bin?v=9').then(r => r.arrayBuffer()).then(b => { const n = new DataView(b).getUint32(0, true); let p = 4 + n; for (const [f, l] of JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))) { this.dati[f] = b.slice(p, p + l); p += l; } if (this.c) this.decodifica(); }).catch(() => {});
+    fetch('audio/voci.bin?v=11').then(r => r.arrayBuffer()).then(b => { const n = new DataView(b).getUint32(0, true); let p = 4 + n; for (const [f, l] of JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))) { this.dati[f] = b.slice(p, p + l); p += l; } if (this.c) this.decodifica(); }).catch(() => {});
   }
   decodifica() { for (const f in this.dati) if (!this.voci[f]) this.c.decodeAudioData(this.dati[f].slice(0)).then(b => this.voci[f] = b).catch(() => {}); }
   async avvia() {
@@ -38,6 +38,9 @@ export class Audio2 {
   fineTempo() { this.nota(440, 1.5, .32, 'square'); this.nota(330, 1.5, .16, 'square'); }
   zona() { [660, 880].forEach((f, i) => this.nota(f, .3, .18, 'triangle', i * .1)); }
   applausi(d = 2.2) { if (!this.c) return; const c = this.c, t = c.currentTime; for (let i = 0; i < 70; i++) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), q = t + Math.random() * d, v = .10 * Math.min(1, (t + d - q) / (d * .6)); s.buffer = this.rum; f.type = 'bandpass'; f.frequency.value = 900 + Math.random() * 1500; f.Q.value = 1.4; g.gain.setValueAtTime(Math.max(.001, v), q); g.gain.exponentialRampToValueAtTime(.0006, q + .05); s.connect(f).connect(g).connect(this.vS); s.start(q, Math.random() * .8, .06); } }
+  palla(v) { const k = Math.min(1, .22 + v * .32); this.nota(1350 + Math.random() * 500, .035, .15 * k, 'triangle', 0, 620); this.soffio(2700, 1.2, .035, .30 * k); }          // piede di plastica contro pallina
+  sponda(v) { const k = Math.min(1, .18 + v * .32); this.nota(320, .055, .24 * k, 'triangle', 0, 170); this.soffio(850, 1, .05, .30 * k); }
+  buca() { this.nota(115, .24, .5, 'sine', 0, 58); this.soffio(420, .8, .18, .4, 'lowpass'); for (let i = 0; i < 5; i++) this.nota(260 - i * 22, .05, .15 - i * .02, 'triangle', .12 + i * .075); }
   no() { this.nota(190, .14, .22, 'triangle', 0, 140); }
   festa() { [523, 659, 784, 1047].forEach((f, i) => { this.nota(f, .5, .2, 'triangle', i * .11); this.nota(f * 2, .4, .05, 'sine', i * .11); }); }
 }

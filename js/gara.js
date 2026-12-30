@@ -1,9 +1,9 @@
 // GARA: turni, tempi, tentativi, giudice e classifiche. I numeri del regolamento sono in regole.js
-import * as T from '../lib/three.module.min.js?v=9';
-import { FORMATI, GARE, TAPPE, BREVI, ANNO, punti, somma, classifica, qualificati, creaAvversari, provaBlocco, caso } from './regole.js?v=9';
-import { BLOCCHI_GARA } from './gareblocchi.js?v=9';
-import { Tabellone, mmss } from './tabellone.js?v=9';
-import { Rivale } from './rivale.js?v=9';
+import * as T from '../lib/three.module.min.js?v=11';
+import { FORMATI, GARE, TAPPE, BREVI, ANNO, punti, somma, classifica, qualificati, creaAvversari, provaBlocco, caso } from './regole.js?v=11';
+import { BLOCCHI_GARA } from './gareblocchi.js?v=11';
+import { Tabellone, mmss } from './tabellone.js?v=11';
+import { Rivale } from './rivale.js?v=11';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), virg = x => x.toFixed(1).replace('.', ',');
 const ORD = ['', 'Primo', 'Secondo', 'Terzo'];
 export const GARE_NUOVE = () => ({ fatte: {}, migliori: {}, medaglie: [0, 0, 0], tappa: 0, corso: null });
@@ -11,7 +11,7 @@ export const GARE_NUOVE = () => ({ fatte: {}, migliori: {}, medaglie: [0, 0, 0],
 export function pulisciGare(s) {
   const n = GARE_NUOVE(), q = (x, a, b, z) => Number.isFinite(+x) ? Math.max(a, Math.min(b, Math.round(+x))) : z; if (!s || typeof s !== 'object') return n; for (const k in GARE) { n.fatte[k] = q(s.fatte?.[k], 0, 1e5, 0); if (s.migliori?.[k]) n.migliori[k] = q(s.migliori[k], 1, 99, 99); } n.medaglie = [0, 1, 2].map(i => q(s.medaglie?.[i], 0, 1e5, 0)); n.tappa = q(s.tappa, 0, TAPPE.length, 0);
   const c = s.corso; try { if (c && c.v === 1 && GARE[c.gara] && Array.isArray(c.avv) && c.avv.length === FORMATI[GARE[c.gara].formato].atleti - 1 && Array.isArray(c.miei) && Array.isArray(c.vivi)) { const ese = e => e && typeof e === 'object' ? { top: q(e.top, 0, 99, 0), zona: q(e.zona, 0, 99, 0), tent: q(e.tent, 0, 99, 0) } : null, gi = l => Array.isArray(l) ? l.slice(0, 3).map(t => Array.isArray(t) ? t.slice(0, 10).map(ese) : []) : [];
-    n.corso = { v: 1, gara: c.gara, percorso: !!c.percorso, ed: q(c.ed, 0, 1, 0), pett: q(c.pett, 1, 99, 27), seme: q(c.seme, 1, 2e9, 1), turno: q(c.turno, 0, 2, 0), fase: ['intro', 'riposo', 'classifica', 'osserva', 'raduno'].includes(c.fase) ? c.fase : 'intro', b: q(c.b, 0, 9, 0), sett: q(c.sett, 0, 1, 0), resta: q(c.resta, 0, 7200, 0), gialli: q(c.gialli, 0, 1, 0), miei: gi(c.miei), vivi: c.vivi.slice(0, 3).map(v => v.slice(0, 60).map(x => q(x, 0, 60, 0))), pos: (Array.isArray(c.pos) ? c.pos : []).slice(0, 3).map(p => Object.fromEntries(Object.entries(p || {}).slice(0, 60).map(([k, v]) => [q(k, -1, 60, 0), q(v, 1, 99, 99)]))), ord: (Array.isArray(c.ord) ? c.ord : []).slice(0, 12).map(x => q(x, -1, 60, 0)), avv: c.avv.map(a => ({ nome: String(a.nome).slice(0, 40), pett: q(a.pett, 1, 99, 1), forza: q(a.forza, 0, 100, 40), alt: Math.max(1.5, Math.min(1.95, +a.alt || 1.75)), tinta: q(a.tinta, 0, 4, 0), capelli: q(a.capelli, 0, 4, 0), esiti: gi(a.esiti) })) }; } } catch { n.corso = null; } return n;
+    n.corso = { v: 1, gara: c.gara, percorso: !!c.percorso, ed: q(c.ed, 0, 1, 0), pett: q(c.pett, 1, 99, 27), seme: q(c.seme, 1, 2e9, 1), turno: q(c.turno, 0, 2, 0), fase: ['intro', 'riposo', 'classifica', 'osserva', 'raduno'].includes(c.fase) ? c.fase : 'intro', b: q(c.b, 0, 9, 0), sett: q(c.sett, 0, 1, 0), resta: q(c.resta, 0, 7200, 0), gialli: c.sana ? q(c.gialli, 0, 1, 0) : 0, sana: 1, miei: gi(c.miei).map(t => t.map(e => e && !c.sana && !e.top && !e.zona ? { ...e, tent: 0 } : e)), vivi: c.vivi.slice(0, 3).map(v => v.slice(0, 60).map(x => q(x, 0, 60, 0))), pos: (Array.isArray(c.pos) ? c.pos : []).slice(0, 3).map(p => Object.fromEntries(Object.entries(p || {}).slice(0, 60).map(([k, v]) => [q(k, -1, 60, 0), q(v, 1, 99, 99)]))), ord: (Array.isArray(c.ord) ? c.ord : []).slice(0, 12).map(x => q(x, -1, 60, 0)), avv: c.avv.map(a => ({ nome: String(a.nome).slice(0, 40), pett: q(a.pett, 1, 99, 1), forza: q(a.forza, 0, 100, 40), alt: Math.max(1.5, Math.min(1.95, +a.alt || 1.75)), tinta: q(a.tinta, 0, 4, 0), capelli: q(a.capelli, 0, 4, 0), esiti: gi(a.esiti) })) }; } } catch { n.corso = null; } return n;
 }
 export class Gara {
   constructor(io) { this.io = io; this.tab = new Tabellone(io.scene); this.s = null; this.attiva = false; this.tent = null; this.t = 0; this.conf = 0; this.lato = 1; }
@@ -24,7 +24,7 @@ export class Gara {
   // ---------------------------------------------------------- INIZIO E FINE
   inizia(gara, percorso) {
     const r = caso(Date.now() % 1e9 + 17), F = FORMATI[GARE[gara].formato], g = this.io.car.d.gare, mio = 1 + Math.floor(r() * 98);
-    this.s = { v: 1, gara, percorso: !!percorso, ed: (g.fatte[gara] || 0) % 2, pett: mio, seme: Math.floor(r() * 1e9) + 1, turno: 0, fase: 'intro', b: 0, sett: 0, resta: 0, gialli: 0, miei: [], pos: [], ord: [], avv: creaAvversari(F.atleti - 1, GARE[gara].forza, this.io.donna(), r, mio), vivi: [Array.from({ length: F.atleti - 1 }, (_, i) => i)] }; this.entra(null);
+    this.s = { v: 1, sana: 1, gara, percorso: !!percorso, ed: (g.fatte[gara] || 0) % 2, pett: mio, seme: Math.floor(r() * 1e9) + 1, turno: 0, fase: 'intro', b: 0, sett: 0, resta: 0, gialli: 0, miei: [], pos: [], ord: [], avv: creaAvversari(F.atleti - 1, GARE[gara].forza, this.io.donna(), r, mio), vivi: [Array.from({ length: F.atleti - 1 }, (_, i) => i)] }; this.entra(null);
   }
   riprendi() { const c = this.io.car.d.gare.corso; if (!c) return; this.s = JSON.parse(JSON.stringify(c)); this.entra(c.fase === 'intro' ? null : c.fase); }
   entra(fase) {
@@ -93,8 +93,8 @@ export class Gara {
   // ---------------------------------------------------------- TENTATIVI
   segui(dt) {
     if (this.chiude) return; const a = this.io.atl(), s = this.s, su = a.modo === 'parete' && a.attaccato, aria = su && a.piedi.every(p => p.tipo !== 'terra'); this.tSu = aria ? (this.tSu || 0) + dt : 0; if (this.deveTerra) { if (!a.attaccato && a.modo === 'terra') { this.deveTerra = false; a.soloParete = false; } return; }
-    if (s.fase === 'osserva') { if (this.tSu > .3) { this.tSu = 0; this.giallo(); } return; } let q = this.tent;
-    if (!q) { if (this.tSu < .12) return; let b = a.via; if (b === null) { const h = a.H[0].presa || a.H[1].presa; b = h?.blocco ?? null; } if (b === null || b === undefined) return; const e = this.esito(b); e.tent++; q = this.tent = { b, n: e.tent, ok: a.via !== null && a.valida, z: 0, terra: 0 }; a.soloParete = true; if (!q.ok) return this.chiudiTent('partenza'); this.mostra(); return; }
+    if (s.fase === 'osserva') { if (this.tSu > .3 && this.io.prima()) { this.tSu = 0; this.giallo(); } return; } /* solo in prima persona: altrimenti i piedi li muove il gioco, non sarebbe colpa tua */ let q = this.tent;
+    if (!q) { if (this.tSu < .12) return; let b = a.via; if (b === null) { const M = a.H.filter(h => h.presa); if (M.every(h => h.presa.start)) return; b = M[0].presa.blocco ?? null; } /* finché tocchi solo le START si aspetta l'altra mano: niente tentativo */ if (b === null || b === undefined) return; const e = this.esito(b); e.tent++; q = this.tent = { b, n: e.tent, ok: a.via !== null && a.valida, z: 0, terra: 0 }; a.soloParete = true; if (!q.ok) return this.chiudiTent('partenza'); this.mostra(); return; }
     const e = this.esito(q.b); if (q.ok && !a.valida) return this.chiudiTent('altro'); if (q.ok && !e.zona) { q.z = a.H.some(h => h.presa?.zona && h.presa.blocco === q.b && !h.blocco) ? q.z + dt : 0; if (q.z > .55) { e.zona = q.n; this.io.voce('g_zona', true); this.io.zona(); this.io.di(`Zona presa al tentativo ${q.n}: ${virg(punti(e))} punti`, 3); this.mostra(); } }
     q.terra = su && a.piedi.some(p => p.tipo === 'terra' && p.t >= 1) ? q.terra + dt : 0; if (q.terra > .4) return this.chiudiTent('tocco'); if (!a.attaccato && a.modo === 'terra') this.chiudiTent(null);
   }

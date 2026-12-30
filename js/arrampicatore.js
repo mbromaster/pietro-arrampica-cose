@@ -7,10 +7,10 @@
 //  · la mano segue un profilo di velocità a campana, la scapola si alza con il braccio, il tallone si alza se serve
 //  · la forza sulle mani viene dall'equilibrio dei momenti tra mani, piedi e baricentro
 //  · polso, gomito, spalla, anca, ginocchio e caviglia restano nei limiti del corpo umano (anatomia.js): se una posizione è scomoda si spostano petto, bacino e piedi
-import * as T from '../lib/three.module.min.js?v=9';
-import { distParete, sporgenza, puntoParete, tDaH, pavimentoY } from './mondo.js?v=9';
-import { TG, KL, KT, KM, PIEDE, SCHIENA, BRACCIO, TESO, GAMBA, PUNTA, Braccio, Gamba, Impugna, amb, misuraColonna, eccessiColonna, proporzioni, usa } from './anatomia.js?v=9';
-import { Posa, scapola, riferimento } from './posa.js?v=9';
+import * as T from '../lib/three.module.min.js?v=11';
+import { distParete, sporgenza, puntoParete, tDaH, pavimentoY } from './mondo.js?v=11';
+import { TG, KL, KT, KM, PIEDE, SCHIENA, BRACCIO, TESO, GAMBA, PUNTA, Braccio, Gamba, Impugna, amb, misuraColonna, eccessiColonna, proporzioni, usa } from './anatomia.js?v=11';
+import { Posa, scapola, riferimento } from './posa.js?v=11';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
 const a = V(), b = V(), c = V(), d = V(), e = V(), m = new T.Matrix4();
 const _A2 = V(), n_ = V(), s_ = V(), nn = V(), tp = V(), tb = V(), q1 = V(), q2 = V(), ind = V(), sx_ = V(), oP = V(), oB = V();
@@ -128,6 +128,10 @@ export class Arrampicatore {
       const l = q1.copy(B).addScaledVector(w.u, s * lat * KL).addScaledVector(su, -giu * KL).sub(w.o).dot(w.u); if (l < .1 || l > w.L - .1) continue;
       const Q = puntoParete(w, l, tDaH(w, l, Math.max(pav + .12, q1.y + w.o.y))); if (Q.n.y < (tipo === 'muro' ? -.42 : -.55)) continue; q1.copy(Q.pos).addScaledVector(Q.n, .022); if (q1.distanceTo(an) > GAMBA + .06 * KL || q1.distanceTo(an) < .40 * KL) continue; const c = prova(tipo, 8); if (c < mc) { mc = c; mt = tipo; mP.copy(q1); }
     } return mt ? { tipo: mt, h: null, punta: mP } : { tipo: 'vuoto', h: null, punta: mP };
+  }
+  // prima persona, prima di staccarsi da terra: piedi sul pavimento, sotto le anche
+  piediSotto(w) {
+    usa(this.D); this.fila = []; for (let i = 0; i < 2; i++) { const P = this.piedi[i]; this.anca(i, a); const y = pavimentoY(a.x, a.z); P.tipo = 'terra'; P.presa = null; P.t = 1; P.eta = P.sc = P.male = 0; P.volo = P.fisso = false; P.punta.copy(a).addScaledVector(this.dxB, (i ? 1 : -1) * .05 * KL); P.punta.y = y + PUNTA; P.pos.copy(P.punta).addScaledVector(w.n, .12 * KL); P.pos.y = y + .09 * KL; }
   }
   piediInParete(dt, w, subito, auto = true) {
     usa(this.D);

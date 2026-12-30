@@ -1,10 +1,10 @@
 // CRUSCOTTO: opzioni condivise tra la pagina web e il pannello nel visore.
-import * as T from '../lib/three.module.min.js?v=9';
-import { NOMI } from './carriera.js?v=9';
-import { ALLESTIMENTI } from './allestimenti.js?v=9';
-import { BLOCCHI, COLORI } from './mondo.js?v=9';
-import { PELLI, MAGLIE } from './corpo.js?v=9';
-import { GARE, FORMATI, TAPPE, ANNO } from './regole.js?v=9';
+import * as T from '../lib/three.module.min.js?v=11';
+import { NOMI } from './carriera.js?v=11';
+import { ALLESTIMENTI } from './allestimenti.js?v=11';
+import { BLOCCHI, COLORI } from './mondo.js?v=11';
+import { PELLI, MAGLIE } from './corpo.js?v=11';
+import { GARE, FORMATI, TAPPE, ANNO } from './regole.js?v=11';
 // pag = pagina del cruscotto: gioca, gara, atleta, opzioni, carriera
 export const OPZ = [
   { id: 'allest', pag: 'gioca', nome: 'Allestimento', v: ALLESTIMENTI.map((a, i) => [`${i + 1}`, i]), titoli: ALLESTIMENTI.map(a => a.nome), def: 0 },
@@ -29,6 +29,7 @@ export const OPZ = [
   { id: 'rot', pag: 'opzioni', nome: 'Rotazione a scatti', v: [['30°', 30], ['45°', 45]], def: 0 },
   { id: 'suoni', pag: 'opzioni', nome: 'Suoni', v: [['Spenti', 0], ['Bassi', .4], ['Alti', .9]], def: 2 },
   { id: 'voce', pag: 'opzioni', nome: 'Voce', v: [['Spenta', 0], ['Accesa', 1]], def: 1 },
+  { id: 'bil', pag: 'opzioni', nome: 'Biliardino', v: [['Da soli', 0], ['Facile', 1], ['Normale', 2], ['Forte', 3]], def: 1, nota: 'contro chi giochi: con “Da soli” muovi tu tutte le stecche' },
   { id: 'bar', pag: 'opzioni', nome: 'Angolo bar', v: [['Birra', 0], ['Aranciata', 1]], def: 0 },
 ];
 const K = 'pietro-arrampica-cose-opzioni', PAGINE = [['gioca', 'Gioca'], ['gara', 'Gara'], ['atleta', 'Atleta'], ['opzioni', 'Opzioni'], ['carriera', 'Carriera']];
