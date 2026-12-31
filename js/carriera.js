@@ -1,9 +1,9 @@
 // CARRIERA: forza delle dita, potenza, resistenza, stanchezza e salvataggio dei progressi
-import { GARE_NUOVE, pulisciGare } from './gara.js?v=151';
-import { ALLESTIMENTI } from './allestimenti.js?v=151';
-import { MURO } from './muro40.js?v=151';
-import { MONDIALI } from './mondiali.js?v=151';
-import { GARE } from './regole.js?v=151';
+import { GARE_NUOVE, pulisciGare } from './gara.js?v=16';
+import { ALLESTIMENTI } from './allestimenti.js?v=16';
+import { MURO } from './muro40.js?v=16';
+import { MONDIALI } from './mondiali.js?v=16';
+import { GARE } from './regole.js?v=16';
 const K = 'pietro-carriera', GRADI = ['5a', '5b', '5c', '6a', '6a+', '6b', '6b+', '6c', '6c+', '7a', '7a+', '7b', '7b+', '7c', '7c+', '8a', '8a+', '8b', '8b+'];
 const NUOVA = () => ({ v: 1, dita: 12, potenza: 10, resistenza: 16, stanchezza: 0, attesa: { dita: 0, potenza: 0, resistenza: 0 }, giorno: 1, ultimo: Date.now(), muro: {}, preferiti: [], miei: [], sala: {}, ripetizioni: 0, sedute: 0, gare: GARE_NUOVE(), veloce: { migliori: {}, fatte: 0, corso: null }, lampo: { g: 0, n: 0, campus: 0, dita: 0 }, bil: [0, 0] });
 // ordine fisso dei blocchi, per scrivere i progressi in poco spazio (codice QR)
@@ -32,7 +32,7 @@ export class Carriera {
   livello(q = 1, strap = .3, d = this.d) {            // quanto è pronto Pietro per questa presa (0-1)
     const dq = Math.max(0, Math.min(1, (q - .55) / 1.1)), a = .30 + .45 * dq, b = .15 + .60 * Math.min(1, strap * 1.4), c = .30; return (d.dita * a + d.potenza * b + d.resistenza * c) / (a + b + c) / 100;
   }
-  fatica(h) { return (h.muro ? 2.95 : 3.3) * Math.exp((h.muro ? -1.46 : -1.5) * this.livello(h.q, Math.max(0, -h.n.y), h.arena ? this.mondo : this.d)) * (this.stanco() ? 1 + Math.max(0, this.d.stanchezza - 40) / 100 : 1); }
+  fatica(h) { return (h.muro ? 2.95 : 3.3) * Math.exp((h.muro ? -1.46 : -1.5) * this.livello(h.q, Math.max(0, -h.n.y), h.arena && !h.fr ? this.mondo : this.d)) * (h.dur || 1) * (this.stanco() ? 1 + Math.max(0, this.d.stanchezza - 40) / 100 : 1); }
   grado() { return GRADI[Math.max(0, Math.min(18, Math.round(this.livello(1.1, .5) * 19 - .8)))]; }
   consiglio(h) { const d = this.d, st = Math.max(0, -h.n.y); if (this.stanco() && d.stanchezza > 75) return 'riposo'; const v = { dita: d.dita - (h.q > 1 ? 15 : 0), potenza: d.potenza - (st > .3 ? 18 : 0), resistenza: d.resistenza }; return Object.keys(v).sort((a, b) => v[a] - v[b])[0]; }
   stimola(dita, potenza, resistenza) {

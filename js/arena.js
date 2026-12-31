@@ -1,10 +1,10 @@
 // ARENA: la parete da gara con volumi e macro prese, sul palco come in Coppa del Mondo oppure in palestra al posto della parete nord.
 // Tutto è disegnato dal codice e si costruisce solo quando serve: chi non ci va non carica niente.
-import * as T from '../lib/three.module.min.js?v=151';
-import { PARETI, ARENA, BLOCCHI, MAT_H, COLORI, TIPI, Lotto, hex, geoPresa, tela, luce, puntoParete, suParete, profilo, tDaH } from './mondo.js?v=151';
-import { GRIP } from './anatomia.js?v=151';
-import { FORME, righe } from './forme.js?v=151';
-import { LOGO } from './logo.js?v=151';
+import * as T from '../lib/three.module.min.js?v=16';
+import { PARETI, ARENA, BLOCCHI, MAT_H, COLORI, TIPI, Lotto, hex, geoPresa, tela, luce, puntoParete, suParete, profilo, tDaH } from './mondo.js?v=16';
+import { GRIP } from './anatomia.js?v=16';
+import { FORME, righe } from './forme.js?v=16';
+import { LOGO } from './logo.js?v=16';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), cl = (x, a, b) => Math.max(a, Math.min(b, x)), liscio = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // i colori della parete cambiano ogni volta che si monta, senza legame con la gara: fondo, sfaccettature, bordi, materassi, buio della sala, luce sul pubblico
 export const TINTE = [
@@ -17,6 +17,11 @@ export const TINTE = [
 ];
 // che faccia è colorata: una riga per ogni fascia verticale del settore, dal basso in alto (0 fondo, 1 sfaccettatura)
 const FACCE = { placca: [[1, 2, 0, 4], [0, 0, 0, 0], [3, 0, 0, 5]], spigolo: [[1, 2, 0, 4], [0, 0, 0, 0], [3, 0, 0, 5], [1, 1, 2, 1]], strapiombo: [[1, 1, 1, 4], [0, 0, 0, 0], [1, 1, 1, 5]], prua: [[1, 2, 0, 4], [0, 0, 3, 0], [0, 0, 2, 0], [3, 0, 0, 5]] };
+// ogni blocco può piegare il suo settore: specchio = destra e sinistra scambiate, pend = quanto pende rispetto al disegno di base
+export function piega(w, d = {}) {
+  const c0 = w.col0 ||= w.col, k = d.pend ?? 1, C = c0.map((c, i) => i && i < c0.length - 1 ? { ...c, p: c.p.map(([o, h]) => [Math.max(.02, w.nome === 'placca' ? .12 + (o - .12) * k : o * k), h]) } : c); w.col = d.specchio ? C.map((c, i) => ({ ...c, s: w.L - c.s, t: C[C.length - 2 - i]?.t })).reverse() : C; w.sp = !!d.specchio;
+}
+const facce = w => w.sp ? FACCE[w.nome].slice().reverse().map(r => r.map(q => [0, 1, 3, 2, 5, 4][q])) : FACCE[w.nome];
 // ---------------------------------------------------------------- LUCE COTTA NEI VERTICI
 const FARI = [-9.5, -5.7, -1.9, 1.9, 5.7, 9.5].map((x, i) => ({ p: V(ARENA.x + x, 7.6, 6.6), c: i % 2 ? [1, .965, .90] : [.96, .985, 1.02] }));
 const _d = V(), _o = V(), _h = V(), _q = V(), _s = V(); let TRI = [], BOZZI = [];
@@ -62,8 +67,8 @@ export function compila(d, bi, id0 = 0) {
   for (const h of punti.values()) if (h.gancio) { const [a, b, c] = h.dir, x = h.rs.clone().cross(h.rn).normalize(), D = V().addScaledVector(x, a).addScaledVector(h.rs, b).addScaledVector(h.rn, c).normalize(); h.gD = D; }
   const L = [], M_ = d.mani.map(n => punti.get(n) || (console.warn('presa che non esiste', d.nome, n), null)).filter(Boolean), F_ = d.piedi.map(n => punti.get(n) || (console.warn('appoggio che non esiste', d.nome, n), null)).filter(Boolean); M_.forEach((h, k) => { h.start = k < 2 && !d.corsa; h.top = (d.top || [d.mani[d.mani.length - 1]]).includes(h.nome); h.zona = h.nome === d.zona; }); for (const h of [...M_, ...F_]) if (!L.includes(h)) { h.id = id0 + L.length; L.push(h); }
   for (const [a, b] of d.coppie || []) { const x = punti.get(a), y = punti.get(b); if (x && y) { x.coppia = y; y.coppia = x; } }
-  for (const h of L) { const B = d.beta?.[h.nome]; if (B) h.beta = B.map(n => n === undefined ? undefined : n ? punti.get(n) || null : null); }
-  if (d.corsa) { const S = { ...d.corsa, da: d.da, punti }; for (const h of [M_[0], M_[0].coppia]) if (h) h.salto = S; }
+  for (const h of L) { h.dur = d.dur || 1; if (d.forza) h.fr = d.forza[0]; const B = d.beta?.[h.nome]; if (B) h.beta = B.map(n => n === undefined ? undefined : n ? punti.get(n) || null : null); }
+  if (d.corsa) { const S = { ...d.corsa, da: d.da, punti }; for (const h of [M_[0], M_[0].coppia]) if (h) { h.salto = S; h.q *= .55; } }          // dopo il volo si resta appesi a una presa sola: è sempre buona
   const p2 = M_.slice(0, 2), s0 = d.da ? d.da[0] : (p2[0].s + p2[1].s) / 2, b = { col: d.col, w: wi, stile: d.stile, prima: d.prima || 0, zona: M_.findIndex(h => h.zona), num: d.num, nome: d.nome, liv: d.liv || 'Coppa del Mondo', mani: M_.length, prese: M_.map(h => [h.s, h.t, h.tipo, 1, 0, '']), lista: L, macro, bozzi, punti, dati: d, arena: true, dir: w.n.clone(), punto: suParete(w, s0, .3), testo: d.testo }; b.punto.y = 0; if (d.da) b.da = d.da; if (d.corsa) b.corsa = d.corsa; return b;
 }
 // ---------------------------------------------------------------- COSTRUZIONE
@@ -102,14 +107,14 @@ const OMBRA = () => new T.ShaderMaterial({ transparent: true, depthWrite: false,
 export class Arena {
   constructor(mondo, scene, donna) { this.mondo = mondo; this.scene = scene; this.g = new T.Group(); this.g.visible = false; scene.add(this.g); this.nT = Math.floor(Math.random() * TINTE.length); this.attiva = false; this.gioia = 0; this.sfondo = scene.background; }
   // dove: 0 palco, 1 palestra. Sul palco si montano tutti i blocchi, in palestra uno alla volta
-  monta(dati, { dove = 0, solo = 0, tinta } = {}) {
+  monta(dati, { dove = 0, solo = 0, tinta, titolo } = {}) { this.titolo = (titolo || 'Coppa del Mondo').toUpperCase();
     const mo = this.mondo; mo.vuota(); this.attiva = true; this.dove = dove; this.nT = tinta ?? (this.nT + 1) % TINTE.length; const C = this.C = TINTE[this.nT], X = tessuti(), G = this.g, L = dove ? [dati[solo]] : dati, W = []; this.dati = dati; this.solo = dove ? solo : -1;
-    const nord = PARETI[1]; nord.spenta = !!dove; nord.mesh.visible = nord.giunti.visible = mo.striscione.visible = !dove; const nomi = dove ? [L[0].parete] : ['placca', 'spigolo', 'strapiombo', 'prua']; nomi.forEach((n, k) => { const w = PARETI.find(q => q.arena && q.nome === n); w.spenta = false; w.bozzi = null; dove ? w.o.set(-ARENA.L / 2, 0, -5.2) : w.o.set(ARENA.x0 + ARENA.L * k, 0, ARENA.z); W.push(w); });
+    const nord = PARETI[1]; nord.spenta = !!dove; nord.mesh.visible = nord.giunti.visible = mo.striscione.visible = !dove; const nomi = dove ? [L[0].parete] : ['placca', 'spigolo', 'strapiombo', 'prua']; nomi.forEach((n, k) => { const w = PARETI.find(q => q.arena && q.nome === n); w.spenta = false; w.bozzi = null; piega(w, L.find(q => q.parete === n)); dove ? w.o.set(-ARENA.L / 2, 0, -5.2) : w.o.set(ARENA.x0 + ARENA.L * k, 0, ARENA.z); W.push(w); });
     BLOCCHI.length = 0; mo.prese = []; L.forEach((d, i) => { const b = compila(d, i, mo.prese.length); PARETI[b.w].bozzi = b.bozzi; BLOCCHI.push(b); mo.prese.push(...b.lista); });
     // luce: raggi verso i fari, con pareti e volumi che fanno ombra
     TRI = []; BOZZI = dove ? [] : BLOCCHI.flatMap(b => b.bozzi); if (!dove) for (const w of W) for (let i = 0; i < w.col.length - 1; i++) for (let k = 0; k < 4; k++) { const P = (c, r) => V().copy(w.o).addScaledVector(w.u, w.col[c].s).addScaledVector(w.n, w.col[c].p[r][0]).addScaledVector(UP, w.col[c].p[r][1]), a = P(i, k), b = P(i + 1, k), c = P(i + 1, k + 1), d = P(i, k + 1); for (const [q, r, s] of [[a, b, c], [a, c, d]]) TRI.push({ a: q, e1: r.clone().sub(q), e2: s.clone().sub(q) }); }
     const lu = dove ? luce : lucePalco, pan = new Lotto(), bor = new Lotto(), mac = new Lotto(), om = new Lotto(), ges = [], seg = [], add = (l, m, o = {}) => { if (!l.p.length) return null; const q = new T.Mesh(l.geo(), m); q.matrixAutoUpdate = false; Object.assign(q, o); G.add(q); return q; };
-    W.forEach((w, k) => pannelli(pan, bor, w, FACCE[w.nome], C, lu, k * ARENA.L)); if (dove) for (const s of [-1, 1]) { const q = { o: V(s < 0 ? -6 : ARENA.L / 2, 0, -5.2), u: V(1, 0, 0), n: V(0, 0, 1), L: 6 - ARENA.L / 2, col: [{ s: 0, p: W[0].col[0].p }, { s: 6 - ARENA.L / 2, p: W[0].col[0].p }] }; pannelli(pan, bor, q, null, C, lu, s < 0 ? -9 : 9); }
+    W.forEach((w, k) => pannelli(pan, bor, w, facce(w), C, lu, k * ARENA.L)); if (dove) for (const s of [-1, 1]) { const q = { o: V(s < 0 ? -6 : ARENA.L / 2, 0, -5.2), u: V(1, 0, 0), n: V(0, 0, 1), L: 6 - ARENA.L / 2, col: [{ s: 0, p: W[0].col[0].p }, { s: 6 - ARENA.L / 2, p: W[0].col[0].p }] }; pannelli(pan, bor, q, null, C, lu, s < 0 ? -9 : 9); }
     for (const b of BLOCCHI) { vesti(mac, b, lu, C); for (const { m, P, T: T_ } of b.macro) { const bb = new T.Box3().setFromPoints(T_.flatMap(t => t.p)), c = bb.getCenter(V()), s = bb.getSize(V()); stesa(om, PARETI[b.w], P, c.x, c.y - s.z * .25, Math.max(s.x, s.y) * .5 + .16 + s.z * .3); }
       for (const h of b.lista) { if (!h.liscia && h.tipo !== 'palmo') stesa(om, PARETI[b.w], { pos: h.pos, n: h.rn, su: h.rs }, 0, -h.r * .22, h.r * 1.75); if (h.gancio || h.tipo === 'piede') continue; const mano = b.lista.indexOf(h) < b.mani; if (mano && (h.liscia || h.tipo === 'palmo')) ges.push([h.pos.clone().addScaledVector(h.n, .005), h.n, h.su, h.tipo === 'palmo' ? .125 : .10, 0, 0]);
         const t = h.start ? [0, .5] : h.zona ? [.5, .5] : h.top ? [0, 0] : null; if (t && !(h.coppia && h.top && b.lista.indexOf(h.coppia) < b.lista.indexOf(h) && h.coppia.top)) { const A = h.targa || [0, -.17], x = h.rs.clone().cross(h.rn).normalize(), Q = h.liscia && !h.targa ? { p: h.pos.clone().addScaledVector(h.su, -.15), n: h.n, su: h.su } : { p: h.pos.clone().addScaledVector(x, A[0]).addScaledVector(h.rs, A[1] - h.r * .4), n: h.rn, su: h.rs }; seg.push([Q.p.addScaledVector(Q.n, A[2] ?? .02), Q.n, Q.su, .062, ...t, .5]); } }
@@ -120,7 +125,7 @@ export class Arena {
   }
   // fascia in alto: nome del gioco, numero del blocco, titolo della gara
   insegna(w, num, C) {
-    const t = tela(1024, 112, (x, W, H) => { x.fillStyle = C.facce; x.fillRect(0, 0, W, H); x.fillStyle = C.bordi; x.fillRect(0, H - 7, W, 7); const chiaro = new T.Color(C.facce).getHSL({}).l > .55, col = chiaro ? '#15181d' : '#ffffff', f = (s, t, X, al, c = col) => { x.font = `800 ${s}px "Arial Narrow",Arial,sans-serif`; x.textAlign = al; x.textBaseline = 'middle'; x.fillStyle = c; x.fillText(t, X, H / 2 - 2); }; f(33, 'PIETRO ARRAMPICA COSE', 36, 'left'); f(33, 'COPPA DEL MONDO', W - 36, 'right'); x.fillStyle = C.bordi; x.beginPath(); x.roundRect(W / 2 + 40 - 52, 6, 104, H - 20, 14); x.fill(); f(82, num, W / 2 + 40, 'center', new T.Color(C.bordi).getHSL({}).l > .75 ? '#15181d' : '#ffffff'); });
+    const t = tela(1024, 112, (x, W, H) => { x.fillStyle = C.facce; x.fillRect(0, 0, W, H); x.fillStyle = C.bordi; x.fillRect(0, H - 7, W, 7); const chiaro = new T.Color(C.facce).getHSL({}).l > .55, col = chiaro ? '#15181d' : '#ffffff', f = (s, t, X, al, c = col) => { x.font = `800 ${s}px "Arial Narrow",Arial,sans-serif`; x.textAlign = al; x.textBaseline = 'middle'; x.fillStyle = c; x.fillText(t, X, H / 2 - 2); }; f(33, 'PIETRO ARRAMPICA COSE', 36, 'left'); f(this.titolo.length > 17 ? 25 : 33, this.titolo, W - 36, 'right'); x.fillStyle = C.bordi; x.beginPath(); x.roundRect(W / 2 + 40 - 52, 6, 104, H - 20, 14); x.fill(); f(82, num, W / 2 + 40, 'center', new T.Color(C.bordi).getHSL({}).l > .75 ? '#15181d' : '#ffffff'); });
     const p = suParete(w, w.L / 2, 3.99), m = new T.Mesh(new T.PlaneGeometry(w.L - .04, .60), new T.MeshBasicMaterial({ map: t })); let z = 0; for (const c of w.col) z = Math.max(z, c.p[4][0]); m.position.set(p.x, ARENA.h + .31, w.o.z + z + .03); m.userData.mio = true; this.g.add(m); const l = new Lotto(), a = V(w.o.x + .02, ARENA.h, w.o.z + z + .025), k = hex(C.facce).map(q => q * .35); quad(l, null, a.clone().setZ(w.o.z), V(w.L - .04, 0, 0), V(0, 0, z + .025).multiplyScalar(1), k, 9); quad(l, null, V(w.o.x + .02, ARENA.h + .62, w.o.z + z + .025), V(w.L - .04, 0, 0), V(0, 0, -z - .03), k, 9); const q = new T.Mesh(l.geo(), this.mBor); q.matrixAutoUpdate = false; this.g.add(q);
   }
   // palco, materassi, tribune, luci e pubblico

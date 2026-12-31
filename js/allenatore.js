@@ -1,5 +1,5 @@
 // ALLENATORE del campus board: sceglie gli esercizi in base al livello di Pietro, conta, corregge, fa recuperare
-import * as T from '../lib/three.module.min.js?v=151';
+import * as T from '../lib/three.module.min.js?v=16';
 // k: corsia (0 listelli piccoli, 1 medi, 2 cilindri); seq: listelli da toccare; min: livello minimo
 const ES = [
   { id: 'sosp_c', min: 0, nome: 'Sospensione sui cilindri', k: 2, tieni: 5, rip: 3, rec: 14, dice: 'Appeso ai cilindri, cinque secondi' },

@@ -1,12 +1,13 @@
 // TELEFONO: si gioca in piedi e con un dito, sempre dalla vista allenatore. Tutto quello che serve solo al telefono sta qui: PC e visore non lo usano.
-import * as T from '../lib/three.module.min.js?v=151';
-import { ALLESTIMENTI } from './allestimenti.js?v=151';
-import { BLOCCHI_GARA } from './gareblocchi.js?v=151';
-import { GARE, LIVELLI, punti, classifica, creaAvversari, provaBlocco, caso } from './regole.js?v=151';
-import { NOMI } from './carriera.js?v=151';
-import { COLORI, SCALA, PARETI, SOP } from './mondo.js?v=151';
-import { OPZ, nomeFile } from './cruscotto.js?v=151';
-import { disegnaQR } from './qr.js?v=151';
+import * as T from '../lib/three.module.min.js?v=16';
+import { ALLESTIMENTI } from './allestimenti.js?v=16';
+import { BLOCCHI_GARA } from './gareblocchi.js?v=16';
+import { forzaDi } from './gara.js?v=16';
+import { GARE, LIVELLI, punti, classifica, creaAvversari, provaBlocco, caso } from './regole.js?v=16';
+import { NOMI } from './carriera.js?v=16';
+import { COLORI, SCALA, PARETI, SOP } from './mondo.js?v=16';
+import { OPZ, nomeFile } from './cruscotto.js?v=16';
+import { disegnaQR } from './qr.js?v=16';
 
 const UA = navigator.userAgent, IPAD = /Macintosh/.test(UA) && navigator.maxTouchPoints > 1, PROVA = new URLSearchParams(location.search).has('telefono');
 export const VISORE = /OculusBrowser|Quest|PicoBrowser|Wolvic/i.test(UA);
@@ -15,7 +16,7 @@ export const TOCCO = PROVA || (!VISORE && (IOS || /Android/.test(UA) || (matchMe
 const DAICONA = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), lim = (x, a, b) => Math.max(a, Math.min(b, x)), virg = x => String(x).replace('.', ','), v1 = V(), v2 = V(), v3 = V(), q1 = new T.Quaternion(), UP = V(0, 1, 0);
-const K_VERDE = .78, GIRO = 1.15, PASSO = { fermo: 0, lancio: 1, piede: 2, due: 3, corsa: 1 }, FORZA_PODIO = { regionale: 45, giovanile: 60, coppa: 75, campionato: 87 }, SIGLA = { regionale: 'R', giovanile: 'G', coppa: 'C', campionato: 'I' };
+const K_VERDE = .78, GIRO = 1.15, PASSO = { fermo: 0, lancio: 1, piede: 2, due: 3, corsa: 1 }, FORZA_PODIO = { regionale: 45, giovanile: 60, coppa: 75, campionato: 87, mondiale: 94 }, SIGLA = { regionale: 'R', giovanile: 'G', coppa: 'C', campionato: 'I', mondiale: 'M' };
 const NUM_ARENA = ['Palco', 'In palestra'];
 const RESA = [1, .7, .5, .35, .2];          // gli esercizi lampo rendono sempre meno finché non si dorme
 
@@ -57,7 +58,7 @@ export class Telefono {
   a_ricarica() { location.reload(); }
   // i piedi li decide chi gioca?
   get manuale() { return !!this.io.op.val('piedi'); }
-  get durezza() { return this.g ? GARE[this.g.k].dur : 1; }
+  get durezza() { const d = this.g ? GARE[this.g.k].dur : 1; return this.B?.arena ? (1 + d) / 2 : d; }
 
   // ---------------------------------------------------------- INGRESSO E USCITA
   entra(lezione) {
@@ -109,10 +110,10 @@ export class Telefono {
   a_allest(d, i) { this.na = (this.na + (i ? 1 : -1) + ALLESTIMENTI.length) % ALLESTIMENTI.length; this.k = 0; this.disegna(); this.io.dissolvi(() => this.monta()); }
   a_blocco(d) { this.apri(this.na, +d.k); }
   p_gara() {
-    const v = this.io.car.d.veloce, c = v.corso; return `<h2>Gara veloce<small>4 blocchi, 5 tentativi l’uno, classifica subito</small></h2>${c ? `<button data-a="riprendi" class="t-giallo t-largo">Riprendi: ${GARE[c.k].nome}, blocco ${c.n + 1} di 4</button>` : ''}<div class="t-righe">${Object.keys(GARE).map(k => { const m = v.migliori[k]; return `<button data-a="gara" data-k="${k}" class="t-riga"><span><b>${GARE[k].nome}</b>${LIVELLI[GARE[k].liv]} · per il podio forza ${FORZA_PODIO[k]}</span><em>${m ? `${m}°<small>il migliore</small>` : '<small>mai fatta</small>'}</em></button>`; }).join('')}</div><p class="t-nota">Punti come da regolamento FASI: top 25, zona 10, meno 0,1 per ogni tentativo fallito. Le gare lunghe con raduno e finali sono su PC e visore.</p>${this.p_mondo()}`;
+    const v = this.io.car.d.veloce, c = v.corso; return `<h2>Gara veloce<small>4 blocchi, 5 tentativi l’uno, classifica subito</small></h2>${c ? `<button data-a="riprendi" class="t-giallo t-largo">Riprendi: ${GARE[c.k].nome}, blocco ${c.n + 1} di 4</button>` : ''}<div class="t-righe">${Object.keys(GARE).map(k => { const m = v.migliori[k]; return `<button data-a="gara" data-k="${k}" class="t-riga"><span><b>${GARE[k].nome}</b>${LIVELLI[GARE[k].liv]} · per il podio forza ${FORZA_PODIO[k]}</span><em>${m ? `${m}°<small>il migliore</small>` : '<small>mai fatta</small>'}</em></button>`; }).join('')}</div><p class="t-nota">Punti come da regolamento FASI: top 25, zona 10, meno 0,1 per ogni tentativo fallito. Le gare lunghe con raduno e finali sono su PC e visore. Dal giovanile in su i blocchi sono da Coppa del Mondo.</p>${this.p_mondo()}`;
   }
   // blocchi da Coppa del Mondo: quattro, uno per tipo, sul palco o in palestra
-  p_mondo() { const s = this.io.car.d.sala, o = this.io.op.i.arena; return `<h2 class="t-mondo">Coppa del Mondo<small>Volumi, rincorsa, lanci a una e a due mani</small></h2><div class="t-scelta" role="group" aria-label="Arena">${NUM_ARENA.map((n, i) => `<button data-a="arena${i}" aria-pressed="${o === i}">${n}</button>`).join('')}</div><div class="t-lista">${this.io.MONDIALI.map((b, i) => `<button data-a="mondo" data-k="${i}" class="t-bl"><i style="background:${COLORI[b.col]};color:${b.col === 'giallo' ? '#16181a' : '#fff'}">${b.num}</i><span><b>${b.nome}</b>${b.stile}</span>${s['M-' + b.num] ? `<em aria-label="Già salito">${ico('<path d="m5 12.5 4.5 4.5L19 7.5" stroke-width="3"/>')}</em>` : ''}</button>`).join('')}</div>`; }
+  p_mondo() { const s = this.io.car.d.sala, o = this.io.op.i.arena; return `<h2 class="t-mondo">Blocchi di prova<small>Da Coppa del Mondo: volumi, rincorsa, lanci a una e a due mani. La scelta tra palco e palestra vale anche per le gare</small></h2><div class="t-scelta" role="group" aria-label="Arena">${NUM_ARENA.map((n, i) => `<button data-a="arena${i}" aria-pressed="${o === i}">${n}</button>`).join('')}</div><div class="t-lista">${this.io.MONDIALI.map((b, i) => `<button data-a="mondo" data-k="${i}" class="t-bl"><i style="background:${COLORI[b.col]};color:${b.col === 'giallo' ? '#16181a' : '#fff'}">${b.num}</i><span><b>${b.nome}</b>${b.stile}</span>${s['M-' + b.num] ? `<em aria-label="Già salito">${ico('<path d="m5 12.5 4.5 4.5L19 7.5" stroke-width="3"/>')}</em>` : ''}</button>`).join('')}</div>`; }
   a_arena(d, i) { this.io.op.metti('arena', i); this.disegna(); }
   a_mondo(d) { this.apriMondo(+d.k); }
   apriMondo(k) { this.g = null; this.dg = null; this.io.dissolvi(() => { const io = this.io; this.fuoriGiro(); io.terraSubito(); this.ar = k; const n = io.montaArena(k); io.posaBlocco(n); this.nuovo(n); this.vai('sala'); this.titolo(); this.pTerra = null; this.pannello(); io.mondo.arena.esulta(1.2); io.msg.di(this.B.corsa ? 'Tieni premuto il cerchio giallo e rilascia nel verde' : 'Premi «Parti» e tocca le prese. Cerchio doppio: due dita', 6); }); }
@@ -184,7 +185,7 @@ export class Telefono {
   }
 
   // ---------------------------------------------------------- BLOCCHI: si monta un blocco solo, così sullo schermo piccolo si legge bene
-  monta(dg) { if (this.ar >= 0) this.io.audio.folla(false); this.ar = -1; this.fuoriGiro(); const io = this.io, m = io.mondo; this.dg = dg || null; dg ? m.allestisci(0, { dati: [dg.d], nome: 'Gara veloce', sigla: '' }) : m.allestisci(this.na, null, this.k); io.atl.mondo = m; io.terraSubito(); io.posaBlocco(0); this.nuovo(); }
+  monta(dg) { this.io.audio.folla(false); this.ar = -1; this.fuoriGiro(); const io = this.io, m = io.mondo; this.dg = dg || null; dg?.d.forza ? io.montaGara({ dati: [{ ...dg.d, num: this.g.n + 1 }], titolo: GARE[this.g.k].nome, tinta: this.g.seme % 6 }) : dg ? m.allestisci(0, { dati: [dg.d], nome: 'Gara veloce', sigla: '' }) : m.allestisci(this.na, null, this.k); io.atl.mondo = m; io.terraSubito(); io.posaBlocco(0); this.nuovo(); }
   nuovo(n = 0) {
     const B = this.B = this.io.BLOCCHI[n]; this.nB = n; this.L = B.lista; this.M = B.lista.slice(0, B.mani); this.w = PARETI[B.w]; const s = this.L.map(h => h.s), y = this.L.map(h => h.pos.y); this.box = { s0: Math.min(...s), s1: Math.max(...s), y0: Math.min(...y), y1: Math.max(...y), n1: Math.max(...this.L.map(h => v1.subVectors(h.pos, this.w.o).dot(this.w.n))) }; this.cen = V(); for (const h of this.L) this.cen.add(h.pos); this.cen.multiplyScalar(1 / this.L.length); this.cen.y = (this.box.y0 + this.box.y1) / 2; this.ult = -1; this.tent = this.g?.t || 0; this.zona = this.g?.z || 0; if (this.g) this.g.t = this.g.z = 0; this.topT = 0; this.finito = 0; this.aperto = false; this.riposa(); this.cam.ok = false; this.titolo();
   }
@@ -211,7 +212,7 @@ export class Telefono {
   aiutoPiedi() { if (document.body.classList.contains('lezione')) return; let v = 0; try { v = +localStorage.getItem('pietro-aiuto-piedi') || 0; localStorage.setItem('pietro-aiuto-piedi', v + 1); } catch {} if (v < 4) this.io.msg.di('Cerchi arancioni: tocca dove mettere i piedi. Cerchi azzurri: le mani', 6); }
 
   // ---------------------------------------------------------- QUALE MANO, E SE CI ARRIVA
-  prevista(k) { return this.B.corsa ? (this.B.prima + Math.max(0, k)) % 2 : k < 2 ? Math.max(0, k) : (this.B.prima + k) % 2; }
+  prevista(k) { const via = this.B.dati?.via?.find(v => v[v.length - 1] === this.M[k]?.nome); if (via && typeof via[0] === 'number') return via[0]; return this.B.corsa ? (this.B.prima + Math.max(0, k)) % 2 : k < 2 ? Math.max(0, k) : (this.B.prima + k) % 2; }
   scelta(h) {
     const A = this.io.atl, k = this.M.indexOf(h); if (A.modo === 'terra') return h.salto ? { i: this.forzata < 0 ? this.B.prima : this.forzata & 1, tipo: 'corsa', pr: h.salto.una ?? .8, prD: A.coppiaDi(h) ? h.salto.due ?? .8 : 0 } : h.start ? { i: k === 1 ? 1 : 0, tipo: 'fermo', pr: 1 } : null; let m = null;
     for (const i of this.forzata < 0 || this.forzata > 1 ? [0, 1] : [this.forzata]) {
@@ -293,13 +294,13 @@ export class Telefono {
   a_nuova() { const k = this.conf; this.conf = null; this.chiudiFoglio(); this.iniziaGara(k); }
   a_riprendi() { this.conf = null; this.chiudiFoglio(); const c = this.io.car.d.veloce.corso; if (!c) return; this.g = { ...c, e: c.e.slice() }; this.avversari(); this.bloccoGara(); }
   iniziaGara(k) {
-    this.conf = null; const seme = 1 + Math.floor(Math.random() * 2e9), r = caso(seme), T_ = []; BLOCCHI_GARA.forEach((E, ed) => { for (const s in E) if (s[0] === SIGLA[k]) E[s].forEach((d, i) => T_.push([ed, s, i, d[8]])); }); T_.sort((a, b) => a[3] - b[3]); const b = [0, 1, 2, 3].map(q => { const L = T_.slice(Math.floor(q * T_.length / 4), Math.floor((q + 1) * T_.length / 4)); return L[Math.floor(r() * L.length)].slice(0, 3); });
+    this.conf = null; const seme = 1 + Math.floor(Math.random() * 2e9), r = caso(seme), T_ = []; BLOCCHI_GARA.forEach((E, ed) => { for (const s in E) if (s[0] === SIGLA[k]) E[s].forEach((d, i) => T_.push([ed, s, i, forzaDi(d).dt])); }); T_.sort((a, b) => a[3] - b[3]); const b = [0, 1, 2, 3].map(q => { const L = T_.slice(Math.floor(q * T_.length / 4), Math.floor((q + 1) * T_.length / 4)); return L[Math.floor(r() * L.length)].slice(0, 3); });
     this.g = { k, seme, b, n: 0, e: [] }; this.avversari(); this.salvaGara(); this.bloccoGara();
   }
   dato(j) { const [ed, s, i] = this.g.b[j]; return BLOCCHI_GARA[ed]?.[s]?.[i] || BLOCCHI_GARA[0].R1[0]; }
-  avversari() { const g = this.g, r = caso(g.seme + 17); g.a = creaAvversari(15, GARE[g.k].forza, !!this.io.op.val('atleta'), r, 1); for (const a of g.a) a.tutti = [0, 1, 2, 3].map(j => { const d = this.dato(j); return provaBlocco(a, { dt: d[8], dz: d[9] }, r, { massimo: 5 }); }); }
+  avversari() { const g = this.g, r = caso(g.seme + 17); g.a = creaAvversari(15, GARE[g.k].forza, !!this.io.op.val('atleta'), r, 1, GARE[g.k].mondo); for (const a of g.a) a.tutti = [0, 1, 2, 3].map(j => { const d = this.dato(j); return provaBlocco(a, forzaDi(d), r, { massimo: 5 }); }); }
   salvaGara() { const g = this.g, v = this.io.car.d.veloce; v.corso = g && g.n < 4 ? { k: g.k, seme: g.seme, b: g.b, n: g.n, e: g.e, t: this.dg ? this.tent : 0, z: this.dg ? this.zona : 0 } : null; this.io.car.cambia(); }
-  bloccoGara() { this.io.dissolvi(() => { this.monta({ d: this.dato(this.g.n) }); this.vai('sala'); this.titolo(); this.pTerra = null; this.pannello(); this.io.msg.di(this.g.n ? `Blocco ${this.g.n + 1} di 4` : 'Zona 10 punti, top 25. Hai 5 tentativi', 3.5); }); }
+  bloccoGara() { this.io.dissolvi(() => { this.monta({ d: this.dato(this.g.n) }); this.vai('sala'); this.titolo(); this.pTerra = null; this.pannello(); const nb = this.g.n ? `Blocco ${this.g.n + 1} di 4` : 'Zona 10 punti, top 25. Hai 5 tentativi'; this.io.msg.di(this.B.corsa ? `${nb}. Tieni premuto il cerchio giallo e rilascia nel verde` : nb, this.B.corsa ? 5 : 3.5); }); }
   a_passa() { this.chiudiFoglio(); this.pausa = false; if (this.aperto) this.aperto = false; this.chiudiBlocco(true); }
   graduatoria(n) { const g = this.g, io_ = { nome: this.io.gio.nome, io: true, esiti: [g.e.slice(0, n)] }; return classifica([...g.a.map(a => ({ nome: a.nome, esiti: [a.tutti.slice(0, n)] })), io_], 0); }
   chiudiBlocco() {
@@ -385,7 +386,7 @@ export class Telefono {
     if (m === 'bil') { const q = io.bil.q, zu = Math.max(1.42 / (2 * tg) * H / Math.max(200, H - this.su - 40), .86 / (2 * tg * W / H)); P.set(q.x - .02, q.Y + .84, q.z); n.set(-.36, .93, 0).normalize(); D = zu; }
     else if (m === 'ese') { n.set(-1, 0, 0); const ut = lim((H - this.su - this.giu) / H, .4, 1); P.set(5.45, io.MAT_H + 2.35, this.es ? this.listello(1, 0).pos.z / 2 + this.listello(1, 1).pos.z / 2 : C.p.z); D = 3.3 / ut / (2 * tg); if (this.es?.tipo === 'dita') { P.y = io.MAT_H + 1.75; D = 2.5 / ut / (2 * tg); } }
     else {
-      const w = this.w || PARETI[0], ut = lim((H - this.su - this.giu) / H, .4, 1), su = A.modo === 'parete' || A.modo === 'aria'; n.copy(w.n).setY(0).normalize(); let Vv; if (m === 'menu') { P.copy(this.cen); Vv = 4.4; } else if (!su) { P.copy(this.cen); P.y = (Math.min(.25, this.box.y0) + this.box.y1 + .35) / 2; Vv = this.box.y1 + .35 - Math.min(.1, this.box.y0) + .1; Vv = Math.min(6.4, Math.max(Vv, (this.box.s1 - this.box.s0 + .7) * H / W * ut)); if (this.ar >= 0 && m === 'sala') { const sA = v3.subVectors(A.pos, w.o).dot(w.u), da = Math.min(sA, this.box.s0) - .74, fi = Math.max(sA, this.box.s1) + .40; P.copy(w.o).addScaledVector(w.u, (da + fi) / 2).addScaledVector(n, .65); const cima = this.box.y1 + .35 + .34 * Math.max(0, this.box.n1 - .65); P.y = cima / 2 + (this.B.corsa ? -.12 : 0); Vv = Math.min(6.6, Math.max(cima + .1, (fi - da) * H / W * ut)); } } else { const man = m === 'sala' && this.manuale, ar = this.ar >= 0; P.copy(A.petto); P.y += man ? .42 : .50; Vv = ar ? 3.95 : man ? 3.6 : 3.2;          // con i piedi da decidere devono vedersi anche gli appoggi in basso
+      const w = this.w || PARETI[0], ut = lim((H - this.su - this.giu) / H, .4, 1), su = A.modo === 'parete' || A.modo === 'aria'; n.copy(w.n).setY(0).normalize(); let Vv; if (m === 'menu') { P.copy(this.cen); Vv = 4.4; } else if (!su) { P.copy(this.cen); P.y = (Math.min(.25, this.box.y0) + this.box.y1 + .35) / 2; Vv = this.box.y1 + .35 - Math.min(.1, this.box.y0) + .1; Vv = Math.min(6.4, Math.max(Vv, (this.box.s1 - this.box.s0 + .7) * H / W * ut)); if (this.B?.arena && m === 'sala') { const sA = v3.subVectors(A.pos, w.o).dot(w.u), da = Math.min(sA, this.box.s0) - .74, fi = Math.max(sA, this.box.s1) + .40; P.copy(w.o).addScaledVector(w.u, (da + fi) / 2).addScaledVector(n, .65); const cima = this.box.y1 + .35 + .34 * Math.max(0, this.box.n1 - .65); P.y = cima / 2 + (this.B.corsa ? -.12 : 0); Vv = Math.min(6.6, Math.max(cima + .1, (fi - da) * H / W * ut)); } } else { const man = m === 'sala' && this.manuale, ar = !!this.B?.arena; P.copy(A.petto); P.y += man ? .42 : .50; Vv = ar ? 3.95 : man ? 3.6 : 3.2;          // con i piedi da decidere devono vedersi anche gli appoggi in basso
         const s = this.M[this.ult + 1] || this.M[this.M.length - 1]; if (s) { v3.subVectors(s.pos, P).setY(0); P.addScaledVector(v3, ar ? .45 : .30); if (ar) P.y = Math.max(P.y, s.pos.y + .42 - Vv / 2); } P.y = Math.min(Math.max(P.y, 1.55), Math.max(1.55, this.box.y1 + .42 - Vv / 2)); }
       Vv /= this.zoom; D = Vv / ut / (2 * tg); P.addScaledVector(w.u, this.pan.x); P.y += this.pan.y; const L = (this.L || []).filter(h => su ? Math.abs(h.pos.y - P.y) < 1.3 : true); let ny = 0; for (const h of L) ny += (h.rn || h.n).y; if (L.length) ny /= L.length; inc = lim((-ny - .12) * .85, 0, .62); n.multiplyScalar(Math.cos(inc)); n.y = -Math.sin(inc);
       this.mpp = 2 * tg * D / H; P.y += (this.su - this.giu) / 2 * this.mpp; }

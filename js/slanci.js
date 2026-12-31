@@ -2,10 +2,10 @@
 //  · con due mani si arriva più lontano: spingono gambe e braccia insieme, poi il corpo vola come un sasso lanciato (parabola) e le mani arrivano insieme
 //  · con una mano si arriva meno lontano ma basta un appiglio piccolo
 //  · in rincorsa ogni passo ha un appoggio, un tempo di contatto e un breve volo; l'ultimo passo carica e trasforma la corsa in salto
-import * as T from '../lib/three.module.min.js?v=151';
-import { distParete, pavimentoY, sporgenza } from './mondo.js?v=151';
-import { TG, KL, SCHIENA, BRACCIO, GAMBA, PUNTA, PIEDE, usa } from './anatomia.js?v=151';
-import { Posa, scapola } from './posa.js?v=151';
+import * as T from '../lib/three.module.min.js?v=16';
+import { distParete, pavimentoY, sporgenza } from './mondo.js?v=16';
+import { TG, KL, SCHIENA, BRACCIO, GAMBA, PUNTA, PIEDE, usa } from './anatomia.js?v=16';
+import { Posa, scapola } from './posa.js?v=16';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), cl = (x, l, h) => Math.max(l, Math.min(h, x)), liscio = t => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, campana = t => { t = cl(t, 0, 1); return t * t * t * (10 + t * (6 * t - 15)); };
 const a = V(), b = V(), c = V(), d = V(), g = V(), m = new T.Matrix4(), _S = V(), _H = V(), _q = new T.Quaternion(), _q2 = new T.Quaternion(), G = 9.8;
 const durata = (dy, dh) => cl(Math.max((-.35 + Math.sqrt(.1225 + 2 * G * Math.max(.04, dy))) / G, dh / 3.5), .30, .80);          // si arriva quasi fermi nel punto più alto
@@ -18,7 +18,7 @@ export const SLANCI = {
   // liscia e grande: con una mano sola, arrivando in volo, si scivola quasi sempre
   portataDue(hh) {
     usa(this.D); a.set(0, 0, 0); let n = 0, f = 0, k = 0; for (const H of this.H) { if (H.presa) { a.add(H.presa.pos); n++; f += H.forza; } k += H.gesso * .5; } if (n) a.multiplyScalar(1 / n); else { a.copy(this.petto).addScaledVector(UP, .35 * TG); f = (this.H[0].forza + this.H[1].forza) / 2; } b.addVectors(hh[0].pos, hh[1].pos).multiplyScalar(.5); const dist = a.distanceTo(b), mx = (hh[0].arena ? 2.02 : 1.72) * TG; if (dist > mx) return null;
-    const q = f / Math.max(1, n), p = this.potenza ?? 1; if (hh[0].arena) return { dist, lancio: true, due: true, pr: (1 - .22 * Math.max(0, dist - .9 * TG) / (mx - .9 * TG)) * (.75 + .25 * q) * (.9 + .1 * Math.min(1, k * 2)) * (.72 + .28 * p) };
+    const q = f / Math.max(1, n), p = this.potenza ?? 1; if (hh[0].arena) return { dist, lancio: true, due: true, pr: (1 - .22 * Math.max(0, dist - .9 * TG) / (mx - .9 * TG)) * (.75 + .25 * q) * (.9 + .1 * Math.min(1, k * 2)) * this.spinta(hh[0]) };
     return { dist, lancio: true, due: true, pr: cl(1 - Math.max(0, dist - .7 * TG) / (mx - .7 * TG) * .42, .2, 1) * (.55 + .45 * q) * (.8 + .2 * Math.min(1, k * 2)) * (.6 + .4 * p) };
   },
   // h2 = seconda presa, se le due mani vanno in due posti diversi
