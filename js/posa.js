@@ -1,9 +1,9 @@
 // POSA: la posizione che un arrampicatore cerca da solo.
 // Date le prese di mani e piedi trova dove stanno meglio petto, bacino, schiena, gomiti e ginocchia, senza uscire dai limiti del corpo umano.
 // Lavora su un corpo di prova, poco alla volta a ogni fotogramma: quello disegnato lo segue con la sua inerzia.
-import * as T from '../lib/three.module.min.js?v=13';
-import { distParete, pavimentoY } from './mondo.js?v=13';
-import { TG, KL, KT, KM, SCHIENA, TESO, Braccio, Gamba, Impugna } from './anatomia.js?v=13';
+import * as T from '../lib/three.module.min.js?v=14';
+import { distParete, pavimentoY } from './mondo.js?v=14';
+import { TG, KL, KT, KM, SCHIENA, TESO, Braccio, Gamba, Impugna } from './anatomia.js?v=14';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), cl = (x, a, b) => Math.max(a, Math.min(b, x));
 const q = V(), r = V(), t = V(), H = V(), n_ = V(), M4 = new T.Matrix4();
 // variabili: petto (lungo la parete, in su, in fuori), imbardata, inclinazione, beccheggio del torace; torsione, piega laterale e flessione della schiena
@@ -77,7 +77,7 @@ export class Posa {
     let um = 0, nm = 0, up = 0; for (let i = 0; i < 2; i++) if (this.mani[i]) { um += this.mani[i].pos.dot(w.u); nm++; } um /= nm; if (np) { for (const a of X) if (a.tipo !== 'vuoto') up += a.punta.dot(w.u); up /= np; } else up = um;
     c += 1.0 * (((P.dot(w.u) - um) / TG - cl((up - um) / TG * .30, -.14, .14)) / .17) ** 2 + .8 * (((B.dot(w.u) - um) / TG - cl((up - um) / TG * .55, -.22, .22)) / .17) ** 2;      // equilibrio laterale
     for (const a of X) if (a.tipo === 'vuoto') { D = -this.Tb.Z.y; if (D > .12) c += .9 * ((D - .12) / .22) ** 2; }                                                    // gambe nel vuoto: il bacino ruota perché possano pendere
-    const pav = pavimentoY(B.x, B.z), mn = X[0].tipo === 'vuoto' && X[1].tipo === 'vuoto' ? .46 : .20; D = (B.y - pav) / TG; if (D < mn) c += 20 * ((mn - D) / .08) ** 2; return c;
+    const pav = pavimentoY(B.x, B.z), mn = X[0].tipo === 'vuoto' && X[1].tipo === 'vuoto' ? .46 : .20; D = (B.y - pav) / TG; if (D < mn) c += 20 * ((mn - D) / .08) ** 2; if (X[0].tipo === 'terra' || X[1].tipo === 'terra') { D = (B.y - pav) / KL; if (D < .72) c += 1.3 * ((.72 - D) / .16) ** 2; } return c;          // con i piedi a terra non ci si accuccia senza motivo
   }
   braccia() {
     let c = 0; const F = this.Tp; for (let i = 0; i < 2; i++) { if (!this.mani[i]) continue; const a = this.br[i]; scapola(this.S[i], this.P, F.X, F.Y, F.Z, a.s, this.sp, a.W); let k = a.valuta(F, this.S[i], this.R[i], a.go, a.psio, a.tilto); const g = a.gom ?? 40; if (g > 32) k += .32 * ((g - 32) / 62) ** 2; c += k; } return c;

@@ -1,16 +1,16 @@
 // CRUSCOTTO: opzioni condivise tra la pagina web e il pannello nel visore.
-import * as T from '../lib/three.module.min.js?v=13';
-import { NOMI } from './carriera.js?v=13';
-import { ALLESTIMENTI } from './allestimenti.js?v=13';
-import { BLOCCHI, COLORI } from './mondo.js?v=13';
-import { PELLI, MAGLIE } from './corpo.js?v=13';
-import { GARE, FORMATI, TAPPE, ANNO, LIVELLI } from './regole.js?v=13';
+import * as T from '../lib/three.module.min.js?v=14';
+import { NOMI } from './carriera.js?v=14';
+import { ALLESTIMENTI } from './allestimenti.js?v=14';
+import { BLOCCHI, COLORI } from './mondo.js?v=14';
+import { PELLI, MAGLIE } from './corpo.js?v=14';
+import { GARE, FORMATI, TAPPE, ANNO, LIVELLI } from './regole.js?v=14';
 // pag = pagina del cruscotto: gioca, gara, atleta, opzioni, carriera
 export const OPZ = [
   { id: 'allest', pag: 'gioca', nome: 'Allestimento', v: ALLESTIMENTI.map((a, i) => [`${i + 1}`, i]), titoli: ALLESTIMENTI.map(a => a.nome), def: 0 },
   { id: 'fatica', pag: 'gioca', nome: 'Fatica', v: [['Leggera', .6], ['Normale', 1], ['Dura', 1.5]], def: 1 },
   { id: 'stanco', pag: 'gioca', nome: 'Stanchezza tra i giorni', v: [['No', 0], ['Sì', 1]], def: 0, nota: 'con “Sì” allenarsi stanca e si recupera andando a dormire' },
-  { id: 'piedi', pag: 'gioca', nome: 'Piedi (allenatore)', v: [['Automatici + ordini', 0], ['Solo ordini', 1]], def: 0 },
+  { id: 'piedi', pag: 'gioca', nome: 'Piedi', v: [['Automatici', 0], ['Decide l’allenatore', 1]], def: 0, nota: 'l’allenatore sei tu. In prima persona nel visore vanno sempre da soli' },
   { id: 'aiuto', pag: 'gioca', nome: 'Aiuto alla presa (visore)', v: [['Preciso', .115], ['Normale', .18], ['Forte', .28]], def: 1, nota: 'quanto vicino deve arrivare la mano perché si agganci' },
   { id: 'veloce', pag: 'gara', nome: 'Velocità del tempo', v: [['x1', 1], ['x2', 2], ['x5', 5], ['x10', 10], ['x20', 20]], def: 0, nota: 'per attese, tempo a terra e avversari; in parete e nell’ultimo minuto è sempre x1' },
   { id: 'tempi', pag: 'gara', nome: 'Tempi di gara', v: [['Recuperi brevi', 0], ['Tutto a tempi veri', 1]], def: 0, nota: 'il tempo sui blocchi è sempre quello del regolamento; le attese si possono saltare' },
@@ -29,6 +29,7 @@ export const OPZ = [
   { id: 'rot', pag: 'opzioni', nome: 'Rotazione a scatti', v: [['30°', 30], ['45°', 45]], def: 0 },
   { id: 'suoni', pag: 'opzioni', nome: 'Suoni', v: [['Spenti', 0], ['Bassi', .4], ['Alti', .9]], def: 2 },
   { id: 'voce', pag: 'opzioni', nome: 'Voce', v: [['Spenta', 0], ['Accesa', 1]], def: 1 },
+  { id: 'frasi', pag: 'opzioni', nome: 'Frasi motivazionali', v: [['Spente', 0], ['Accese', 1]], def: 0, nota: 'quando cadi l’allenatore dice la sua, con scritta e voce' },
   { id: 'bil', pag: 'opzioni', nome: 'Biliardino', v: [['Da soli', 0], ['Facile', 1], ['Normale', 2], ['Forte', 3]], def: 1, nota: 'contro chi giochi: con “Da soli” muovi tu tutte le stecche' },
   { id: 'bar', pag: 'opzioni', nome: 'Angolo bar', v: [['Birra', 0], ['Aranciata', 1]], def: 0 },
 ];

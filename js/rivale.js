@@ -1,7 +1,7 @@
 // RIVALE: un finalista che arrampica davvero, con lo stesso motore di Pietro. Un solo corpo, che cambia aspetto per ogni atleta
-import * as T from '../lib/three.module.min.js?v=13';
-import { Corpo, Mano, PELLI } from './corpo.js?v=13';
-import { Arrampicatore } from './arrampicatore.js?v=13';
+import * as T from '../lib/three.module.min.js?v=14';
+import { Corpo, Mano, PELLI } from './corpo.js?v=14';
+import { Arrampicatore } from './arrampicatore.js?v=14';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), MAG = ['#c0392b', '#2d7d46', '#e0a21a', '#6b4fa3', '#2b2f33'], CAP = ['#2a1b13', '#5b3f2b', '#8a6a3f', '#1a1512', '#b08a4e'], PAN = ['#3a3f45', '#5a4a3a', '#2f4858', '#444b3a', '#26292d'];
 export class Rivale {
   constructor(scene, mondo, donna) {

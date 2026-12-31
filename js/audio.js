@@ -3,7 +3,7 @@
 export class Audio2 {
   constructor() {
     this.voci = {}; this.dati = {};
-    fetch('audio/voci.bin?v=13').then(r => r.arrayBuffer()).then(b => { const n = new DataView(b).getUint32(0, true); let p = 4 + n; for (const [f, l] of JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))) { this.dati[f] = b.slice(p, p + l); p += l; } if (this.c) this.decodifica(); }).catch(() => {});
+    fetch('audio/voci.bin?v=14').then(r => r.arrayBuffer()).then(b => { const n = new DataView(b).getUint32(0, true); let p = 4 + n; for (const [f, l] of JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))) { this.dati[f] = b.slice(p, p + l); p += l; } if (this.c) this.decodifica(); }).catch(() => {});
   }
   decodifica() { for (const f in this.dati) if (!this.voci[f]) this.c.decodeAudioData(this.dati[f].slice(0)).then(b => this.voci[f] = b).catch(() => {}); }
   async avvia() {
@@ -20,6 +20,11 @@ export class Audio2 {
     if (!this.c || !this.voci[id] || !(this.gv ?? 1)) return; const t = this.c.currentTime;
     if (this.fine > t) { if (!forza) return; try { this.src.stop(); } catch {} }
     const s = this.src = this.c.createBufferSource(); s.buffer = this.voci[id]; s.connect(this.vV); s.start(); this.fine = t + s.buffer.duration + .1; return s.buffer.duration;
+  }
+  // una registrazione fuori dal pacchetto delle voci (frasi motivazionali): si prepara al momento e parte un attimo dopo il tonfo
+  async frase(b, rit = .35) {
+    if (!this.c || !b || !(this.gv ?? 1)) return; const t0 = this.c.currentTime; let q; try { q = await this.c.decodeAudioData(b.slice(0)); } catch { return; } const t = Math.max(this.c.currentTime, t0 + rit); if (this.fine > this.c.currentTime) try { this.src.stop(); } catch {}
+    const s = this.src = this.c.createBufferSource(); s.buffer = q; s.connect(this.vV); s.start(t); this.fine = t + q.duration + .1;
   }
   soffio(freq, q, dur, vol, tipo = 'bandpass', att = .005, fine) {
     if (!this.c) return; const c = this.c, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.rum; f.type = tipo; f.frequency.setValueAtTime(freq, t); if (fine) f.frequency.exponentialRampToValueAtTime(fine, t + dur); f.Q.value = q;

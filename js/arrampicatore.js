@@ -7,10 +7,10 @@
 //  · la mano segue un profilo di velocità a campana, la scapola si alza con il braccio, il tallone si alza se serve
 //  · la forza sulle mani viene dall'equilibrio dei momenti tra mani, piedi e baricentro
 //  · polso, gomito, spalla, anca, ginocchio e caviglia restano nei limiti del corpo umano (anatomia.js): se una posizione è scomoda si spostano petto, bacino e piedi
-import * as T from '../lib/three.module.min.js?v=13';
-import { distParete, sporgenza, puntoParete, tDaH, pavimentoY } from './mondo.js?v=13';
-import { TG, KL, KT, KM, PIEDE, SCHIENA, BRACCIO, TESO, GAMBA, PUNTA, Braccio, Gamba, Impugna, amb, misuraColonna, eccessiColonna, proporzioni, usa } from './anatomia.js?v=13';
-import { Posa, scapola, riferimento } from './posa.js?v=13';
+import * as T from '../lib/three.module.min.js?v=14';
+import { distParete, sporgenza, puntoParete, tDaH, pavimentoY } from './mondo.js?v=14';
+import { TG, KL, KT, KM, PIEDE, SCHIENA, BRACCIO, TESO, GAMBA, PUNTA, Braccio, Gamba, Impugna, amb, misuraColonna, eccessiColonna, proporzioni, usa } from './anatomia.js?v=14';
+import { Posa, scapola, riferimento } from './posa.js?v=14';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
 const a = V(), b = V(), c = V(), d = V(), e = V(), m = new T.Matrix4();
 const _A2 = V(), n_ = V(), s_ = V(), nn = V(), tp = V(), tb = V(), q1 = V(), q2 = V(), ind = V(), sx_ = V(), oP = V(), oB = V();
@@ -50,9 +50,9 @@ export class Arrampicatore {
   // ---------------------------------------------------------- PRESE E REGOLE DEL BLOCCO
   neutra(h) { return h.tipo === 'volume' || !!h.zoccolo; }                         // i volumi grigi valgono per tutti
   afferra(i, h) {
-    const H = this.H[i], M = this.mossa; H.presa = h; H.t = 0; if (M && M.i === i && M.posa) { const a = this.B[i], b = M.posa.br[i]; a.copia(b); a.g.copy(b.g); a.psi = b.psi; a.tilt = b.tilt; a.co = b.co; a.nuovo = false; } else this.B[i].nuovo = true; H.gesso = Math.max(0, H.gesso - .04); this.modo = 'parete'; this.vel.set(0, 0, 0); this.ev.presa(i, h);
+    const H = this.H[i], M = this.mossa; H.presa = h; H.t = 0; for (const p of this.piedi) p.nT = 0; if (M && M.i === i && M.posa) { const a = this.B[i], b = M.posa.br[i]; a.copia(b); a.g.copy(b.g); a.psi = b.psi; a.tilt = b.tilt; a.co = b.co; a.nuovo = false; } else this.B[i].nuovo = true; H.gesso = Math.max(0, H.gesso - .04); this.modo = 'parete'; this.vel.set(0, 0, 0); this.ev.presa(i, h);
     const O = this.H[1 - i].presa;
-    if (this.via === null) { if (h.start && O && O.start && O.blocco === h.blocco) { this.via = h.blocco; this.valida = true; this.fatto = false; this.tPiano = 0; if (!this.soloTerra) this.soloParete = true; this.ev.via(h.blocco); } }          // partenza valida: da qui i piedi lavorano in parete, non tornano a terra
+    if (this.via === null) { if (h.start && O && O.start && O.blocco === h.blocco) { this.via = h.blocco; this.valida = true; this.fatto = false; this.tPiano = 0; if (!this.soloTerra && !this.soloOrdini) this.soloParete = true; this.ev.via(h.blocco); } }          // partenza valida: da qui i piedi lavorano in parete, non tornano a terra. Se li decide l'allenatore restano a terra finché non li ordina o finché una mano non va oltre la partenza
     else if (h.blocco !== this.via && !this.neutra(h) && this.valida && !this.fatto) { this.valida = false; this.ev.altroColore(); }
   }
   lascia(i) { const H = this.H[i]; if (!H.presa) return; H.presa = null; H.blocco = false; H.forma = null; this.ev.lascia(i); }
@@ -83,7 +83,7 @@ export class Arrampicatore {
   }
   // ---------------------------------------------------------- PIEDI
   muoviPiede(i, tipo, presa, punta) {
-    const P = this.piedi[i]; P.daP.copy(P.punta); P.aP.copy(punta); P.tipo = tipo; P.presa = presa; P.t = 0; P.eta = 0; P.sc = 0; P.male = 0; P.dur = .26 + .32 * Math.min(1, P.daP.distanceTo(punta));
+    const P = this.piedi[i]; if (tipo === 'terra' && this.soloOrdini && this.via !== null) P.nT = (P.nT || 0) + 1; P.daP.copy(P.punta); P.aP.copy(punta); P.tipo = tipo; P.presa = presa; P.t = 0; P.eta = 0; P.sc = 0; P.male = 0; P.dur = .26 + .32 * Math.min(1, P.daP.distanceTo(punta));
   }
   staccaPiede(i, eta = 0) { const P = this.piedi[i]; P.tipo = 'vuoto'; P.presa = null; P.t = 1; P.eta = eta; P.eta0 = true; P.male = P.sc = 0; P.volo = false; }
   puntaSu(h, out) { return out.copy(h.pos).addScaledVector(h.n, h.tipo === 'piede' ? .02 : Math.min(.035, h.d * .6)).addScaledVector(UP, h.r * (h.tipo === 'svaso' || h.tipo === 'volume' ? .5 : .55) + .018); }
@@ -134,10 +134,10 @@ export class Arrampicatore {
     usa(this.D); this.fila = []; for (let i = 0; i < 2; i++) { const P = this.piedi[i]; this.anca(i, a); const y = pavimentoY(a.x, a.z); P.tipo = 'terra'; P.presa = null; P.t = 1; P.eta = P.sc = P.male = 0; P.volo = P.fisso = false; P.punta.copy(a).addScaledVector(this.dxB, (i ? 1 : -1) * .05 * KL); P.punta.y = y + PUNTA; P.pos.copy(P.punta).addScaledVector(w.n, .12 * KL); P.pos.y = y + .09 * KL; }
   }
   piediInParete(dt, w, subito, auto = true) {
-    usa(this.D);
+    usa(this.D); if (this.soloOrdini && this.via !== null && !this.soloParete && !this.soloTerra && this.piedi.every(p => p.tipo !== 'terra')) this.soloParete = true;
     this.assi(); this.tPiano -= dt; const F = this.fila || (this.fila = []), fermo = this.piedi.every(p => p.t >= 1), M = this.mossa, S = M && M.fase === 3 && M.posa ? M.posa : this.posa;
     // avvia il prossimo passo: un piede alla volta, l'altro sostiene
-    if (F.length && (fermo || subito)) for (let g = subito ? 2 : 1; g-- && F.length;) { const f = F.shift(); if (this.piedi[f.i].fisso) continue; if (f.tipo === 'vuoto') this.staccaPiede(f.i); else { this.muoviPiede(f.i, f.tipo, f.h, f.punta); if (f.tipo === 'presa') this.piedi[f.i].dur = Math.max(.38, this.piedi[f.i].dur); } if (subito) { const P = this.piedi[f.i]; P.t = 1; P.punta.copy(P.aP); } }
+    if (F.length && (fermo || subito)) for (let g = subito ? 2 : 1; g-- && F.length;) { const f = F.shift(); if (this.piedi[f.i].fisso || (f.tipo === 'terra' && this.piedi[f.i].nT > 1)) continue; if (f.tipo === 'vuoto') this.staccaPiede(f.i); else { this.muoviPiede(f.i, f.tipo, f.h, f.punta); if (f.tipo === 'presa') this.piedi[f.i].dur = Math.max(.38, this.piedi[f.i].dur); } if (subito) { const P = this.piedi[f.i]; P.t = 1; P.punta.copy(P.aP); } }
     for (let i = 0; i < 2; i++) {
       const P = this.piedi[i], s = i ? 1 : -1; P.eta += dt; this.anca(i, a);
       if (P.tipo === 'vuoto') {                            // la gamba pende dal bacino con inerzia propria
@@ -257,7 +257,7 @@ export class Arrampicatore {
     const S = M.posa; if (p.k === 1) { if ((p.n += S.passi(4)) < 12) return; p.k = 2; p.n = 0; return; }
     if (p.k === 2) { // appoggi per i piedi, scelti attorno al bacino di arrivo
       if (w.campus) { for (let j = 0; j < 2; j++) S.mettiPiede(j, 'vuoto', null, S.app[j].punta); p.sc = [null, null]; }
-      else { p.sc = p.vuoto ? [0, 1].map(j => this.piedi[j].fisso || this.piedi[j].tipo === 'vuoto' ? null : { tipo: 'vuoto', h: null, punta: V() }) : this.scegliPiedi(S.B, S.Tb, S.rif.su, i, w, false, p.vieta); this.piediNella(S); for (let j = 0; j < 2; j++) { const o = p.sc[j]; if (o) S.mettiPiede(j, o.tipo, o.h, o.punta, o.tipo === 'bandiera' ? .6 : 1); } } p.k = 3; return;
+      else { const sp = this.soloParete; if (M.stacca) this.soloParete = true; p.sc = p.vuoto ? [0, 1].map(j => this.piedi[j].fisso || this.piedi[j].tipo === 'vuoto' ? null : { tipo: 'vuoto', h: null, punta: V() }) : this.scegliPiedi(S.B, S.Tb, S.rif.su, i, w, false, p.vieta); this.soloParete = sp; this.piediNella(S); for (let j = 0; j < 2; j++) { const o = p.sc[j]; if (o) S.mettiPiede(j, o.tipo, o.h, o.punta, o.tipo === 'bandiera' ? .6 : 1); } } p.k = 3; return;
     }
     if (p.k === 3) {
       if ((p.n += S.passi(4)) < 24 && S.fermo < 5) return; const e = S.esito(); p.n = 0; const pm = [0, 1].map(j => e.piedi[j] && e.piedi[j].male > 8);
@@ -288,7 +288,7 @@ export class Arrampicatore {
       c.subVectors(st.p, h.w.o); const s = cl(c.dot(h.w.u) + (i ? -.16 : .16) * TG, .3, h.w.L - .3), f = Math.max(sporgenza(h.w, s, .9), sporgenza(h.w, s, h.pos.y < 2.2 ? 1.75 : 1.9)); st.p.copy(h.w.o).addScaledVector(h.w.u, s).addScaledVector(h.w.n, f + .36 * TG); st.p.y = pavimentoY(st.p.x, st.p.z); return null;
     }
     if (this.H[i].presa === h) return null; const Q = this.portata(i, h); if (!Q) return 'lontana';
-    this.inizia(i, h, Q.lancio, esito ?? Math.random() < Q.pr); return null;
+    this.inizia(i, h, Q.lancio, esito ?? Math.random() < Q.pr); this.mossa.stacca = this.soloOrdini && this.via !== null && !h.start && !this.soloTerra; return null;          // oltre la partenza: se i piedi li decide l'allenatore e sono ancora a terra, si staccano
   }
   // fasi: 0 guarda la presa · 1 sistema i piedi · 2 carica · 3 raggiungi
   inizia(i, h, lancio, riesce, svelta) {
@@ -338,11 +338,12 @@ export class Arrampicatore {
     const buona = m_.prove.find(q => q.male < 2 && q.S.scomode() < 1.8); if (!buona && m_.k < 6 && !(m_.k === 5 && (this.piedi[1 - i].tipo === 'vuoto' || m_.prove.some(q => q.male < 5 && q.S.ga[i].co < 2.6)))) return;
     m_.prove.sort((x, y) => (Math.max(0, x.male - 4) - Math.max(0, y.male - 4)) * 4 + x.costo - y.costo); const b_ = m_.prove[0]; this.mp = null;
     if (b_.male > 8 || b_.S.ga[i].co > 2.6 || b_.S.costo > 14) { this.ev.rifiuto(h.pos.y > this.bacino.y - .10 * TG ? 'piede_alto' : b_.f.err > .035 ? 'piede_lontano' : 'piede_scomodo', i, h); return; }
-    this.posa = b_.S; b_.S.tb = b_.S.tors; this.fila = []; if (b_.S.libero) this.staccaPiede(1 - i, -.25); this.muoviPiede(i, 'presa', h, p); P.dur = Math.max(P.dur, .42); P.fisso = true; P.saldo = 1.6; this.tPiano = .7;
+    this.posa = b_.S; b_.S.tb = b_.S.tors; this.fila = []; if (b_.S.libero) this.staccaPiede(1 - i, -.25); this.muoviPiede(i, 'presa', h, p); P.dur = Math.max(P.dur, .42); P.fisso = true; P.saldo = 1.6; this.tPiano = .7; for (const p of this.piedi) p.nT = 0;
     if (this.via !== null && h.blocco !== this.via && !this.neutra(h) && this.valida && !this.fatto) { this.valida = false; this.ev.altroColore(); }
   }
-  liberaPiedi() { for (const p of this.piedi) p.fisso = false; this.fila = []; this.mp = this.mp2 = null; }
-  cadi() {
+  liberaPiedi() { for (const p of this.piedi) { p.fisso = false; p.nT = 0; } this.fila = []; this.mp = this.mp2 = null; }
+  cadi(vera = false) { // vera = non l'ha deciso chi gioca
+    this.vera = vera && !this.fatto;
     this.liberaPiedi(); this.lascia(0); this.lascia(1); this.mossa = this.coda = this.meta = this.gessoT = null;
     if (this.modo === 'parete') { this.modo = 'aria'; this.vel.copy(this.vB).multiplyScalar(.6); if (this.w) this.vel.addScaledVector(this.w.n, .5); this.tA = 0; this.yA = this.bacino.y; }
   }
@@ -358,7 +359,7 @@ export class Arrampicatore {
       M.t += dt; const q = M.t;
       if (M.fase === 0) {                           // guarda la presa e prova con la mente la posizione di arrivo
         if (!M.si) { const r = this.pensa(M); if (r === 'si') M.si = true; else if (r) { this.mossa = null; this.coda = null; this.ev.rifiuto(r, M.i, M.h); } } else if (!M.pr) this.prepara(M);
-        if (M.si && M.pr && q > M.dur0) { M.fase = 1; M.t = 0; this.fila = []; if (M.h.w.campus) this.pianificaPiedi(this.bacino, M.i, M.h.w); else if (this.via !== null || this.piedi.every(p => p.tipo !== 'terra')) this.inFila(M.sc || [null, null]); }
+        if (M.si && M.pr && q > M.dur0) { if (M.stacca) this.soloParete = true; M.fase = 1; M.t = 0; this.fila = []; if (M.h.w.campus) this.pianificaPiedi(this.bacino, M.i, M.h.w); else if (this.via !== null || this.piedi.every(p => p.tipo !== 'terra')) this.inFila(M.sc || [null, null]); }
       } else if (M.fase === 1 && ((!this.fila?.length && this.piedi.every(p => p.t >= 1)) || M.t > 1.7)) { M.fase = 2; M.t = 0; this.fila = []; }
       else if (M.fase === 1) {}
       else if (M.fase === 2 && M.t <= M.dur2) this.bersaglio(2); else if (M.fase === 2) { M.fase = 3; M.t = 0; if (H[M.i].presa) this.lascia(M.i); M.da.copy(H[M.i].polso); M.dq.copy(H[M.i].quat); this.bersaglio(2); if (M.lancio) { q1.subVectors(M.h.pos, this.petto).setLength(1.5); this.vP.add(q1); this.vB.addScaledVector(q1, 1.1); } }
@@ -366,12 +367,12 @@ export class Arrampicatore {
         this.bersaglio(1); const t = Math.min(1, M.t / M.dur), k = campana((t - (M.lancio ? .28 : .1)) / (M.lancio ? .72 : .9)), P = M.P, X = H[M.i], B = this.B[M.i]; // prima si muove il corpo, poi la mano
         a.lerpVectors(M.da, P, k).addScaledVector(M.h.n, Math.sin(Math.PI * k) * (.05 + .10 * Math.min(1, M.da.distanceTo(P)))); this.spalla(M.i, _S); this.fuoriSpalla(M.i, a); b.subVectors(a, _S); if (b.length() > BRACCIO) a.copy(_S).addScaledVector(b.normalize(), BRACCIO);
         M.Qd = M.Qd || new T.Quaternion(); M.Qd.slerpQuaternions(M.dq, M.Q, liscio(cl(k * 1.2, 0, 1))); B.libero(this.Tp, _S, a, null, dt, false, M.Qd, M.posa.br[M.i].g, 4 * k * k); this.daiBraccio(M.i); X.forma = null; X.dita = M.dita = M.dita || [0, 0, 0, 0, 0]; const v = liscio(cl(k * 1.6 - .5, 0, 1)); for (let z = 0; z < 5; z++) M.dita[z] = [.22, .35, .22, .2, .1][z] * (1 - v) + M.posa.br[M.i].dita[z] * v * .82;
-        const dist = H[M.i].polso.distanceTo(P); if (t >= 1 && (dist < .05 || M.t > M.dur + .8)) { if (dist > .16 && M.riesce && !M.svelta) M.riesce = dist < .3; if (M.riesce) { this.afferra(M.i, M.h); this.mossa = null; this.posa = M.posa; M.posa.tb = M.posa.tors; this.tPiano = .15; if (M.lancio) { if (Math.max(0, -this.nS.y) > .18) { for (const p of this.piedi) if (!p.fisso) { p.tipo = 'vuoto'; p.presa = null; p.eta = -.45; } this.tPiano = .9; this.vB.addScaledVector(this.w.n, .9); } } } else { this.mossa = null; this.ev.scivola(M.i); this.cadi(); return; } }
+        const dist = H[M.i].polso.distanceTo(P); if (t >= 1 && (dist < .05 || M.t > M.dur + .8)) { if (dist > .16 && M.riesce && !M.svelta) M.riesce = dist < .3; if (M.riesce) { this.afferra(M.i, M.h); this.mossa = null; this.posa = M.posa; M.posa.tb = M.posa.tors; this.tPiano = .15; if (M.lancio) { if (Math.max(0, -this.nS.y) > .18) { for (const p of this.piedi) if (!p.fisso) { p.tipo = 'vuoto'; p.presa = null; p.eta = -.45; } this.tPiano = .9; this.vB.addScaledVector(this.w.n, .9); } } } else { this.mossa = null; this.ev.scivola(M.i); this.cadi(true); return; } }
       }
     } else if (this.coda?.length) { const q = this.coda.shift(), r = this.ordina(q.i, q.h); if (r) { this.coda = null; this.ev.rifiuto(r); } }
-    if (!this.attaccato && !this.mossa) { this.cadi(); return; }
+    if (!this.attaccato && !this.mossa) { this.cadi(true); return; }
     // la mano che teneva si è aperta prima che l'altra partisse: senza mani non si resta su, tranne un attimo in piedi su parete dritta. Se l'altra è già in volo e ha ancora forza può salvarsi
-    if (this.via !== null && this.mossa && !this.mossa.lancio && (this.mossa.fase < 3 || this.H[this.mossa.i].forza < .18) && !this.attaccato) { if ((this.tNo = (this.tNo || 0) + dt) > (this.nS.y > -.05 && this.piedi.every(p => p.fisso) ? 1.1 : .32)) { this.tNo = 0; this.cadi(); return; } } else this.tNo = 0;
+    if (this.via !== null && this.mossa && !this.mossa.lancio && (this.mossa.fase < 3 || this.H[this.mossa.i].forza < .18) && !this.attaccato) { if ((this.tNo = (this.tNo || 0) + dt) > (this.nS.y > -.05 && this.piedi.every(p => p.fisso) ? 1.1 : .32)) { this.tNo = 0; this.cadi(true); return; } } else this.tNo = 0;
     if (this.mp && !this.mossa) this.pensaPiede(dt);
     else if (this.mp2 && !this.mp && !this.mossa && this.piedi.every(p => p.t >= 1)) { const q = this.mp2, r = (this.mp2 = null, this.ordinaPiede(q.i, q.h)); if (r) this.ev.rifiuto(r, q.i, q.h); }
     const w = this.corpoAppeso(dt); if (!w) return; this.polsiSuPrese(dt); this.piediInParete(dt, w); this.maniLibere(dt);

@@ -11,9 +11,10 @@ const PASSI = {
     { testo: 'Trascina un dito sullo schermo per guardarti intorno', fatto: (o, m) => guardato(o, m) > .8 },
     { luce: '.t-carta .t-giallo', testo: o => o.tel.cq?.t === 'blocco' ? 'Hai scelto un blocco: premi «Arrampica»' : 'Guarda la parete e tocca una presa colorata', fatto: o => o.tel.modo === 'sala' },
     { luce: '[data-a=parti]', testo: o => `Premi «Parti»: ${o.nome} afferra le due prese di partenza`, fatto: o => inParete(o) && o.atl.via !== null },
-    { luce: '[data-a=parti]', testo: (o, m) => !inParete(o) ? 'Caduta! Succede sempre. Premi «Parti» e riprova' : m.n ? 'Così! Tocca ancora la presa più in alto' : 'Tocca una presa con il cerchio azzurro. La mano giusta si sceglie da sola', fatto: (o, m) => salite(o, m) >= 2 },
+    { luce: '[data-a=parti]', testo: (o, m) => !inParete(o) ? 'Caduta! Succede sempre. Premi «Parti» e riprova' : m.n ? 'Così! Tocca ancora la presa più in alto' : o.atl.soloOrdini && o.atl.piedi.every(P => P.tipo !== 'presa') ? 'Cerchi arancioni: i piedi. Toccane uno, poi tocca un cerchio azzurro per la mano' : 'Tocca una presa con il cerchio azzurro. La mano giusta si sceglie da sola', fatto: (o, m) => salite(o, m) >= 2 },
     { luce: '[data-a=parti]', testo: o => !inParete(o) ? 'Premi «Parti» e riprova il lancio' : 'Cerchio giallo a tratti: è lontana. Tieni il dito sulla presa e staccalo quando l’anello è nel verde', prima: (o, m) => { m.l = o.tel.nLanci; m.v = 0; }, fatto: (o, m, dt) => { if (o.tel.nLanci > m.l) return !o.atl.mossa && o.atl.modo !== 'aria'; m.v = inParete(o) && !o.atl.mossa && !o.tel.car && !o.tel.fatti.some(q => q[1] === 'lancio') ? m.v + dt : 0; return m.v > 4; } },
     { luce: '[data-a=gesso],[data-a=parti]', testo: o => !inParete(o) ? 'Premi «Parti» per tornare in parete' : 'Barra colorata: forza della mano. Barra bianca: magnesite. Quando cala premi «Magnesite»', fatto: gessoPreso },
+    { avanti: 'Avanti', luce: '.t-modo', testo: o => o.atl.soloOrdini ? 'I piedi li decidi tu. Se li vuoi automatici, quando sei a terra scegli «Automatici»' : 'I piedi si sistemano da soli. Vuoi deciderli tu? Quando sei a terra scegli «Decide l’allenatore»', fatto: (o, m, dt) => (m.t = (m.t || 0) + dt) > 9 },
     { ultimo: 'Ho capito', testo: 'Adesso sali fino al TOP. Con «Palestra» torni a camminare, nel menu trovi gare, esercizi e biliardino', fatto: o => !!o.tel.finito || o.tel.modo !== 'sala' },
   ],
   pc: [
@@ -23,6 +24,7 @@ const PASSI = {
     { testo: (o, m) => !inParete(o) ? 'Caduta! Succede sempre. Riparti dalle due prese PARTENZA' : 'Punta una presa bianca più in alto. Tasto sinistro: mano sinistra. Tasto destro: mano destra', fatto: (o, m) => salite(o, m) >= 2 },
     { testo: 'In alto vedi la forza delle mani e, in bianco, la magnesite. Premi X per prenderne altra', fatto: gessoPreso },
     { testo: 'Premi Spazio per lasciarti andare sul materasso', fatto: o => o.atl.modo === 'terra' },
+    { avanti: 'Avanti', testo: o => o.atl.soloOrdini ? 'I piedi li decidi tu: Maiusc + clic sull’appoggio. Con P tornano automatici' : 'I piedi si sistemano da soli. Vuoi deciderli tu? Premi P, poi Maiusc + clic sull’appoggio', fatto: (o, m, dt) => (m.t = (m.t || 0) + dt) > 9 },
     { ultimo: 'Ho capito', testo: 'Esc libera il mouse. B apre il cruscotto: gare, altezza, biliardino, allenamento', fatto: o => o.finestra() },
   ],
   vr: [
@@ -38,7 +40,7 @@ export class Lezione {
   constructor(el, io) { this.el = el; this.io = io; this.on = false; this.t1 = el.querySelector('.lN'); this.t2 = el.querySelector('.lT'); this.b = el.querySelector('.lP i'); this.a = el.querySelector('.lA'); this.a.onclick = () => this.avanti(); el.querySelector('.lC').onclick = () => this.fine(); addEventListener('keydown', e => { if (this.on && this.tipo === 'pc' && e.key === 'Enter' && !e.repeat && !document.querySelector('dialog[open]')) { e.preventDefault(); this.avanti(); } }); }
   avvia(tipo, ritardo = 0) { this.tipo = tipo; this.L = PASSI[tipo]; this.on = true; this.n = -1; this.rit = ritardo; this.ok = 0; this.ult = null; this.el.hidden = true; document.body.classList.add('lezione'); if (!ritardo) this.avanti(); }
   avanti() {
-    if (!this.on) return; if (++this.n >= this.L.length) return this.fine(); this.p = this.L[this.n]; this.m = {}; this.ok = 0; this.v = 0; this.ult = null; this.p.prima?.(this.io, this.m); this.t1.textContent = `Come si gioca · ${this.n + 1} di ${this.L.length}`; this.b.style.width = this.n / this.L.length * 100 + '%'; this.a.textContent = (this.p.ultimo || 'Salta') + (this.tipo === 'pc' ? ' (Invio)' : '');
+    if (!this.on) return; if (++this.n >= this.L.length) return this.fine(); this.p = this.L[this.n]; this.m = {}; this.ok = 0; this.v = 0; this.ult = null; this.p.prima?.(this.io, this.m); this.t1.textContent = `Lezione · ${this.n + 1} di ${this.L.length}`; this.b.style.width = this.n / this.L.length * 100 + '%'; this.a.textContent = (this.p.ultimo || this.p.avanti || 'Salta') + (this.tipo === 'pc' ? ' (Invio)' : '');
   }
   fine() { if (!this.on) return; this.on = false; this.el.hidden = true; document.body.classList.remove('lezione'); this.luce(null); this.io.finita(); }
   luce(q) { const L = q ? [...document.querySelectorAll(q)].filter(e => !e.closest('[hidden]')) : []; for (const e of document.querySelectorAll('.lampo')) if (!L.includes(e)) e.classList.remove('lampo'); for (const e of L) e.classList.add('lampo'); }
