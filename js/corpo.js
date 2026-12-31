@@ -1,12 +1,12 @@
 // MANI E ATLETA: forme generate da formule (nessun modello esterno), con scheletro per l'animazione.
-import * as T from '../lib/three.module.min.js?v=12';
-import { tela } from './mondo.js?v=12';
-import { L1, L2, G1, G2, Braccio, Gamba, amb, proporzioni, usa } from './anatomia.js?v=12';
-// Grafica originale della squadra: profilo di cime con tre prese, e il nome del gioco
+import * as T from '../lib/three.module.min.js?v=13';
+import { tela } from './mondo.js?v=13';
+import { LOGO } from './logo.js?v=13';
+import { L1, L2, G1, G2, Braccio, Gamba, amb, proporzioni, usa } from './anatomia.js?v=13';
+// Stampa della maglia: il logo del gioco. Se l'immagine non c'è, il nome scritto a lettere
 const stampaMaglia = () => tela(1024, 700, (x, W, H) => {
-  const o = '#f5a524'; x.strokeStyle = o; x.fillStyle = o; x.lineWidth = 40; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(270, 270); x.lineTo(430, 70); x.lineTo(530, 190); x.lineTo(620, 100); x.lineTo(760, 270); x.stroke();
-  for (const [a, b, r] of [[430, 250, 24], [530, 282, 17], [625, 232, 21]]) { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); }
-  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.font = '800 176px Arial,sans-serif'; x.fillText('PIETRO', W / 2, 408); x.font = '700 104px Arial,sans-serif'; x.fillText('arrampica cose', W / 2, 540); x.fillStyle = o; x.font = '800 74px Arial,sans-serif'; x.fillText('T E A M', W / 2, 648);
+  const L = LOGO.grande; if (L) { const h = H - 8, w = h * L.width / L.height; x.imageSmoothingQuality = 'high'; x.drawImage(L, (W - w) / 2, 4, w, h); return; }
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#f2c20c'; x.font = '800 210px Arial,sans-serif'; x.fillText('PIETRO', W / 2, 140); x.font = '800 140px Arial,sans-serif'; x.fillText('ARRAMPICA', W / 2, 340); x.font = '800 260px Arial,sans-serif'; x.fillText('COSE', W / 2, 560);
 });
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), _y = V(), _q1 = new T.Quaternion();
 

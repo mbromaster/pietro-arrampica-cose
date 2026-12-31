@@ -7,10 +7,10 @@
 //  · la mano segue un profilo di velocità a campana, la scapola si alza con il braccio, il tallone si alza se serve
 //  · la forza sulle mani viene dall'equilibrio dei momenti tra mani, piedi e baricentro
 //  · polso, gomito, spalla, anca, ginocchio e caviglia restano nei limiti del corpo umano (anatomia.js): se una posizione è scomoda si spostano petto, bacino e piedi
-import * as T from '../lib/three.module.min.js?v=12';
-import { distParete, sporgenza, puntoParete, tDaH, pavimentoY } from './mondo.js?v=12';
-import { TG, KL, KT, KM, PIEDE, SCHIENA, BRACCIO, TESO, GAMBA, PUNTA, Braccio, Gamba, Impugna, amb, misuraColonna, eccessiColonna, proporzioni, usa } from './anatomia.js?v=12';
-import { Posa, scapola, riferimento } from './posa.js?v=12';
+import * as T from '../lib/three.module.min.js?v=13';
+import { distParete, sporgenza, puntoParete, tDaH, pavimentoY } from './mondo.js?v=13';
+import { TG, KL, KT, KM, PIEDE, SCHIENA, BRACCIO, TESO, GAMBA, PUNTA, Braccio, Gamba, Impugna, amb, misuraColonna, eccessiColonna, proporzioni, usa } from './anatomia.js?v=13';
+import { Posa, scapola, riferimento } from './posa.js?v=13';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
 const a = V(), b = V(), c = V(), d = V(), e = V(), m = new T.Matrix4();
 const _A2 = V(), n_ = V(), s_ = V(), nn = V(), tp = V(), tb = V(), q1 = V(), q2 = V(), ind = V(), sx_ = V(), oP = V(), oB = V();
@@ -275,17 +275,20 @@ export class Arrampicatore {
   }
 
   // ---------------------------------------------------------- VISTA ALLENATORE: ordini
-  ordina(i, h) { // risposta: null = ok, altrimenti motivo
+  // quanto è lontana la presa h per la mano i: null = non ci arriva, lancio = serve un salto, pr = probabilità di tenerla
+  portata(i, h) {
+    usa(this.D); const O = this.H[1 - i].presa, dist = h.pos.distanceTo(O ? O.pos : this.petto), stat = (O ? 1.14 : .62) * TG, mx = stat + (O ? .41 : .33); if (dist > mx) return null;
+    const lancio = dist > stat, pr = lancio ? Math.max(.12, 1 - (dist - stat) / (mx - stat) * (.45 + .3 * h.q)) * (.55 + .45 * (O ? this.H[1 - i].forza : this.H[i].forza)) * (.8 + .2 * Math.min(1, this.H[i].gesso * 2)) * (.55 + .45 * (this.potenza ?? 1)) : 1; return { dist, lancio, pr };
+  }
+  ordina(i, h, esito) { // risposta: null = ok, altrimenti motivo. esito (solo telefono): il lancio riesce o no secondo chi gioca, non a caso
     usa(this.D);
     if (this.modo === 'aria' || this.att) return 'attendi'; if (this.mossa || this.meta) { (this.coda = this.coda || []).push({ i, h }); if (this.coda.length > 3) this.coda.shift(); return null; }
     if (this.modo === 'terra') {
       if (h.pos.y > .32 + 2.3 * TG + .30 * Math.max(0, 1 - TG) * 1.5) return 'alta'; const st = this.meta = { p: V().copy(h.pos), i, h, w: h.w };
       c.subVectors(st.p, h.w.o); const s = cl(c.dot(h.w.u) + (i ? -.16 : .16) * TG, .3, h.w.L - .3), f = Math.max(sporgenza(h.w, s, .9), sporgenza(h.w, s, h.pos.y < 2.2 ? 1.75 : 1.9)); st.p.copy(h.w.o).addScaledVector(h.w.u, s).addScaledVector(h.w.n, f + .36 * TG); st.p.y = pavimentoY(st.p.x, st.p.z); return null;
     }
-    if (this.H[i].presa === h) return null; const O = this.H[1 - i].presa, dist = h.pos.distanceTo(O ? O.pos : this.petto), stat = (O ? 1.14 : .62) * TG, mx = stat + (O ? .41 : .33);
-    if (dist > mx) return 'lontana';
-    const lancio = dist > stat, pr = lancio ? Math.max(.12, 1 - (dist - stat) / (mx - stat) * (.45 + .3 * h.q)) * (.55 + .45 * (O ? this.H[1 - i].forza : this.H[i].forza)) * (.8 + .2 * Math.min(1, this.H[i].gesso * 2)) * (.55 + .45 * (this.potenza ?? 1)) : 1;
-    this.inizia(i, h, lancio, Math.random() < pr); return null;
+    if (this.H[i].presa === h) return null; const Q = this.portata(i, h); if (!Q) return 'lontana';
+    this.inizia(i, h, Q.lancio, esito ?? Math.random() < Q.pr); return null;
   }
   // fasi: 0 guarda la presa · 1 sistema i piedi · 2 carica · 3 raggiungi
   inizia(i, h, lancio, riesce, svelta) {
@@ -367,6 +370,8 @@ export class Arrampicatore {
       }
     } else if (this.coda?.length) { const q = this.coda.shift(), r = this.ordina(q.i, q.h); if (r) { this.coda = null; this.ev.rifiuto(r); } }
     if (!this.attaccato && !this.mossa) { this.cadi(); return; }
+    // la mano che teneva si è aperta prima che l'altra partisse: senza mani non si resta su, tranne un attimo in piedi su parete dritta. Se l'altra è già in volo e ha ancora forza può salvarsi
+    if (this.via !== null && this.mossa && !this.mossa.lancio && (this.mossa.fase < 3 || this.H[this.mossa.i].forza < .18) && !this.attaccato) { if ((this.tNo = (this.tNo || 0) + dt) > (this.nS.y > -.05 && this.piedi.every(p => p.fisso) ? 1.1 : .32)) { this.tNo = 0; this.cadi(); return; } } else this.tNo = 0;
     if (this.mp && !this.mossa) this.pensaPiede(dt);
     else if (this.mp2 && !this.mp && !this.mossa && this.piedi.every(p => p.t >= 1)) { const q = this.mp2, r = (this.mp2 = null, this.ordinaPiede(q.i, q.h)); if (r) this.ev.rifiuto(r, q.i, q.h); }
     const w = this.corpoAppeso(dt); if (!w) return; this.polsiSuPrese(dt); this.piediInParete(dt, w); this.maniLibere(dt);

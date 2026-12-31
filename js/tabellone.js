@@ -1,8 +1,8 @@
 // TABELLONE di gara (si usa puntandolo), orologio sulla parete e orologio al polso
-import * as T from '../lib/three.module.min.js?v=12';
+import * as T from '../lib/three.module.min.js?v=13';
 const W = 1200, H = 800;
 export const mmss = t => { t = Math.max(0, Math.ceil(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = String(t % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
-const tela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.minFilter = T.LinearFilter; t.generateMipmaps = false; return { c, x: c.getContext('2d'), t }; };
+const tela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.minFilter = T.LinearFilter; t.generateMipmaps = false; return { c, x: c.getContext('2d', { willReadFrequently: true }), t }; };
 export class Tabellone {
   constructor(scene) {
     const k = tela(W, H); this.c = k.c; this.x = k.x; this.t = k.t; this.t.anisotropy = 4; this.g = new T.Group(); this.mesh = new T.Mesh(new T.PlaneGeometry(1.5, 1), new T.MeshBasicMaterial({ map: this.t })); this.mesh.position.set(0, 1.5, .026); const nero = new T.MeshPhongMaterial({ color: '#17191b', shininess: 30 }), sc = new T.Mesh(new T.BoxGeometry(1.58, 1.08, .045), nero), p1 = new T.Mesh(new T.BoxGeometry(.06, 1.0, .05), nero), p2 = p1.clone(), b1 = new T.Mesh(new T.BoxGeometry(.08, .03, .5), nero), b2 = b1.clone(); sc.position.y = 1.5; p1.position.set(-.55, .5, -.01); p2.position.set(.55, .5, -.01); b1.position.set(-.55, .015, 0); b2.position.set(.55, .015, 0); this.g.add(this.mesh, sc, p1, p2, b1, b2); this.g.visible = false; scene.add(this.g);

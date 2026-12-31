@@ -1,20 +1,22 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pietro arrampica cose · arrampicata VR</title>
-<meta name="description" content="Gioco di arrampicata boulder dal browser: in realtà virtuale con Meta Quest 3 oppure al computer con mouse e tastiera.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231b6b63'/><path d='M6 24 13 9l5 9 6-9' fill='none' stroke='%23efece4' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
-<link rel="stylesheet" href="stile.css?v=12">
+<meta name="description" content="Gioco di arrampicata boulder dal browser: in realtà virtuale con Meta Quest 3, al computer e dal telefono.">
+<meta name="theme-color" content="#16181a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Pietro">
+<link rel="icon" href="img/icona.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="img/icona-180.png">
+<script>/* su iPhone l'icona della schermata Home deve aprire l'indirizzo com'è, con la carriera dentro: lì il manifesto non si mette */ if (!(/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.json'; document.head.append(l); }</script>
+<link rel="stylesheet" href="stile.css?v=13">
 </head>
 <body>
 <div id="scena"></div>
 <main id="intro">
-  <h1>Pietro arrampica cose</h1>
-  <p class="sotto">Boulder in realtà virtuale con Meta Quest 3, oppure al computer. Allenati, sali 128 blocchi e fai le gare con il regolamento FASI.</p>
-  <div class="azioni"><button id="entra" class="primo" disabled>Entra in VR</button><button id="prova" disabled>Gioca dal PC</button><button id="apriOpz">Cruscotto</button><button id="apriCarr">Carriera</button></div>
+  <h1><img src="img/logo.webp" alt="Pietro arrampica cose" width="1216" height="952"></h1>
+  <p class="sotto">Boulder in realtà virtuale con Meta Quest 3, al computer o dal telefono. Allenati, sali 128 blocchi e fai le gare con il regolamento FASI.</p>
+  <div class="azioni"><button id="entra" class="primo" disabled>Entra in VR</button><button id="prova" disabled>Gioca dal PC</button><button id="telefono" disabled>Gioca dal telefono<small id="chiT"></small></button><button id="imparo" disabled>Come si gioca</button><button id="apriOpz">Cruscotto</button><button id="apriCarr">Carriera</button><button id="giocatore">Giocatore<span class="soloPC">: <b class="nomeG"></b></span></button><a id="guidaT" href="guida.html">Guida</a><p class="soloT">Hai un computer o un visore?</p></div>
   <p id="stato" role="status">Carico…</p>
-  <p class="ver">Versione 12 · 30 dicembre 2026</p>
+  <p class="ver">Versione 13 · 31 dicembre 2026</p>
   <table><caption>Comandi al PC</caption><tbody>
     <tr><th>Mouse</th><td>Guarda intorno. Esc libera il mouse e mette in pausa, un clic riprende</td></tr>
     <tr><th>Tasto sinistro o Q</th><td>Mano sinistra sulla presa puntata</td></tr>
@@ -50,8 +52,13 @@
 <p id="aiuto" aria-hidden="true">Clic: mani · Maiusc + clic: piedi · WASD: cammina · X: magnesite · Spazio: lascia · V: vista · Esc: menu</p>
 <div id="hudGara" hidden><span></span><strong></strong><span></span><button id="bAvanti"></button></div>
 <p id="messaggio" role="status" hidden></p>
+<section id="lezione" aria-live="polite" hidden><p class="lN"></p><button class="lC" aria-label="Chiudi la lezione">Chiudi</button><p class="lT"></p><button class="lA">Salta</button><div class="lP"><i></i></div></section>
 <dialog id="cruscotto" aria-label="Cruscotto"><header><h2>Cruscotto</h2><button id="chiudi">Chiudi</button></header><div id="opzioni"></div><p>Le scelte restano salvate in questo browser. La risoluzione si applica quando entri in VR: se il contatore scende sotto 72 fps, abbassala di un livello.</p></dialog>
-<dialog id="carriera" aria-label="Carriera"><header><h2>Carriera di Pietro</h2><button id="chiudiC">Chiudi</button></header><p>Livello attuale su strapiombo: <strong class="livello"></strong></p><div class="barre"></div><p class="giorno"></p><p>Campus: soprattutto potenza. Parete 40°: soprattutto dita. Blocchi in sala: resistenza. La velocità di crescita si sceglie nel cruscotto.</p><div class="scelte"><button id="dormi">Vai a dormire</button><button id="esporta">Esporta</button><button id="importa">Importa</button><button id="azzera">Azzera</button></div><input type="file" id="fileImporta" accept=".json,application/json" hidden><p class="esito" role="status"></p></dialog>
-<script type="module" src="js/main.js?v=12"></script>
+<dialog id="carriera" aria-label="Carriera"><header><h2>Carriera di <span class="nomeG">Pietro</span></h2><button id="chiudiC">Chiudi</button></header><p>Livello attuale su strapiombo: <strong class="livello"></strong></p><div class="barre"></div><p class="giorno"></p><p>Campus: soprattutto potenza. Parete 40°: soprattutto dita. Blocchi in sala: resistenza. La velocità di crescita si sceglie nel cruscotto.</p><div class="scelte"><button id="dormi">Vai a dormire</button><button id="esporta">Esporta</button><button id="importa">Importa</button><button id="azzera">Azzera</button><button id="cambiaG">Cambia giocatore</button></div><input type="file" id="fileImporta" accept=".json,application/json" hidden><p class="esito" role="status"></p></dialog>
+<dialog id="finTel" aria-label="Gioca dal telefono"><header><h2>Gioca dal telefono</h2><button id="chiudiTel">Chiudi</button></header><div class="qr"><canvas id="qr" aria-label="Codice QR con l’indirizzo del gioco"></canvas><div><p>Apri la fotocamera di un telefono Android o di un iPhone e inquadra il codice. Il gioco si apre nel browser, non c’è niente da installare.</p><label><input type="checkbox" id="conCarr" checked> <span>Porta anche la carriera di <span class="nomeG">Pietro</span></span></label><p>Oppure scrivi l’indirizzo: <strong id="indTel"></strong></p></div></div></dialog>
+<dialog id="finAltro" aria-label="Altri dispositivi"><header><h2 id="altTit"></h2><button id="chiudiAlt">Chiudi</button></header><p id="altTesto"></p><p><strong id="altInd"></strong></p></dialog>
+<dialog id="finArrivo" aria-label="Carriera in arrivo"><h2 id="arrTit"></h2><p id="arrTesto"></p><div class="scelte"><button id="arrSi" class="primo"></button><button id="arrNo">No, grazie</button></div></dialog>
+<dialog id="finGioc" aria-label="Chi gioca?"><header><h2></h2><button type="button" class="gChiudi">Chiudi</button></header><div class="gLista"></div><form autocomplete="off" hidden><label class="gCampo">Nome<input type="text" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label><div class="gSesso" role="group" aria-label="Uomo o donna"><button type="button" data-s="0">Uomo</button><button type="button" data-s="1">Donna</button></div><button type="submit" class="primo"></button><button type="button" class="gVia">Elimina</button></form><p class="gErr" role="status"></p><div class="gFondo"><button type="button" class="gPiu">Aggiungi</button><button type="button" class="gMod">Modifica</button></div><p class="nota">Ogni giocatore ha la sua carriera. Restano tutte su questo dispositivo.</p></dialog>
+<script type="module" src="js/main.js?v=13"></script>
 </body>
 </html>

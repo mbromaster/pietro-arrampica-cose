@@ -1,5 +1,5 @@
 // BILIARDINO GIOCABILE. Campo = stecche, pallina e avversario: solo conti, si prova anche senza visore. Biliardino = grafica, mani e mouse
-import * as T from '../lib/three.module.min.js?v=12';
+import * as T from '../lib/three.module.min.js?v=13';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), segno = x => x < 0 ? -1 : 1, caso = (a, b) => a + Math.random() * (b - a);
 // misure in metri: F piano di gioco, A asse delle stecche, fu e fw mezzo campo, hw mezzo mobile, porta mezza porta, R raggio della pallina, P dall'asse alla punta del piede, man centro della manopola
 export const MIS = { F: .775, A: .855, fu: .58, fw: .35, hw: .38, porta: .105, R: .017, P: .0755, man: .648, C: .92 };
@@ -108,7 +108,7 @@ export class Biliardino {
     mt.onBeforeCompile = s => { s.uniforms.stecche = { value: this.U }; s.vertexShader = 'attribute float stecca;uniform vec4 stecche[9];\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 st=stecche[int(stecca+.5)];float sA=sin(st.w),cA=cos(st.w);transformed=vec3(transformed.x*cA-transformed.y*sA,transformed.x*sA+transformed.y*cA,transformed.z)+st.xyz;'); };
     this.m = new T.Mesh(q.geo, mt); this.m.name = 'stecche'; this.m.position.set(q.x, q.Y, q.z); scene.add(this.m);
     // punteggio sulle testate, leggibile da tutti e due i lati: rossi a sinistra, blu a destra (visti dai rossi)
-    const k = document.createElement('canvas'); k.width = 256; k.height = 128; this.x = k.getContext('2d'); this.tx = new T.CanvasTexture(k); this.tx.colorSpace = T.SRGBColorSpace; const p = [], uv = [], ix = [];
+    const k = document.createElement('canvas'); k.width = 256; k.height = 128; this.x = k.getContext('2d', { willReadFrequently: true }); this.tx = new T.CanvasTexture(k); this.tx.colorSpace = T.SRGBColorSpace; const p = [], uv = [], ix = [];
     for (const [e, u0] of [[-1, 0], [1, .5]]) for (const f of [1, -1]) { const b = p.length / 3, cx = e * (fu + .072), cz = f * .19; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.push(cx + f * i * .043, MIS.C + .0142, cz - f * j * .043); uv.push(u0 + (i + 1) / 4, (j + 1) / 2); } ix.push(b, b + 1, b + 2, b, b + 2, b + 3); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); this.n = new T.Mesh(g, new T.MeshBasicMaterial({ map: this.tx })); this.n.name = 'punti biliardino'; this.n.position.copy(this.m.position); scene.add(this.n);
     let tu = 0; const { audio } = io, dist = () => Math.max(.25, 1.25 - this.d * .35);
@@ -151,7 +151,7 @@ export class Biliardino {
   aggiorna(dt, testa, attivo) {
     const q = this.q; this.d = Math.hypot(testa.x - q.x, testa.z - q.z); const qui = this.d < 2.6 && Math.abs(testa.y - q.Y - 1.2) < 1.35, c = this.campo; if (!qui) { if (this.qui) { this.lascia(); this.qui = false; this.io.vicino(false); } if ((this.via += dt) > 60 && c.punti[1] + c.punti[-1]) c.azzera(); return; }
     if (!this.qui) { this.qui = this.saluto = true; this.io.vicino(true); } this.via = 0; if (!attivo) return; this.t += dt;
-    if (this.d < 1.7 && this.saluto) { this.saluto = false; const vr = this.io.vr(), o = performance.now(); if (o - this.detto > 9e4) { this.detto = o; this.io.audio.parla(vr ? 'bil_ciao' : 'bil_ciao_pc'); } this.io.di(vr ? 'Biliardino: afferra una manopola, gira il polso e falla scorrere' : 'Biliardino: tieni premuto il mouse su una stecca. Destra e sinistra la gira, avanti e indietro la fa scorrere', 7); }
+    if (this.d < 1.7 && this.saluto && !this.dito) { this.saluto = false; const vr = this.io.vr(), o = performance.now(); if (o - this.detto > 9e4) { this.detto = o; this.io.audio.parla(vr ? 'bil_ciao' : 'bil_ciao_pc'); } this.io.di(vr ? 'Biliardino: afferra una manopola, gira il polso e falla scorrere' : 'Biliardino: tieni premuto il mouse su una stecca. Destra e sinistra la gira, avanti e indietro la fa scorrere', 7); }
     if (this.pc?.auto) { const m = this.scegli(); if (m !== this.pc.r) { const r = c.st[this.pc.r]; r.mano = false; r.lib = r.om; c.st[m].mano = true; c.st[m].fase = 0; this.pc.r = m; this.pc.phi = 0; } }
     if (this.pc && (this.pc.t = (this.pc.t || 0) + dt) > .15) { const r = c.st[this.pc.r]; r.th *= Math.exp(-dt * 4); this.pc.phi *= Math.exp(-dt * 4); }          // mouse fermo: gli omini tornano dritti
     // l'avversario gioca solo finché giochi tu: dopo 12 secondi senza mani sulle stecche si ferma

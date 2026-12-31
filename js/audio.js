@@ -3,7 +3,7 @@
 export class Audio2 {
   constructor() {
     this.voci = {}; this.dati = {};
-    fetch('audio/voci.bin?v=12').then(r => r.arrayBuffer()).then(b => { const n = new DataView(b).getUint32(0, true); let p = 4 + n; for (const [f, l] of JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))) { this.dati[f] = b.slice(p, p + l); p += l; } if (this.c) this.decodifica(); }).catch(() => {});
+    fetch('audio/voci.bin?v=13').then(r => r.arrayBuffer()).then(b => { const n = new DataView(b).getUint32(0, true); let p = 4 + n; for (const [f, l] of JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))) { this.dati[f] = b.slice(p, p + l); p += l; } if (this.c) this.decodifica(); }).catch(() => {});
   }
   decodifica() { for (const f in this.dati) if (!this.voci[f]) this.c.decodeAudioData(this.dati[f].slice(0)).then(b => this.voci[f] = b).catch(() => {}); }
   async avvia() {
@@ -16,6 +16,7 @@ export class Audio2 {
   volumi(s, v) { this.gs = s; this.gv = v; this.applica(); }
   applica() { if (this.c) { this.vS.gain.value = this.gs ?? .8; this.vV.gain.value = this.gv ?? 1; } }
   parla(id, forza) {
+    if (this.donna?.() && this.voci[id + '_d']) id += '_d';          // le frasi che al femminile cambiano
     if (!this.c || !this.voci[id] || !(this.gv ?? 1)) return; const t = this.c.currentTime;
     if (this.fine > t) { if (!forza) return; try { this.src.stop(); } catch {} }
     const s = this.src = this.c.createBufferSource(); s.buffer = this.voci[id]; s.connect(this.vV); s.start(); this.fine = t + s.buffer.duration + .1; return s.buffer.duration;

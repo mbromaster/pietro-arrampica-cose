@@ -1,6 +1,7 @@
 // ZONA DIETRO: parete da corda, pannello in legno, scala, soppalco, bancone e arredi (ispirata alle foto, senza marchi reali)
-import * as T from '../lib/three.module.min.js?v=12';
-import { creaArredi } from './arredi.js?v=12';
+import { LOGO } from './logo.js?v=13';
+import * as T from '../lib/three.module.min.js?v=13';
+import { creaArredi } from './arredi.js?v=13';
 const V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
 const hex = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 export function creaRetro({ g, Lotto, luce, tela, cartello, a, cem, pav, mat, piano, SOP, ZM, ZF, H, geoPresa, mPrese, COLORI, OST, OST2, SCALA, NUMERI, NOMECOL, rnd, tra, PARETI, CORSIE, LISTELLI, puntoParete, tDaH, profilo, suParete }) {
@@ -120,6 +121,6 @@ export function creaRetro({ g, Lotto, luce, tela, cartello, a, cem, pav, mat, pi
   // bacheca, armadietto, poltrone, parete bianca con grafica del gioco
   quadro(tex(700, 520, (x, W, h2) => { x.fillStyle = '#d9b98a'; x.fillRect(0, 0, W, h2); x.fillStyle = '#a8713f'; x.fillRect(34, 10, W - 68, h2 - 20); const f = (px, py, w, h, c, t, s = 24) => { x.fillStyle = c; x.fillRect(px, py, w, h); t.forEach((q, i) => testo(x, s, '#22282c', q, px + w / 2, py + 34 + i * (s + 8), 'center', i ? 400 : 800)); }; f(60, 34, 190, 190, '#fff', ['CORSI', 'bambini', 'adulti', 'agonismo'], 28); f(280, 30, 200, 150, '#fff', ['CERTIFICATO', 'MEDICO', 'obbligatorio'], 26); f(510, 40, 130, 210, '#fff', ['REGOLE', 'non sostare', 'sotto chi', 'arrampica'], 20); f(70, 270, 170, 210, '#cfe6da', ['USCITA', 'IN FALESIA', 'in primavera'], 24); f(290, 330, 220, 130, '#f3e08a', ['GARA SOCIALE', 'iscriviti qui'], 26); }), 1.9, 1.41, V(1.6, Y + 1.45, ZF - .03), V(0, 0, -1));
   arr.poltrona(.1, ZF - .39, 0); arr.poltrona(2.9, ZF - .39, 0); arr.poltrona(-5.61, 16.52, -Math.PI / 2, 2); arr.chiudi();
-  quadro(tex(1200, 620, (x, W, h2) => { x.clearRect(0, 0, W, h2); x.strokeStyle = '#17191b'; x.lineWidth = 34; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(90, 330); x.lineTo(300, 70); x.lineTo(430, 230); x.lineTo(560, 110); x.lineTo(740, 330); x.stroke(); x.fillStyle = '#ef6a1a'; for (const [u, v, r] of [[300, 300, 26], [440, 338, 19], [580, 280, 23]]) { x.beginPath(); x.arc(u, v, r, 0, 7); x.fill(); } testo(x, 118, '#17191b', 'Pietro arrampica cose', 600, 470); }), 3.3, 1.7, V(-5.975, Y + 1.55, 13.4), V(1, 0, 0));
+  quadro(tex(1000, 800, (x, W, h2) => { x.clearRect(0, 0, W, h2); x.fillStyle = '#16181a'; x.beginPath(); x.roundRect(0, 0, W, h2, 60); x.fill(); const L = LOGO.grande; if (L) { const q = 860; x.imageSmoothingQuality = 'high'; x.drawImage(L, (W - q) / 2, (h2 - q * L.height / L.width) / 2, q, q * L.height / L.width); } else testo(x, 96, '#f2c20c', 'Pietro arrampica cose', W / 2, h2 / 2); }), 2.2, 1.76, V(-5.975, Y + 1.55, 13.4), V(1, 0, 0));
   return { insegne, appigli, bil };
 }

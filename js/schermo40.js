@@ -1,12 +1,12 @@
 // SCHERMO della parete a 40 gradi: elenco dei blocchi, prese cerchiate, preferiti, creazione
-import * as T from '../lib/three.module.min.js?v=12';
-import { MURO } from './muro40.js?v=12';
-import { GRADI } from './carriera.js?v=12';
+import * as T from '../lib/three.module.min.js?v=13';
+import { MURO } from './muro40.js?v=13';
+import { GRADI } from './carriera.js?v=13';
 const W = 720, H = 1100, V = (x, y, z) => new T.Vector3(x, y, z), COL = ['#19c24a', '#2f7bff', '#ff2a22'], LET = 'ABCDEFGHIJK';
 const PRESA = new Map(MURO.prese.map(h => [h[0] + '_' + h[1], h]));
 export class Schermo40 {
   constructor(scene, car, az) {
-    this.car = car; this.az = az; this.c = document.createElement('canvas'); this.c.width = W; this.c.height = H; this.x = this.c.getContext('2d'); this.t = new T.CanvasTexture(this.c); this.t.colorSpace = T.SRGBColorSpace; this.t.anisotropy = 4; this.t.minFilter = T.LinearFilter; this.t.generateMipmaps = false;
+    this.car = car; this.az = az; this.c = document.createElement('canvas'); this.c.width = W; this.c.height = H; this.x = this.c.getContext('2d', { willReadFrequently: true }); this.t = new T.CanvasTexture(this.c); this.t.colorSpace = T.SRGBColorSpace; this.t.anisotropy = 4; this.t.minFilter = T.LinearFilter; this.t.generateMipmaps = false;
     const n = V(-.42, .10, -.9).normalize(), x = V(0, 1, 0).cross(n).normalize(), y = n.clone().cross(x), p = V(3.42, 1.62, 4.62), M = new T.Matrix4().makeBasis(x, y, n); this.mesh = new T.Mesh(new T.PlaneGeometry(.64, .978), new T.MeshBasicMaterial({ map: this.t })); this.mesh.quaternion.setFromRotationMatrix(M); this.mesh.position.copy(p).addScaledVector(n, .022);
     const nero = new T.MeshPhongMaterial({ color: '#17191b', shininess: 30 }), sc = new T.Mesh(new T.BoxGeometry(.70, 1.04, .04), nero), pal = new T.Mesh(new T.CylinderGeometry(.03, .03, 1.0, 12), nero), ba = new T.Mesh(new T.CylinderGeometry(.22, .24, .03, 24), nero); sc.quaternion.copy(this.mesh.quaternion); sc.position.copy(p); pal.position.copy(p).addScaledVector(n, -.04).setY(.72); ba.position.set(pal.position.x, .335, pal.position.z); scene.add(this.mesh, sc, pal, ba); this.mesh.updateMatrixWorld();
     this.ray = new T.Raycaster(); this.pag = 'inizio'; this.zone = []; this.su = -1; this.filtro = -1; this.gruppo = 0; this.riga = 0; this.sel = null; this.nuovo = null; this.dis = true; car.asc.push(() => this.dis = true);

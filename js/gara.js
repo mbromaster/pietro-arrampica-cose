@@ -1,9 +1,9 @@
 // GARA: turni, tempi, tentativi, giudice e classifiche. I numeri del regolamento sono in regole.js
-import * as T from '../lib/three.module.min.js?v=12';
-import { FORMATI, GARE, TAPPE, BREVI, ANNO, punti, somma, classifica, qualificati, creaAvversari, provaBlocco, caso, LIVELLI } from './regole.js?v=12';
-import { BLOCCHI_GARA } from './gareblocchi.js?v=12';
-import { Tabellone, mmss } from './tabellone.js?v=12';
-import { Rivale } from './rivale.js?v=12';
+import * as T from '../lib/three.module.min.js?v=13';
+import { FORMATI, GARE, TAPPE, BREVI, ANNO, punti, somma, classifica, qualificati, creaAvversari, provaBlocco, caso, LIVELLI } from './regole.js?v=13';
+import { BLOCCHI_GARA } from './gareblocchi.js?v=13';
+import { Tabellone, mmss } from './tabellone.js?v=13';
+import { Rivale } from './rivale.js?v=13';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), virg = x => x.toFixed(1).replace('.', ',');
 const ORD = ['', 'Primo', 'Secondo', 'Terzo'];
 export const GARE_NUOVE = () => ({ fatte: {}, migliori: {}, medaglie: [0, 0, 0], tappa: 0, corso: null });
@@ -17,7 +17,7 @@ export class Gara {
   constructor(io) { this.io = io; this.tab = new Tabellone(io.scene); this.s = null; this.attiva = false; this.tent = null; this.t = 0; this.conf = 0; this.lato = 1; }
   get durezza() { return this.attiva && this.s ? GARE[this.s.gara].dur : 1; }
   get F() { return FORMATI[GARE[this.s.gara].formato]; } get turno() { return this.F.turni[this.s.turno]; } get brevi() { return this.io.op.val('tempi') === 0; } get modo() { return this.io.op.val('rivali'); }   // 0 li vedo in finale, 1 classifica in diretta, 2 solo il mio punteggio
-  get nome() { return this.io.donna() ? 'Tu' : 'Pietro'; }
+  get nome() { return this.io.nome(); }
   dati(k = this.s.turno) { return GARE[this.s.gara].set[k].split('+').flatMap(n => BLOCCHI_GARA[this.s.ed][n]); }
   get io_() { return { nome: this.nome, pett: this.s.pett, esiti: this.s.miei, id: -1, io: true }; }
   atleti(k = this.s.turno) { return [...(this.s.vivi[k] || []).map(i => Object.assign(this.s.avv[i], { id: i })), this.io_]; }

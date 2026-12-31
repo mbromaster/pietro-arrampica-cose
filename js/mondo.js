@@ -1,11 +1,12 @@
 // SALA: pareti, materassi, soffitto, arredi, luci precalcolate, prese e blocchi.
 // Tutto è creato dal codice. Le luci sono "cotte" nei colori dei vertici: niente luci dinamiche sulla sala.
-import * as T from '../lib/three.module.min.js?v=12';
+import { LOGO } from './logo.js?v=13';
+import * as T from '../lib/three.module.min.js?v=13';
 
-import { MURO } from './muro40.js?v=12';
+import { MURO } from './muro40.js?v=13';
 export { MURO };
-import { creaRetro } from './retro.js?v=12';
-import { ALLESTIMENTI } from './allestimenti.js?v=12';
+import { creaRetro } from './retro.js?v=13';
+import { ALLESTIMENTI } from './allestimenti.js?v=13';
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const UP = V(0, 1, 0);
 export const MAT_H = 0.32;                       // altezza materassi
@@ -251,7 +252,7 @@ export function soloPrese(dati) { caricaBlocchi(dati); const L = []; BLOCCHI.for
 export const cella = (c, r) => r ? [8.1 + (c - 5) * .222, 1 + (r - .3) * .176 / 1.6] : [8.1 + (c - 5) * .222, c % 2 ? .82 : .6];
 export const LISTELLI = 9, CORSIE = [['listello', .30, .75, .024], ['listello', .80, 1, .036], ['cilindro', 1.30, 1, .085]];
 export function preseCampus() { const L = [], w = PARETI[3]; for (let k = 0; k < 3; k++) for (let n = 1; n <= LISTELLI; n++) for (const lato of [0, 1]) { const [tipo, s, kk] = CORSIE[k], h = datiPresa(3, s + (lato ? .11 : -.11), tDaH(w, s, 1.95 + (n - 1) * .2285), tipo, 1, 0); h.q = TIPI[tipo].q / kk; h.d = CORSIE[k][3]; h.campus = { k, n, lato }; delete h.P; L.push(h); } return L; }
-function creaPrese(gruppo, matPrese, na, gara) {
+function creaPrese(gruppo, matPrese, na, gara, uno) {          // uno = si monta un blocco solo (telefono): niente altre prese intorno
   seme = 777 + na * 1013;
   const lista = [], matr = new T.Matrix4(), occ = [];
   const libero = (p, d) => occ.every(o => o.pos.distanceTo(p) > d + o.r);
@@ -288,11 +289,11 @@ function creaPrese(gruppo, matPrese, na, gara) {
     b.targa = mig; for (const k of [-.18, 0, .18]) occ.push({ pos: mig.pos.clone().addScaledVector(mig.du, k), r: .13 });
   }
   // prese della foto che non fanno parte di un blocco
-  const foto = !gara && ALLESTIMENTI[na].extra; if (foto) for (const [wi, s, t, tipo, col, k, rot, interno] of foto) { const bi = BLOCCHI.findIndex(b => b.col === col && !interno && b.w === wi); metti(wi, s, t, tipo, col, { k, rot, interno, blocco: bi < 0 ? undefined : bi }); }
+  const foto = !gara && !uno && ALLESTIMENTI[na].extra; if (foto) for (const [wi, s, t, tipo, col, k, rot, interno] of foto) { const bi = BLOCCHI.findIndex(b => b.col === col && !interno && b.w === wi); metti(wi, s, t, tipo, col, { k, rot, interno, blocco: bi < 0 ? undefined : bi }); }
   // 2) altre prese della sala: solo colori fuori scala, così i blocchi si leggono bene
   const tinte = ['viola', 'rosa', 'acqua', 'arancio'];
   PARETI.forEach((w, wi) => {
-    if (gara || wi === 3 || w.dipinta || (foto && wi === 1)) return; const tab = wi === 2 ? 6.35 : 99;                         // da qui in poi: pannello di allenamento
+    if (gara || uno || wi === 3 || w.dipinta || (foto && wi === 1)) return; const tab = wi === 2 ? 6.35 : 99;                         // da qui in poi: pannello di allenamento
     for (let k = 0; k < 14; k++) {                             // volumi triangolari grigi: valgono per tutti i blocchi
       const s = tra(.5, Math.min(w.L, tab) - .5), t = tra(.6, 3.6), P = puntoParete(w, s, t); if (libero(P.pos, .34) && distAngolo(w, s, t)) metti(wi, s, t, 'volume', 'grigio', { k: tra(.8, 1.4) });
     }
@@ -328,7 +329,7 @@ function distAngolo(w, s, t) { // evita spigoli della parete e angoli della sala
 
 // ---------------------------------------------------------------- SCRITTE
 export function tela(w, h, disegna) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); disegna(x, w, h);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); disegna(x, w, h);
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function cartello(gruppo, tex, w, h, pos, z, su = UP) {
@@ -445,9 +446,8 @@ lato(6.8, 1.02, 6.8, 2.98, 22); lato(9.4, 1.02, 9.4, 2.98, 22); }
   // cartelli (nome inventato)
   const f = (x, s, c, t, px, py, al = 'left', w = 800) => { x.font = `${w} ${s}px "Arial Narrow",Arial,sans-serif`; x.fillStyle = c; x.textAlign = al; x.textBaseline = 'middle'; x.fillText(t, px, py); };
   const banner = tela(1024, 224, (x, w, h) => {
-    x.fillStyle = '#efece4'; x.fillRect(0, 0, w, h); x.fillStyle = '#1b6b63'; x.fillRect(0, 0, 214, h);
-    x.strokeStyle = '#efece4'; x.lineWidth = 22; x.lineCap = 'round'; x.beginPath(); x.moveTo(48, 168); x.lineTo(92, 58); x.lineTo(128, 122); x.lineTo(166, 58); x.stroke();
-    let cs = 90; do { x.font = `800 ${cs}px "Arial Narrow",Arial,sans-serif`; cs -= 2; } while (x.measureText('Pietro arrampica cose').width > 740); f(x, cs, '#1d1f21', 'Pietro arrampica cose', 246, 92); f(x, 38, '#5b5d5c', 'sala boulder immaginaria', 247, 168, 'left', 400);
+    x.fillStyle = '#16181a'; x.fillRect(0, 0, w, h); const L = LOGO.largo; if (L) { const q = h - 44; x.imageSmoothingQuality = 'high'; x.drawImage(L, 26, 22, q * L.width / L.height, q); } else f(x, 84, '#f2c20c', 'Pietro arrampica cose', 30, 112);
+    ['sala', 'boulder', 'immaginaria'].forEach((q, i) => f(x, 50, '#efece4', q, 700, 60 + i * 54, 'left', 600));
   });
   cartello(g, banner, 2.5, .55, V(.2, 5.0, -3.85), V(0, 0, 1));
   let ga = null; const mondo = { gruppo: g, prese: [], pareti: PARETI, n: -1, insegne: retro.insegne, bil: retro.bil };
@@ -457,9 +457,9 @@ lato(6.8, 1.02, 6.8, 2.98, 22); lato(9.4, 1.02, 9.4, 2.98, 22); }
     const l = new Lotto(), M = new T.Matrix4(); for (const [c, r, ruolo] of b.p) { const h = mondo.prese.find(q => q.muro && q.muro[0] === c && q.muro[1] === r); if (!h) continue; h.blocco = 99; h.start = ruolo === 0; h.top = ruolo === 2; const P = puntoParete(h.w, h.s, h.t), x = P.su.clone().cross(P.n), col = hex(LUCI[ruolo]), R = Math.max(.062, h.r * 1.15); M.makeBasis(x, P.su, P.n).setPosition(P.pos.clone().addScaledVector(P.n, .012)); l.agg(new T.RingGeometry(R, R + .013, 28), M, col, true); M.setPosition(P.pos.clone().addScaledVector(P.n, .014).addScaledVector(P.su, -R - .028)); l.agg(new T.CircleGeometry(.013, 14), M, col.map(v => v * 1.3 + .1), true); }
     gl = new T.Mesh(l.geo(), new T.MeshBasicMaterial({ vertexColors: true })); gl.matrixAutoUpdate = false; g.add(gl);
   };
-  mondo.allestisci = (na, gara) => {                       // smonta le prese vecchie e monta quelle nuove
+  mondo.allestisci = (na, gara, solo) => {                 // smonta le prese vecchie e monta quelle nuove. solo = numero dell'unico blocco da montare
     if (ga) { g.remove(ga); ga.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (o.material !== mPrese) { o.material.map?.dispose(); o.material.dispose(); } }); }
-    ga = new T.Group(); g.add(ga); caricaBlocchi(gara ? gara.dati : ALLESTIMENTI[na].blocchi); mondo.n = gara ? -1 : na; mondo.gara = gara || null; mondo.prese = creaPrese(ga, mPrese, na, gara); if (gara) return segniGara(gara);
+    ga = new T.Group(); g.add(ga); const uno = solo !== undefined; caricaBlocchi(gara ? gara.dati : uno ? [ALLESTIMENTI[na].blocchi[solo]] : ALLESTIMENTI[na].blocchi); mondo.n = gara ? -1 : na; mondo.solo = uno ? solo : -1; mondo.gara = gara || null; mondo.prese = creaPrese(ga, mPrese, Math.max(0, na), gara, uno); if (gara) return segniGara(gara);
     mondo.accendi(mondo.muro || null);
     BLOCCHI.forEach((b, bi) => {
       const t = tela(512, 200, (x, W, H2) => {
