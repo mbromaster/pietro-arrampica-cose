@@ -1,24 +1,24 @@
 // PIETRO ARRAMPICA COSE · fase 1 · avvio, comandi, viste, ciclo di gioco
-import * as T from '../lib/three.module.min.js?v=15';
-import { creaMondo, PARETI, BLOCCHI, ALLESTIMENTI, COLORI, SCALA, SALA, distParete, sporgenza, puntoParete, tDaH, pavimentoY, export_ostacoli as OST, ostacoliSopra as OSU, SOP, sullaScala, MAT_H, ARENA, inArena } from './mondo.js?v=15';
-import { Mano, Corpo, PELLI, MAGLIE, TAGLIO, SFUMA } from './corpo.js?v=15';
-import { Arrampicatore, quatMano } from './arrampicatore.js?v=15';
-import { Biliardino } from './biliardino.js?v=15';
-import { Comparsa, Ombre } from './comparse.js?v=15';
-import { Gara } from './gara.js?v=15';
-import { Carriera } from './carriera.js?v=15';
-import { Schermo40 } from './schermo40.js?v=15';
-import { Preparatore } from './allenatore.js?v=15';
-import { Audio2 } from './audio.js?v=15';
-import { Opzioni, cruscottoWeb, carrieraWeb, Pannello } from './cruscotto.js?v=15';
-import { Telefono, TOCCO, VISORE, arrivo, indirizzo } from './telefono.js?v=15';
-import { disegnaQR } from './qr.js?v=15';
-import { LOGO } from './logo.js?v=15';
-import { Lezione } from './lezione.js?v=15';
-import { Frasi } from './frasi.js?v=15';
-import { Arena } from './arena.js?v=15';
-import { MONDIALI } from './mondiali.js?v=15';
-import { Giocatori, finestraGiocatori, pulisciNome } from './giocatori.js?v=15';
+import * as T from '../lib/three.module.min.js?v=151';
+import { creaMondo, PARETI, BLOCCHI, ALLESTIMENTI, COLORI, SCALA, SALA, distParete, sporgenza, puntoParete, tDaH, pavimentoY, export_ostacoli as OST, ostacoliSopra as OSU, SOP, sullaScala, MAT_H, ARENA, inArena } from './mondo.js?v=151';
+import { Mano, Corpo, PELLI, MAGLIE, TAGLIO, SFUMA } from './corpo.js?v=151';
+import { Arrampicatore, quatMano } from './arrampicatore.js?v=151';
+import { Biliardino } from './biliardino.js?v=151';
+import { Comparsa, Ombre } from './comparse.js?v=151';
+import { Gara } from './gara.js?v=151';
+import { Carriera } from './carriera.js?v=151';
+import { Schermo40 } from './schermo40.js?v=151';
+import { Preparatore } from './allenatore.js?v=151';
+import { Audio2 } from './audio.js?v=151';
+import { Opzioni, cruscottoWeb, carrieraWeb, Pannello } from './cruscotto.js?v=151';
+import { Telefono, TOCCO, VISORE, arrivo, indirizzo } from './telefono.js?v=151';
+import { disegnaQR } from './qr.js?v=151';
+import { LOGO } from './logo.js?v=151';
+import { Lezione } from './lezione.js?v=151';
+import { Frasi } from './frasi.js?v=151';
+import { Arena } from './arena.js?v=151';
+import { MONDIALI } from './mondiali.js?v=151';
+import { Giocatori, finestraGiocatori, pulisciNome } from './giocatori.js?v=151';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), $ = i => document.getElementById(i);
 const op = new Opzioni(), audio = new Audio2(), car = new Carriera(() => op.val('crescita'), () => op.val('stanco') === 1), gio = new Giocatori(op, car); audio.donna = () => gio.donna;
@@ -118,7 +118,7 @@ function cambiaAllestimento() {
   });
 }
 // altezza del corpo: nella vista dall'esterno è quella scelta; nel visore, in prima persona, quella scelta oppure la propria
-const altezza = () => renderer.xr.isPresenting && S.vista === 'prima' && !op.val('altVR') ? S.vera : op.val('altezza') / 100;
+const altezza = () => renderer.xr.isPresenting && S.vista === 'prima' && !op.val('altVR') ? S.vera : Math.max(S.minH || 0, op.val('altezza') / 100);          // sui blocchi da Coppa del Mondo almeno 1,55 m, altrimenti le prese sono fuori portata
 function terraSubito() { atl.volo = atl.corsa = atl.dond = null; for (const k of C) { k.tieni = false; k.vic = null; } S.piediGiu = false; S.corsa = S.liscia = null; atl.lascia(0); atl.lascia(1); atl.mossa = atl.coda = atl.meta = atl.gessoT = atl.att = null; atl.modo = 'terra'; atl.aTerra(); for (const p of atl.piedi) { p.presa = null; p.tipo = 'terra'; p.t = 1; } S.aria = false; S.vel.set(0, 0, 0); S.terra = true; }
 function statura(n) {
   const H = altezza(), sc = renderer.xr.isPresenting && S.vista === 'prima' ? Math.min(1.9, Math.max(.55, H / S.vera)) : 1; if (Math.abs(atl.D.H - H) > .001 && atl.modo !== 'terra') { terraSubito(); if (atl.w) atl.pos.addScaledVector(atl.w.n, .35); atl.pos.y = pavimentoY(atl.pos.x, atl.pos.z); }
@@ -185,7 +185,7 @@ function vaiPrima() {
 const cambiaVista = () => { if (S.dopo || !S.pronto) return; if (!renderer.xr.isPresenting) return occhiPC(!S.occhi); S.vista === 'prima' ? vaiAllenatore() : vaiPrima(); };
 function posaBlocco(n, dietro = 0) { const B = BLOCCHI[n]; if (!B) return; const w = PARETI[B.w]; atl.w = w; atl.dir.copy(w.n); const p = V().copy(B.punto).addScaledVector(w.n, .28 + .34 * atl.D.s + dietro + sporgenza(w, B.prese[0][0], 1.6)); if (B.da) p.copy(w.o).addScaledVector(w.u, B.da[0]).addScaledVector(w.n, B.da[1] + (S.vista === 'prima' ? .25 : 0)); p.y = pavimentoY(p.x, p.z); atl.pos.copy(p); atl.att = null; if (S.occhi) { atl.pos.addScaledVector(w.n, .45); atl.libero.yaw = Math.atan2(w.n.x, w.n.z); } atl.assesta(); if (S.vista === 'prima') mettiTesta(p, B.da ? verso(p, B.lista[0].pos) : verso(V().copy(p).add(w.n), p), p.y); else posizionaAllenatore(); if (S.occhi && B.da) { atl.libero.yaw = mouse.y = verso(atl.pos, B.lista[0].pos); mouse.x = .10; testaOcchi(1); } for (const H of atl.H) { H.forza = 1; H.gesso = Math.max(.7, H.gesso); } }
 // ---------------------------------------------------------------- ARENA: blocchi da Coppa del Mondo, sul palco o in palestra
-function montaArena(k) { const dove = op.val('arena'), A = mondo.arena; if (!A.attiva || A.dove !== dove || (dove && A.solo !== k)) A.monta(MONDIALI, { dove, solo: k, tinta: A.attiva ? A.nT : undefined }); S.nA = k; S.zonaA = false; audio.folla(!dove); atl.mondo = mondo; for (const r of raggi) r.h = null; pulsantiBlocchi(); return dove ? 0 : k; }
+function montaArena(k) { const dove = op.val('arena'), A = mondo.arena; if (!A.attiva || A.dove !== dove || (dove && A.solo !== k)) A.monta(MONDIALI, { dove, solo: k, tinta: A.attiva ? A.nT : undefined }); S.nA = k; S.zonaA = false; audio.folla(!dove); atl.mondo = mondo; S.minH = 1.55; statura(op.val('atleta')); for (const r of raggi) r.h = null; pulsantiBlocchi(); return dove ? 0 : k; }
 // si torna in palestra: spariscono palco e volumi e si rimontano le prese dell'allestimento
 function fuoriArena() { if (!mondo.arena.attiva) return; audio.folla(false); mondo.allestisci(op.val('allest')); atl.mondo = mondo; for (const r of raggi) r.h = null; pulsantiBlocchi(); }
 function vaiArena(k) {
@@ -582,7 +582,7 @@ addEventListener('resize', () => { if (renderer.xr.isPresenting) return; camera.
 (async () => {
   const av = async s => { $('stato').textContent = s + '…'; await new Promise(r => setTimeout(r, 20)); };
   try {
-    await av('Carico la sala'); await LOGO.pronto; mondo = await creaMondo(scene, renderer, av); mondo.arena = new Arena(mondo, scene); mondo.arena.alSmonta = () => { audio.folla(false); arenaSu = false; $('bPalestra').hidden = true; $('allest').closest('.gruppo').hidden = false; }; mondo.allestisci(op.val('allest')); pulsantiBlocchi(); await av('Preparo l’atleta'); mani = [new Mano(0), new Mano(1)]; corpi = [new Corpo(false), new Corpo(true)]; mani.forEach(m => { m.colora(PELLI[1], 0, .3); scene.add(m.mesh); }); corpi.forEach(k => scene.add(...k.parti));
+    await av('Carico la sala'); await LOGO.pronto; mondo = await creaMondo(scene, renderer, av); mondo.arena = new Arena(mondo, scene); mondo.arena.alSmonta = () => { if (S.minH) { S.minH = 0; statura(op.val('atleta')); } audio.folla(false); arenaSu = false; $('bPalestra').hidden = true; $('allest').closest('.gruppo').hidden = false; }; mondo.allestisci(op.val('allest')); pulsantiBlocchi(); await av('Preparo l’atleta'); mani = [new Mano(0), new Mano(1)]; corpi = [new Corpo(false), new Corpo(true)]; mani.forEach(m => { m.colora(PELLI[1], 0, .3); scene.add(m.mesh); }); corpi.forEach(k => scene.add(...k.parti));
     comparse = [new Comparsa(scene, { id: 'barista', pos: V(5.5, SOP.y, 12.3), yaw0: -Math.PI / 2, giro: .7, raggio: 2.9, banco: true, bicchiere: true, donna: false, pelle: 1, maglia: '#2c4a3b', aspetto: { capelli: '#1c1614', passo: .018, volto: .0084 } }), new Comparsa(scene, { id: 'ingresso', pos: V(5.20, SOP.y, 15.88), yaw0: -Math.PI / 2, giro: .45, raggio: 3.2, banco: .885, donna: true, pelle: 0, maglia: '#ece7dc', aspetto: { capelli: '#6a4326', lunghi: true, pantaloni: '#31507e', passo: .0155, volto: .0078, braccia: .80, polso: .80 } })];
     const mister = new Comparsa(scene, { id: 'mister', pos: V(4.75, 0, 6.98), yaw0: Math.PI, giro: 1.1, raggio: 0, donna: false, pelle: 0, maglia: '#b3262a', aspetto: { capelli: '#5a4c40', passo: .018, volto: .0088 } }); comparse.push(mister); bil = new Biliardino(scene, mondo.bil, { audio, op, vibra, di: (t, s) => msg.di(t, s), vr: () => renderer.xr.isPresenting, vicino: v => { $('aiuto').textContent = v ? 'Tieni premuto e muovi il mouse · Sinistro: stecca puntata · Destro: la più vicina alla pallina · WASD: cammina · Esc: menu' : AIUTO_PC; } });
     schermo = new Schermo40(scene, car, { accendi, accesa: () => mondo.muro }); prep = new Preparatore(scene, { car, audio, msg, mondo, npc: mister, atl: () => atl, vista: () => S.vista });

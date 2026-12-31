@@ -1,9 +1,9 @@
 // GARA: turni, tempi, tentativi, giudice e classifiche. I numeri del regolamento sono in regole.js
-import * as T from '../lib/three.module.min.js?v=15';
-import { FORMATI, GARE, TAPPE, BREVI, ANNO, punti, somma, classifica, qualificati, creaAvversari, provaBlocco, caso, LIVELLI } from './regole.js?v=15';
-import { BLOCCHI_GARA } from './gareblocchi.js?v=15';
-import { Tabellone, mmss } from './tabellone.js?v=15';
-import { Rivale } from './rivale.js?v=15';
+import * as T from '../lib/three.module.min.js?v=151';
+import { FORMATI, GARE, TAPPE, BREVI, ANNO, punti, somma, classifica, qualificati, creaAvversari, provaBlocco, caso, LIVELLI } from './regole.js?v=151';
+import { BLOCCHI_GARA } from './gareblocchi.js?v=151';
+import { Tabellone, mmss } from './tabellone.js?v=151';
+import { Rivale } from './rivale.js?v=151';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), virg = x => x.toFixed(1).replace('.', ',');
 const ORD = ['', 'Primo', 'Secondo', 'Terzo'];
 export const GARE_NUOVE = () => ({ fatte: {}, migliori: {}, medaglie: [0, 0, 0], tappa: 0, corso: null });

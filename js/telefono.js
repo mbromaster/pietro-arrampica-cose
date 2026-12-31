@@ -1,12 +1,12 @@
 // TELEFONO: si gioca in piedi e con un dito, sempre dalla vista allenatore. Tutto quello che serve solo al telefono sta qui: PC e visore non lo usano.
-import * as T from '../lib/three.module.min.js?v=15';
-import { ALLESTIMENTI } from './allestimenti.js?v=15';
-import { BLOCCHI_GARA } from './gareblocchi.js?v=15';
-import { GARE, LIVELLI, punti, classifica, creaAvversari, provaBlocco, caso } from './regole.js?v=15';
-import { NOMI } from './carriera.js?v=15';
-import { COLORI, SCALA, PARETI, SOP } from './mondo.js?v=15';
-import { OPZ, nomeFile } from './cruscotto.js?v=15';
-import { disegnaQR } from './qr.js?v=15';
+import * as T from '../lib/three.module.min.js?v=151';
+import { ALLESTIMENTI } from './allestimenti.js?v=151';
+import { BLOCCHI_GARA } from './gareblocchi.js?v=151';
+import { GARE, LIVELLI, punti, classifica, creaAvversari, provaBlocco, caso } from './regole.js?v=151';
+import { NOMI } from './carriera.js?v=151';
+import { COLORI, SCALA, PARETI, SOP } from './mondo.js?v=151';
+import { OPZ, nomeFile } from './cruscotto.js?v=151';
+import { disegnaQR } from './qr.js?v=151';
 
 const UA = navigator.userAgent, IPAD = /Macintosh/.test(UA) && navigator.maxTouchPoints > 1, PROVA = new URLSearchParams(location.search).has('telefono');
 export const VISORE = /OculusBrowser|Quest|PicoBrowser|Wolvic/i.test(UA);
@@ -201,7 +201,7 @@ export class Telefono {
   pannello() { const t = this.io.atl.modo === 'terra' && !this.io.atl.meta && !this.vuole, s = this.s.sala, p = this.manuale; if (this.pTerra === t && this.pPiedi === p) return; this.pTerra = t; this.pPiedi = p; document.body.classList.toggle('piedi', p && !t); s.querySelector('.t-piedi').hidden = !p; s.querySelectorAll('.t-modo button').forEach((b, i) => b.setAttribute('aria-pressed', i === +p)); s.querySelector('.t-terra').hidden = !t; s.querySelector('.t-parete').hidden = t; s.querySelector('[data-a=scendi]').textContent = !t ? 'Scendi' : this.g ? 'Esci' : this.casa === 'giro' ? 'Palestra' : 'Blocchi'; this.misura(); }
   a_parti() { if (this.finito) return; this.vuole = true; this.chiudiFoglio(); this.parti(); this.pannello(); }
   parti() { // prima un po' di magnesite, poi le due prese di partenza
-    const A = this.io.atl; if (A.modo !== 'terra' || A.att || A.meta || A.gessoT) return; if (this.B.corsa && !(Math.min(A.H[0].gesso, A.H[1].gesso) < .5)) { this.vuole = false; this.riposa(); A.vaiVia(this.M[0]); this.io.msg.di('Tieni premuta la presa con il cerchio giallo e rilascia nel verde: parte la rincorsa', 5); return; } if (Math.min(A.H[0].gesso, A.H[1].gesso) < .5) { A.prendiGesso(); return; } this.vuole = false; this.riposa(); A.ordina(0, this.M[0]); A.ordina(1, this.M[1]);
+    const A = this.io.atl; if (A.modo !== 'terra' || A.att || A.meta || A.gessoT) return; if (this.B.corsa && !(Math.min(A.H[0].gesso, A.H[1].gesso) < .5)) { this.vuole = false; this.riposa(); A.vaiVia(this.M[0]); this.io.msg.di('Tieni premuta la presa con il cerchio giallo e rilascia nel verde: parte la rincorsa', 5); return; } if (Math.min(A.H[0].gesso, A.H[1].gesso) < .5) { A.prendiGesso(); return; } this.vuole = false; this.riposa(); const no = A.ordina(0, this.M[0]) || A.ordina(1, this.M[1]); if (no) this.io.rifiuta(no);
   }
   a_scendi() { const A = this.io.atl; if (this.finito) return; if (A.modo === 'parete') A.cadi(); else if (A.modo === 'terra' && !this.vuole && !A.meta) return this.a_menu(); this.vuole = false; if (A.meta) A.meta = A.coda = null; }
   a_gesso() { if (!this.io.atl.prendiGesso()) this.io.audio.no(); }
