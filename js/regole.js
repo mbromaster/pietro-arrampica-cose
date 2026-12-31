@@ -15,10 +15,10 @@ export const FORMATI = {
 export const LIVELLI = ['', 'facile', 'medio', 'difficile', 'molto difficile', 'estremo'];
 export const GARE = {
   regionale: { nome: 'Campionato regionale', formato: 'regionale', set: ['R1+R2', 'R3'], forza: [31, 11], liv: 1, dur: 1 },
-  giovanile: { nome: 'Coppa Italia giovanile', formato: 'giovanile', set: ['G1', 'G2'], forza: [51, 8], arena: true, liv: 2, dur: 1.25 },
-  coppa: { nome: 'Coppa Italia', formato: 'nazionale', set: ['C1', 'C2', 'C3'], forza: [60, 8], arena: true, liv: 3, dur: 1.4 },
-  campionato: { nome: 'Campionato Italiano', formato: 'nazionale', set: ['I1', 'I2', 'I3'], forza: [73, 7.5], arena: true, liv: 4, dur: 1.55 },
-  mondiale: { nome: 'Coppa del Mondo', formato: 'mondiale', set: ['M1', 'M2', 'M3'], forza: [82, 6], arena: true, mondo: true, liv: 5, dur: 1.6 },
+  giovanile: { nome: 'Coppa Italia giovanile', formato: 'giovanile', scena: 1, set: ['G1', 'G2'], forza: [51, 8], arena: true, liv: 2, dur: 1.25 },
+  coppa: { nome: 'Coppa Italia', formato: 'nazionale', scena: 1, set: ['C1', 'C2', 'C3'], forza: [60, 8], arena: true, liv: 3, dur: 1.4 },
+  campionato: { nome: 'Campionato Italiano', formato: 'nazionale', scena: 2, set: ['I1', 'I2', 'I3'], forza: [73, 7.5], arena: true, liv: 4, dur: 1.55 },
+  mondiale: { nome: 'Coppa del Mondo', formato: 'mondiale', scena: 3, set: ['M1', 'M2', 'M3'], forza: [82, 6], arena: true, mondo: true, liv: 5, dur: 1.6 },
 };
 export const TAPPE = [{ gara: 'regionale', serve: 8, testo: 'Entra tra i primi 8 per passare alla Coppa Italia' }, { gara: 'coppa', serve: 24, testo: 'Arriva in semifinale (primi 24) per passare al Campionato Italiano' }, { gara: 'campionato', serve: 8, testo: 'Entra in finale (primi 8) per andare in Coppa del Mondo' }, { gara: 'mondiale', serve: 3, testo: 'Punta al podio della Coppa del Mondo' }];
 export const BREVI = { riposo: 40, osserva: 45, raduno: 2400 };          // tempi accorciati: quelli sui blocchi restano veri

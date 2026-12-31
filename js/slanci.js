@@ -2,10 +2,10 @@
 //  · con due mani si arriva più lontano: spingono gambe e braccia insieme, poi il corpo vola come un sasso lanciato (parabola) e le mani arrivano insieme
 //  · con una mano si arriva meno lontano ma basta un appiglio piccolo
 //  · in rincorsa ogni passo ha un appoggio, un tempo di contatto e un breve volo; l'ultimo passo carica e trasforma la corsa in salto
-import * as T from '../lib/three.module.min.js?v=16';
-import { distParete, pavimentoY, sporgenza } from './mondo.js?v=16';
-import { TG, KL, SCHIENA, BRACCIO, GAMBA, PUNTA, PIEDE, usa } from './anatomia.js?v=16';
-import { Posa, scapola } from './posa.js?v=16';
+import * as T from '../lib/three.module.min.js?v=17';
+import { distParete, pavimentoY, sporgenza } from './mondo.js?v=17';
+import { TG, KT, KL, SCHIENA, BRACCIO, GAMBA, PUNTA, PIEDE, usa } from './anatomia.js?v=17';
+import { Posa, scapola } from './posa.js?v=17';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), cl = (x, l, h) => Math.max(l, Math.min(h, x)), liscio = t => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, campana = t => { t = cl(t, 0, 1); return t * t * t * (10 + t * (6 * t - 15)); };
 const a = V(), b = V(), c = V(), d = V(), g = V(), m = new T.Matrix4(), _S = V(), _H = V(), _q = new T.Quaternion(), _q2 = new T.Quaternion(), G = 9.8;
 const durata = (dy, dh) => cl(Math.max((-.35 + Math.sqrt(.1225 + 2 * G * Math.max(.04, dy))) / G, dh / 3.5), .30, .80);          // si arriva quasi fermi nel punto più alto
@@ -38,7 +38,8 @@ export const SLANCI = {
   // caricamento: prima giù e in fuori, a braccia tese, poi si tira e si spinge. Torna quanto spostare petto e bacino
   carica(M, tp, tb, w) {
     const q = cl(M.t / M.dur2, 0, 1), su = liscio((q - .60) / .40), giu = liscio(q / .52) * (1 - su); a.addVectors(M.hh[0].pos, M.hh[1].pos).multiplyScalar(.5).sub(this.petto); const l = cl(a.dot(w.u) / TG, -1, 1);
-    tp.addScaledVector(UP, (-.17 * giu + .20 * su) * TG).addScaledVector(w.n, (.09 * giu) * TG).addScaledVector(w.u, l * (-.08 * giu + .12 * su) * TG); tb.addScaledVector(UP, (-.25 * giu + .22 * su) * TG).addScaledVector(w.n, (.13 * giu + .03 * su) * TG).addScaledVector(w.u, l * (-.11 * giu + .12 * su) * TG);
+    tp.addScaledVector(UP, (-.17 * giu + .20 * su) * TG).addScaledVector(w.n, (.09 * giu) * TG).addScaledVector(w.u, l * (-.08 * giu + .12 * su) * TG); { const w0 = tp.dot(w.n); for (const z of [-.24, -.14, -.05, .05, .16, .30, .46]) { const D = distParete(w, b.copy(tp).addScaledVector(this.su, .385 * KT).addScaledVector(UP, z * TG * (z > 0 ? Math.min(1, q * 1.6) : 1 - su)), c); if (D < .15 * TG) tp.addScaledVector(w.n, Math.min(.34, .16 * TG - D)); } tb.addScaledVector(w.n, (tp.dot(w.n) - w0) * .5); }          // un volume sopra la testa: prima ci si sporge in fuori, poi si salta
+    tb.addScaledVector(UP, (-.25 * giu + .22 * su) * TG).addScaledVector(w.n, (.13 * giu + .03 * su) * TG).addScaledVector(w.u, l * (-.11 * giu + .12 * su) * TG);
   },
   // ---------------------------------------------------------- VOLO
   partiVolo({ S, hh, mani, riesce, err = 0 }) {
@@ -50,7 +51,7 @@ export const SLANCI = {
   aggVolo(dt) {
     const W = this.volo, H = this.H, S = W.S; W.t += dt; const t = Math.min(W.t, W.T), f = t / W.T, k = liscio(f); parabola(this.petto, W.P0, W.v, t); parabola(this.bacino, W.B0, W.vb, t); this.vP.copy(W.v).addScaledVector(UP, -G * t); this.vB.copy(W.vb).addScaledVector(UP, -G * t);
     this.qC.slerpQuaternions(W.qc0, S.qc, k); this.qB.slerpQuaternions(W.qb0, S.qb, k); this.dx.set(1, 0, 0).applyQuaternion(this.qC); this.su.set(0, 1, 0).applyQuaternion(this.qC); this.dxB.set(1, 0, 0).applyQuaternion(this.qB); this.suB.set(0, 1, 0).applyQuaternion(this.qB); this.tors = S.tors * k; this.incl = S.incl * k; this.nS.lerp(S.rif.n, k).normalize(); this.suS.lerp(S.rif.su, k).normalize();
-    for (let z = 0; z < 2; z++) { a.addVectors(this.su, this.suB).normalize(); b.subVectors(this.bacino, this.petto); const L = b.length() || 1; b.multiplyScalar(1 / L).addScaledVector(a, -.35).normalize(); this.bacino.copy(this.petto).addScaledVector(b, SCHIENA); for (const v of this.mondo.pareti) { let D = distParete(v, this.bacino, c); if (D < .15 * TG) this.bacino.addScaledVector(c, .15 * TG - D); D = distParete(v, this.petto, c); if (D < .17 * TG) this.petto.addScaledVector(c, .17 * TG - D); } }
+    for (let z = 0; z < 2; z++) { a.addVectors(this.su, this.suB).normalize(); b.subVectors(this.bacino, this.petto); const L = b.length() || 1; b.multiplyScalar(1 / L).addScaledVector(a, -.35).normalize(); this.bacino.copy(this.petto).addScaledVector(b, SCHIENA); for (const v of this.mondo.pareti) { let D = distParete(v, this.bacino, c); if (D < .15 * TG) this.bacino.addScaledVector(c, .15 * TG - D); D = distParete(v, this.petto, c); if (D < .17 * TG) this.petto.addScaledVector(c, .17 * TG - D); D = distParete(v, this.tC ? a.addVectors(this.petto, this.tC) : a.copy(this.petto).addScaledVector(this.su, .385 * KT), c); if (D < .135 * TG) this.petto.addScaledVector(c, .135 * TG - D); } }
     this.assi(); const st = .24; for (let i = 0; i < 2; i++) {          // le mani tirano fino all'ultimo, poi si aprono e vanno insieme verso la presa nuova
       const X = H[i], mia = W.mani.includes(i); if (X.presa && f < st) continue; if (X.presa) { this.lascia(i); W.da[i].copy(X.polso); W.dq[i].copy(X.quat); W.t1 = f; } this.spalla(i, _S); const s = i ? 1 : -1; if (!mia) { X.forma = null; X.dita = null; a.copy(this.petto).addScaledVector(this.dx, s * .34 * TG).addScaledVector(this.su, (-.16 + .10 * k) * TG).addScaledVector(this.Tp.Z, -.16 * TG); X.polso.lerp(a, 1 - Math.exp(-dt * 11)); this.manoLibera(i, dt); continue; }
       const f0 = W.t1 || 0, q = campana((f - f0) / (1 - f0) * 1.03), P = W.P[i]; a.lerpVectors(W.da[i], P, q).addScaledVector(W.w.n, Math.sin(Math.PI * q) * .10 * TG); this.fuoriSpalla(i, a); b.subVectors(a, _S); if (b.length() > BRACCIO) a.copy(_S).addScaledVector(b.normalize(), BRACCIO); (W.qd = W.qd || [new T.Quaternion(), new T.Quaternion()])[i].slerpQuaternions(W.dq[i], W.Q[i], liscio(q * 1.2)); this.B[i].libero(this.Tp, _S, a, null, dt, false, W.qd[i], S.br[i].g, 4 * q * q); this.daiBraccio(i); X.forma = null; X.dita = W.dita[i]; const v = liscio(q * 1.6 - .5); for (let z = 0; z < 5; z++) X.dita[z] = [.22, .35, .22, .2, .1][z] * (1 - v) + S.br[i].dita[z] * v * .85;

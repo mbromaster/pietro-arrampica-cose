@@ -1,24 +1,24 @@
 // PIETRO ARRAMPICA COSE · fase 1 · avvio, comandi, viste, ciclo di gioco
-import * as T from '../lib/three.module.min.js?v=16';
-import { creaMondo, PARETI, BLOCCHI, ALLESTIMENTI, COLORI, SCALA, SALA, distParete, sporgenza, puntoParete, tDaH, pavimentoY, export_ostacoli as OST, ostacoliSopra as OSU, SOP, sullaScala, MAT_H, ARENA, inArena } from './mondo.js?v=16';
-import { Mano, Corpo, PELLI, MAGLIE, TAGLIO, SFUMA } from './corpo.js?v=16';
-import { Arrampicatore, quatMano } from './arrampicatore.js?v=16';
-import { Biliardino } from './biliardino.js?v=16';
-import { Comparsa, Ombre } from './comparse.js?v=16';
-import { Gara } from './gara.js?v=16';
-import { Carriera } from './carriera.js?v=16';
-import { Schermo40 } from './schermo40.js?v=16';
-import { Preparatore } from './allenatore.js?v=16';
-import { Audio2 } from './audio.js?v=16';
-import { Opzioni, cruscottoWeb, carrieraWeb, Pannello } from './cruscotto.js?v=16';
-import { Telefono, TOCCO, VISORE, arrivo, indirizzo } from './telefono.js?v=16';
-import { disegnaQR } from './qr.js?v=16';
-import { LOGO } from './logo.js?v=16';
-import { Lezione } from './lezione.js?v=16';
-import { Frasi } from './frasi.js?v=16';
-import { Arena } from './arena.js?v=16';
-import { MONDIALI } from './mondiali.js?v=16';
-import { Giocatori, finestraGiocatori, pulisciNome } from './giocatori.js?v=16';
+import * as T from '../lib/three.module.min.js?v=17';
+import { creaMondo, PARETI, BLOCCHI, ALLESTIMENTI, COLORI, SCALA, SALA, distParete, sporgenza, puntoParete, tDaH, pavimentoY, export_ostacoli as OST, ostacoliSopra as OSU, SOP, sullaScala, MAT_H, ARENA, inArena } from './mondo.js?v=17';
+import { Mano, Corpo, PELLI, MAGLIE, TAGLIO, SFUMA } from './corpo.js?v=17';
+import { Arrampicatore, quatMano } from './arrampicatore.js?v=17';
+import { Biliardino } from './biliardino.js?v=17';
+import { Comparsa, Ombre } from './comparse.js?v=17';
+import { Gara } from './gara.js?v=17';
+import { Carriera } from './carriera.js?v=17';
+import { Schermo40 } from './schermo40.js?v=17';
+import { Preparatore } from './allenatore.js?v=17';
+import { Audio2 } from './audio.js?v=17';
+import { Opzioni, cruscottoWeb, carrieraWeb, Pannello } from './cruscotto.js?v=17';
+import { Telefono, TOCCO, VISORE, arrivo, indirizzo } from './telefono.js?v=17';
+import { disegnaQR } from './qr.js?v=17';
+import { LOGO } from './logo.js?v=17';
+import { Lezione } from './lezione.js?v=17';
+import { Frasi } from './frasi.js?v=17';
+import { Arena } from './arena.js?v=17';
+import { MONDIALI } from './mondiali.js?v=17';
+import { Giocatori, finestraGiocatori, pulisciNome } from './giocatori.js?v=17';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), $ = i => document.getElementById(i);
 const op = new Opzioni(), audio = new Audio2(), car = new Carriera(() => op.val('crescita'), () => op.val('stanco') === 1), gio = new Giocatori(op, car); audio.donna = () => gio.donna;
@@ -92,6 +92,7 @@ function cercaPresa(o, d) { let m = null, mp = 1e9; for (const h of mondo.prese)
 // ---------------------------------------------------------------- eventi
 let ultMag = -99, ultCede = -99, cadute = 0, tops = 0;
 const blk = n => n === 99 ? { nome: mondo.muro?.nome || 'Blocco' } : BLOCCHI[n];
+const coriandoli = n => { const B = mondo.arena.attiva && BLOCCHI[n]; if (B) mondo.arena.festa(PARETI[B.w].o.x + ARENA.L / 2); };
 const eventi = {
   presa(i, h) { if (telDice('presa', i, h)) return; if (h.campus) { const o = atl.H[1 - i].presa?.campus; if (o && h.campus.n > o.n) car.stimola(.08, .16 * (h.campus.n - o.n), 0); } else if (h.blocco === 99) car.stimola(.3, .12, .05); if (!inGara() && h.arena && h.zona && atl.via !== null && atl.valida && !S.zonaA) { S.zonaA = true; audio.zona(); mondo.arena.esulta(1.3); if (!mondo.arena.dove) { audio.applausi(1.4); audio.coro(1, 1, .035); } msg.di('Zona presa: 10 punti', 2.5); } audio.presa(); vibra(i, .65, 55); if (S.vista === 'prima' && atl.H[i].gesso > .12) nuv.sbuffa(atl.H[i].presa.pos, 5); }, lascia() { audio.lascia(); }, piede() { audio.piede(); }, passo() { audio.passo(); },
   scivola(i, h, lancio) {
@@ -101,7 +102,7 @@ const eventi = {
   },
   solo() {}, slancio() { audio.slancio(); vibra(0, .5, 60); vibra(1, .5, 60); },
   via(n) { if (telDice('via', n) || gara?.evento('via', n)) return; S.zonaA = false; audio.parla('via', true); msg.di(`${blk(n).nome}: ${blk(n).corsa ? 'via con la rincorsa' : 'partenza valida'}`); }, altroColore() { audio.no(); if (gara?.evento('altro')) return; audio.parla('altro_colore', true); msg.di('Presa di un altro colore: la salita non vale'); },
-  top(n) { if (telDice('top', n)) { for (const H of atl.H) if (H.presa) nuv.sbuffa(H.presa.pos, 24); return; } if (gara?.evento('top', n)) { car.stimola(.8, .8, 1); vibra(0, .8, 400); vibra(1, .8, 400); for (const H of atl.H) if (H.presa) nuv.sbuffa(H.presa.pos, 24); return; } audio.festa(); audio.parla(tops++ % 2 ? 'top2' : 'top', true); msg.di(mondo.arena.attiva && n !== 99 ? `Top! Blocco ${blk(n).num}, ${blk(n).nome}` : `Top! ${blk(n).nome} completato`, 5); if (mondo.arena.attiva) { mondo.arena.esulta(3); if (!mondo.arena.dove) { audio.applausi(3); audio.coro(1, 2.2, .06); } } n === 99 ? car.topMuro(mondo.muro) : mondo.arena.attiva ? car.topSala('M-' + BLOCCHI[n].num, 7) : car.topSala(`${mondo.n + 1}-${BLOCCHI[n].num}`, 1 + Object.keys(SCALA).indexOf(BLOCCHI[n].col)); vibra(0, .8, 400); vibra(1, .8, 400); nuv.sbuffa(atl.H[0].presa.pos, 30); nuv.sbuffa(atl.H[1].presa.pos, 30); },
+  top(n) { coriandoli(n); if (telDice('top', n)) { for (const H of atl.H) if (H.presa) nuv.sbuffa(H.presa.pos, 24); return; } if (gara?.evento('top', n)) { car.stimola(.8, .8, 1); vibra(0, .8, 400); vibra(1, .8, 400); for (const H of atl.H) if (H.presa) nuv.sbuffa(H.presa.pos, 24); return; } audio.festa(); audio.parla(tops++ % 2 ? 'top2' : 'top', true); msg.di(mondo.arena.attiva && n !== 99 ? `Top! Blocco ${blk(n).num}, ${blk(n).nome}` : `Top! ${blk(n).nome} completato`, 5); if (mondo.arena.attiva) { mondo.arena.esulta(3); if (!mondo.arena.dove) { audio.applausi(3); audio.coro(1, 2.2, .06); } } n === 99 ? car.topMuro(mondo.muro) : mondo.arena.attiva ? car.topSala('M-' + BLOCCHI[n].num, 7) : car.topSala(`${mondo.n + 1}-${BLOCCHI[n].num}`, 1 + Object.keys(SCALA).indexOf(BLOCCHI[n].col)); vibra(0, .8, 400); vibra(1, .8, 400); nuv.sbuffa(atl.H[0].presa.pos, 30); nuv.sbuffa(atl.H[1].presa.pos, 30); },
   atterra(k) { telDice('atterra', k); audio.tonfo(.5 + .5 * k); if (atl.vera && mondo.arena.attiva && !mondo.arena.dove) audio.coro(0, 1.1, .035); vibra(0, .8, 180); vibra(1, .8, 180); if (atl.vera && !tel?.es && frasi.caduta()) return; if (k > .3) audio.parla(cadute++ % 2 ? 'caduta2' : 'caduta'); },
   gesso(i, p) { audio.polvere(); vibra(i, .4, 120); nuv.sbuffa(p); }, rifiuto(r, i, h) { if (!telDice('rifiuto', r, i, h)) rifiuta(r); },
   piedeStaccato(i) { audio.lascia(); msg.di(`Piede ${i ? 'destro' : 'sinistro'} staccato: di’ dove rimetterlo`, 2.5); },
@@ -127,7 +128,7 @@ function statura(n) {
 }
 function applica(id) {
   if (!S.pronto) return; if (id === 'atleta' && inGara()) corpi.forEach(k => k.gara(true, gara.s.pett)); if (id === 'allest') return cambiaAllestimento(); if (id === 'arena') { if (mondo.arena.attiva && !S.tel && !inGara()) vaiArena(S.nA); return; } const n = op.val('atleta'), pe = PELLI[op.val('pelle')], ma = MAGLIE[op.val('maglia')];
-  if (['altezza', 'altVR'].includes(id)) return statura(op.val('atleta')); if (['atleta', 'pelle', 'maglia', undefined].includes(id)) { corpi.forEach((k, i) => { k.mostra(i === n && S.vista === 'allenatore', S.occhi); if (i === n) k.colora(pe, ma); }); statura(n); const vis = S.vista === 'prima'; TAGLIO.value = vis ? .115 : .034; SFUMA.value = vis ? .05 : .002; mani.forEach(m => m.gesso = -1); }
+  if (['altezza', 'altVR'].includes(id)) return statura(op.val('atleta')); if (['atleta', 'pelle', 'maglia', 'sopra', 'sotto', undefined].includes(id)) { corpi[n].vesti(op.val('sopra'), op.val('sotto')); corpi.forEach((k, i) => { k.mostra(i === n && S.vista === 'allenatore', S.occhi); if (i === n) k.colora(pe, ma); }); statura(n); const vis = S.vista === 'prima'; TAGLIO.value = vis ? .115 : .034; SFUMA.value = vis ? .05 : .002; mani.forEach(m => m.gesso = -1); }
   mondo.insegne.forEach((m, i) => m.visible = i === op.val('bar')); atl.fatica = op.val('fatica'); atl.soloOrdini = !!op.val('piedi') && S.vista === 'allenatore'; if (id === 'piedi') { if (atl.soloOrdini) { for (const P of atl.piedi) if (P.tipo === 'presa' && P.t >= 1) P.fisso = true; } else if (S.vista === 'allenatore') atl.liberaPiedi(); if (renderer.xr.isPresenting) msg.di(!op.val('piedi') ? 'I piedi si sistemano da soli' : S.vista === 'prima' ? 'Passa alla vista allenatore con il pulsante A: lì i piedi li decidi tu' : 'L’allenatore sei tu: i pulsanti laterali muovono i piedi', 5); } if (id === 'piedi' || id === undefined) $('bPiedi').textContent = op.val('piedi') ? 'Piedi: decide l’allenatore' : 'Piedi: automatici'; audio.volumi(op.val('suoni'), op.val('voce')); fpsP.m.visible = !!op.val('fps'); renderer.xr.setFoveation(op.val('bordi'));
   if (id === 'frasi' || id === undefined) { const n = frasi.accese; $('bFrasi').setAttribute('aria-checked', n); if (n) frasi.prepara(); if (id && n) audio.avvia().then(() => frasi.prova()); }
   if (id === 'hz' || id === undefined) { const s = renderer.xr.getSession(), h = op.val('hz'); if (s?.updateTargetFrameRate && s.supportedFrameRates && [...s.supportedFrameRates].includes(h)) s.updateTargetFrameRate(h).catch(() => {}); }
@@ -187,7 +188,7 @@ function posaBlocco(n, dietro = 0) { const B = BLOCCHI[n]; if (!B) return; const
 // ---------------------------------------------------------------- ARENA: blocchi da Coppa del Mondo, sul palco o in palestra
 function montaArena(k) { const dove = op.val('arena'), A = mondo.arena; if (!A.attiva || A.dove !== dove || (dove && A.solo !== k)) A.monta(MONDIALI, { dove, solo: k, tinta: A.attiva ? A.nT : undefined }); S.nA = k; S.zonaA = false; audio.folla(!dove); atl.mondo = mondo; S.minH = 1.55; statura(op.val('atleta')); for (const r of raggi) r.h = null; pulsantiBlocchi(); return dove ? 0 : k; }
 // gara in stile Coppa del Mondo: i blocchi del turno sul palco, oppure quello di adesso sulla parete da gara in palestra
-function montaGara(g) { const dove = op.val('arena'); mondo.arena.monta(g.dati, { dove, solo: 0, tinta: g.tinta, titolo: g.titolo }); S.zonaA = false; audio.folla(!dove); atl.mondo = mondo; S.minH = 1.55; statura(op.val('atleta')); pulsantiBlocchi(); if (S.menu) pan.disegna(); }
+function montaGara(g) { const dove = op.val('arena'); mondo.arena.monta(g.dati, { dove, solo: 0, tinta: g.tinta, titolo: g.titolo, scena: g.scena }); S.zonaA = false; audio.folla(!dove); atl.mondo = mondo; S.minH = 1.55; statura(op.val('atleta')); pulsantiBlocchi(); if (S.menu) pan.disegna(); }
 // si torna in palestra: spariscono palco e volumi e si rimontano le prese dell'allestimento
 function fuoriArena() { if (!mondo.arena.attiva) return; audio.folla(false); mondo.allestisci(op.val('allest')); atl.mondo = mondo; for (const r of raggi) r.h = null; pulsantiBlocchi(); }
 function vaiArena(k) {
@@ -211,7 +212,7 @@ let giu = null; const VUOTO = { dati: [], nome: '' };
 const garaIO = () => ({
   scene, op, car, atl: () => atl, mondo: () => mondo, blocchi: () => BLOCCHI, pareti: () => PARETI, pav: pavimentoY, donna: () => gio.donna, nome: () => gio.nome, fis: FIS, punto: (wi, s2, h) => puntoParete(PARETI[wi], s2, tDaH(PARETI[wi], s2, h)),
   corre: () => !!S.corsa && S.vista === 'prima', spazio: p => { if (inArena(p.x)) return Math.min(p.x - ARENA.x0, ARENA.x1 - p.x, ARENA.zM - p.z) - .5; let m = Math.min(p.x - SALA.x0, SALA.x1 - p.x, p.z - SALA.z0, 7 - p.z) - .5; for (const w of PARETI) m = Math.min(m, Math.abs(distParete(w, a.copy(p).setY(1.2))) - .7); for (const o of OST) if (Math.abs(p.x - o.x) < o.hx + .7 && Math.abs(p.z - o.z) < o.hz + .7) m = Math.min(m, -.5); return m; },
-  voce: (id, f) => audio.parla(id, f), di: (t, n) => msg.di(t, n), festa: () => { audio.festa(); audio.applausi(); if (mondo.arena.attiva) { mondo.arena.esulta(3); if (!mondo.arena.dove) audio.coro(1, 2.2, .06); } }, zona: () => audio.zona(), suono: t => ({ via: () => audio.segnale(), minuto: () => audio.minuto(), fine: () => audio.fineTempo(), tic: () => audio.tic() })[t](),
+  voce: (id, f) => audio.parla(id, f), di: (t, n) => msg.di(t, n), festa: () => { audio.festa(); audio.applausi(); if (mondo.arena.attiva) { mondo.arena.esulta(3); coriandoli(0); if (!mondo.arena.dove) audio.coro(1, 2.2, .06); } }, zona: () => audio.zona(), suono: t => ({ via: () => audio.segnale(), minuto: () => audio.minuto(), fine: () => audio.fineTempo(), tic: () => audio.tic() })[t](),
   dissolvi, terra: terraSubito, libera: () => { atl.soloParete = false; atl.recTerra = .05; }, riposa: () => { for (const H of atl.H) { H.forza = 1; H.gesso = Math.max(.7, H.gesso); } }, prima: () => S.vista === 'prima', giu: () => { atl.soloParete = false; for (const k of C) { k.tieni = false; k.vic = null; }          // il gioco ti ha fatto mollare: per riprendere riapri la mano e richiudila
     if (S.vista === 'prima') { atl.lascia(0); atl.lascia(1); if (!S.terra) stacca(false); } else atl.cadi(); },
   monta: g => { for (const q of raggi) q.h = null; if (g?.arena) { montaGara(g); return; } mondo.allestisci(op.val('allest'), g || undefined); atl.mondo = mondo; pulsantiBlocchi(); if (S.menu) pan.disegna(); }, davanti: (bi, d) => posaBlocco(bi, d), giocatore: mettiGiocatore,
@@ -409,7 +410,7 @@ function ombreTerra() {
   omb.via(); if (corpi[op.val('atleta')].mesh.visible) omb.corpo(tmpP, pavimentoY(atl.bacino.x, atl.bacino.z, atl.pos.y), atl.D?.s || 1); for (const k of comparse) if (k.vis) omb.corpo(k.p, k.pos.y, 1, true); if (giu?.att && giu.vis) omb.corpo(giu.p, giu.pos.y, 1, true);
   const R = gara?.rivale; if (R?.attivo) omb.corpo(R.p, pavimentoY(R.atl.bacino.x, R.atl.bacino.z), R.atl.D?.s || 1, true); omb.fine();
 }
-function disegnaAtleta() { const k = corpi[op.val('atleta')]; if (!k.mesh.visible) return; tmpP.bacino = atl.bacino; tmpP.petto = atl.petto; tmpP.dx = atl.dx; tmpP.su = atl.su; tmpP.dxB = atl.dxB; tmpP.suB = atl.suB; tmpP.tors = atl.tors; tmpP.terra = atl.modo !== 'parete'; tmpP.w = atl.w; tmpP.spalle = atl.spalle; for (let i = 0; i < 2; i++) atl.spalle[i].copy(atl.B[i].S); tmpP.sguardo = atl.sguardo; for (let i = 0; i < 2; i++) { tmpP.polsi[i] = atl.H[i].polso; tmpP.caviglie[i] = atl.piedi[i].pos; tmpP.punte[i] = atl.piedi[i].punta; tmpP.qmani[i] = atl.H[i].quat; tmpP.gomiti[i] = atl.H[i].gomito; tmpP.cer[i] = atl.B[i].cer; tmpP.ginocchia[i] = atl.Gb[i].K; tmpP.gin[i] = atl.Gb[i].g; } k.posa(tmpP); const y = pavimentoY(atl.bacino.x, atl.bacino.z), h = atl.bacino.y - y; ombraA.position.set(atl.bacino.x, y + .008, atl.bacino.z); ombraA.scale.setScalar(1 + h * .35); ombraA.material.uniforms.o.value = Math.max(.12, .6 - h * .16); }
+function disegnaAtleta() { const k = corpi[op.val('atleta')]; if (!k.mesh.visible) return; tmpP.bacino = atl.bacino; tmpP.petto = atl.petto; tmpP.dx = atl.dx; tmpP.su = atl.su; tmpP.dxB = atl.dxB; tmpP.suB = atl.suB; tmpP.tors = atl.tors; tmpP.terra = atl.modo !== 'parete'; tmpP.w = atl.w; tmpP.spalle = atl.spalle; for (let i = 0; i < 2; i++) atl.spalle[i].copy(atl.B[i].S); tmpP.sguardo = atl.sguardo; for (let i = 0; i < 2; i++) { tmpP.polsi[i] = atl.H[i].polso; tmpP.caviglie[i] = atl.piedi[i].pos; tmpP.punte[i] = atl.piedi[i].punta; tmpP.qmani[i] = atl.H[i].quat; tmpP.gomiti[i] = atl.H[i].gomito; tmpP.cer[i] = atl.B[i].cer; tmpP.ginocchia[i] = atl.Gb[i].K; tmpP.gin[i] = atl.Gb[i].g; } atl.libera(tmpP, 1 / 72); k.posa(tmpP); const y = pavimentoY(atl.bacino.x, atl.bacino.z), h = atl.bacino.y - y; ombraA.position.set(atl.bacino.x, y + .008, atl.bacino.z); ombraA.scale.setScalar(1 + h * .35); ombraA.material.uniforms.o.value = Math.max(.12, .6 - h * .16); }
 function disegnaSegni() { segni.forEach((m, i) => { const P = atl.piedi[i]; m.visible = S.vista === 'allenatore' && !!P.fisso && !!P.presa && !S.menu; if (m.visible) { m.position.copy(P.presa.pos).addScaledVector(P.presa.n, .05).addScaledVector(UP, -.11 - P.presa.r * .6); m.lookAt(testaW); } }); }
 // lo schermo della parete a 40 gradi si usa puntandolo, in entrambe le viste
 function toccaSchermo() {

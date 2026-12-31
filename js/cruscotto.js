@@ -1,11 +1,11 @@
 // CRUSCOTTO: opzioni condivise tra la pagina web e il pannello nel visore.
-import * as T from '../lib/three.module.min.js?v=16';
-import { NOMI } from './carriera.js?v=16';
-import { ALLESTIMENTI } from './allestimenti.js?v=16';
-import { BLOCCHI, COLORI } from './mondo.js?v=16';
-import { PELLI, MAGLIE } from './corpo.js?v=16';
-import { GARE, FORMATI, TAPPE, ANNO, LIVELLI } from './regole.js?v=16';
-import { MONDIALI } from './mondiali.js?v=16';
+import * as T from '../lib/three.module.min.js?v=17';
+import { NOMI } from './carriera.js?v=17';
+import { ALLESTIMENTI } from './allestimenti.js?v=17';
+import { BLOCCHI, COLORI } from './mondo.js?v=17';
+import { PELLI, MAGLIE } from './corpo.js?v=17';
+import { GARE, FORMATI, TAPPE, ANNO, LIVELLI } from './regole.js?v=17';
+import { MONDIALI } from './mondiali.js?v=17';
 // pag = pagina del cruscotto: gioca, gara, atleta, opzioni, carriera
 export const OPZ = [
   { id: 'allest', pag: 'gioca', nome: 'Allestimento', v: ALLESTIMENTI.map((a, i) => [`${i + 1}`, i]), titoli: ALLESTIMENTI.map(a => a.nome), def: 0 },
@@ -21,7 +21,8 @@ export const OPZ = [
   { id: 'altezza', pag: 'atleta', nome: 'Altezza', cursore: true, v: Array.from({ length: 19 }, (_, i) => [`${((120 + i * 5) / 100).toFixed(2).replace('.', ',')} m`, 120 + i * 5]), def: 12, nota: 'braccia, gambe, busto, mani e testa cambiano in proporzione' },
   { id: 'altVR', pag: 'atleta', nome: 'Altezza nel visore', v: [['Quella scelta', 1], ['La mia vera', 0]], def: 0, nota: 'solo in prima persona: la sala si vede dall’altezza scelta' },
   { id: 'pelle', pag: 'atleta', nome: 'Pelle', v: PELLI.map((c, i) => [`Pelle ${i + 1}`, i]), col: PELLI, def: 1 },
-  { id: 'maglia', pag: 'atleta', nome: 'Maglia', v: MAGLIE.map((c, i) => [i ? `Maglia ${i + 1}` : 'Maglia della squadra', i]), col: MAGLIE, def: 0 },
+  { id: 'sopra', pag: 'atleta', nome: 'Sopra', v: [['Maglietta', 0], ['Canottiera', 1]], def: 0 }, { id: 'sotto', pag: 'atleta', nome: 'Pantaloni', v: [['Lunghi', 0], ['Corti', 1]], def: 0 },
+  { id: 'maglia', pag: 'atleta', nome: 'Colore', v: MAGLIE.map((c, i) => [['Squadra', 'Arancio', 'Verde', 'Giallo', 'Bianco'][i], i]), col: MAGLIE, def: 0 },
   { id: 'crescita', pag: 'atleta', nome: 'Crescita', v: [['Equilibrata', 0], ['Veloce', 1], ['Realistica', 2]], def: 0, nota: 'con “Realistica” si migliora solo dormendo' },
   { id: 'ris', pag: 'opzioni', nome: 'Risoluzione', v: [['Molto bassa', .6], ['Bassa', .8], ['Media', 1], ['Alta', 1.2], ['Massima', 1.4]], def: 2, nota: 'cambia al prossimo ingresso in VR' },
   { id: 'bordi', pag: 'opzioni', nome: 'Nitidezza ai bordi', v: [['Leggera', 1], ['Media', .6], ['Piena', 0]], def: 1 },

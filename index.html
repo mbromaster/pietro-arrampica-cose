@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#16181a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Pietro">
 <link rel="icon" href="img/icona.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="img/icona-180.png">
 <script>/* su iPhone l'icona della schermata Home deve aprire l'indirizzo com'è, con la carriera dentro: lì il manifesto non si mette */ if (!(/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.json'; document.head.append(l); }</script>
-<link rel="stylesheet" href="stile.css?v=16">
+<link rel="stylesheet" href="stile.css?v=17">
 </head>
 <body>
 <div id="scena"></div>
@@ -16,7 +16,7 @@
   <p class="sotto">Boulder in realtà virtuale con Meta Quest 3, al computer o dal telefono. Allenati, sali 128 blocchi e fai le gare con il regolamento FASI.</p>
   <div class="azioni"><button id="entra" class="primo" disabled>Entra in VR</button><button id="prova" disabled>Gioca dal PC</button><button id="telefono" disabled>Gioca dal telefono<small id="chiT"></small></button><button id="imparo" disabled>Come si gioca</button><button id="apriOpz">Cruscotto</button><button id="apriCarr">Carriera</button><button id="giocatore">Giocatore<span class="soloPC">: <b class="nomeG"></b></span></button><button id="bFrasi" class="leva" role="switch" aria-checked="false"><span>Frasi motivazionali</span><i aria-hidden="true"></i></button><a id="guidaT" href="guida.html">Guida</a><p class="soloT">Hai un computer o un visore?</p></div>
   <p id="stato" role="status">Carico…</p>
-  <p class="ver">Versione 16 · 31 dicembre 2026</p>
+  <p class="ver">Versione 17 · 31 dicembre 2026</p>
   <table><caption>Comandi al PC</caption><tbody>
     <tr><th>Mouse</th><td>Guarda intorno. Esc libera il mouse e mette in pausa, un clic riprende</td></tr>
     <tr><th>Tasto sinistro o Q</th><td>Mano sinistra sulla presa puntata</td></tr>
@@ -60,6 +60,6 @@
 <dialog id="finAltro" aria-label="Altri dispositivi"><header><h2 id="altTit"></h2><button id="chiudiAlt">Chiudi</button></header><p id="altTesto"></p><p><strong id="altInd"></strong></p></dialog>
 <dialog id="finArrivo" aria-label="Carriera in arrivo"><h2 id="arrTit"></h2><p id="arrTesto"></p><div class="scelte"><button id="arrSi" class="primo"></button><button id="arrNo">No, grazie</button></div></dialog>
 <dialog id="finGioc" aria-label="Chi gioca?"><header><h2></h2><button type="button" class="gChiudi">Chiudi</button></header><div class="gLista"></div><form autocomplete="off" hidden><label class="gCampo">Nome<input type="text" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label><div class="gSesso" role="group" aria-label="Uomo o donna"><button type="button" data-s="0">Uomo</button><button type="button" data-s="1">Donna</button></div><button type="submit" class="primo"></button><button type="button" class="gVia">Elimina</button></form><p class="gErr" role="status"></p><div class="gFondo"><button type="button" class="gPiu">Aggiungi</button><button type="button" class="gMod">Modifica</button></div><p class="nota">Ogni giocatore ha la sua carriera. Restano tutte su questo dispositivo.</p></dialog>
-<script type="module" src="js/main.js?v=16"></script>
+<script type="module" src="js/main.js?v=17"></script>
 </body>
 </html>

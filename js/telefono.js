@@ -1,13 +1,13 @@
 // TELEFONO: si gioca in piedi e con un dito, sempre dalla vista allenatore. Tutto quello che serve solo al telefono sta qui: PC e visore non lo usano.
-import * as T from '../lib/three.module.min.js?v=16';
-import { ALLESTIMENTI } from './allestimenti.js?v=16';
-import { BLOCCHI_GARA } from './gareblocchi.js?v=16';
-import { forzaDi } from './gara.js?v=16';
-import { GARE, LIVELLI, punti, classifica, creaAvversari, provaBlocco, caso } from './regole.js?v=16';
-import { NOMI } from './carriera.js?v=16';
-import { COLORI, SCALA, PARETI, SOP } from './mondo.js?v=16';
-import { OPZ, nomeFile } from './cruscotto.js?v=16';
-import { disegnaQR } from './qr.js?v=16';
+import * as T from '../lib/three.module.min.js?v=17';
+import { ALLESTIMENTI } from './allestimenti.js?v=17';
+import { BLOCCHI_GARA } from './gareblocchi.js?v=17';
+import { forzaDi } from './gara.js?v=17';
+import { GARE, LIVELLI, punti, classifica, creaAvversari, provaBlocco, caso } from './regole.js?v=17';
+import { NOMI } from './carriera.js?v=17';
+import { COLORI, SCALA, PARETI, SOP } from './mondo.js?v=17';
+import { OPZ, nomeFile } from './cruscotto.js?v=17';
+import { disegnaQR } from './qr.js?v=17';
 
 const UA = navigator.userAgent, IPAD = /Macintosh/.test(UA) && navigator.maxTouchPoints > 1, PROVA = new URLSearchParams(location.search).has('telefono');
 export const VISORE = /OculusBrowser|Quest|PicoBrowser|Wolvic/i.test(UA);
@@ -124,7 +124,7 @@ export class Telefono {
   a_livbil(d, i) { this.io.op.metti('bil', i); this.disegna(); }
   p_pietro() {
     const io = this.io, d = io.car.d, o = io.op, bar = (n, x) => `<label>${n}<meter max="100" value="${x}"></meter><output>${Math.round(x)}</output></label>`, scelta = (id, n) => { const q = voce(id); return `<div class="t-opz"><h3>${n}</h3><div class="t-scelta" role="group" aria-label="${n}">${q.v.map((x, i) => `<button data-a="opz" data-o="${id}" data-i="${i}" aria-pressed="${o.i[id] === i}">${x[0]}</button>`).join('')}</div></div>`; }, al = voce('altezza');
-    return `<div class="t-chi"><h2>${io.gio.nome}<small>Giorno ${d.giorno} · livello su strapiombo ${io.car.grado()}</small></h2><button data-a="gioc">Giocatori</button></div><div class="t-barre">${['dita', 'potenza', 'resistenza'].map(k => bar(NOMI[k], d[k])).join('')}</div><button data-a="dormi" class="t-largo">Vai a dormire</button>${scelta('piedi', 'Piedi')}<p class="t-nota">Con «Decide l’allenatore» scegli tu dove va ogni piede. L’allenatore sei tu.</p>${scelta('fatica', 'Fatica')}<div class="t-opz"><h3>Altezza</h3><label class="t-cur"><input type="range" min="0" max="${al.v.length - 1}" value="${o.i.altezza}" data-o="altezza" aria-label="Altezza"><output>${al.v[o.i.altezza][0]}</output></label></div>${scelta('frasi', 'Frasi motivazionali')}<p class="t-nota">Quando cadi l’allenatore dice la sua: leggi la frase e senti la voce.</p><div class="t-opz"><h3>Audio</h3><div class="t-scelta" role="group" aria-label="Audio"><button data-a="audio" aria-pressed="${o.val('suoni') > 0}">${o.val('suoni') > 0 ? 'Acceso' : 'Spento'}</button></div></div><div class="t-opz"><h3>Carriera</h3><p class="t-nota">Ogni giocatore ha la sua, salvata su questo telefono. Per portarla su un altro telefono mostra il codice, per il PC manda il file.</p><div class="t-scelta"><button data-a="codice">Mostra il codice</button><button data-a="manda">Manda il file</button><button data-a="carica">Carica un file</button></div></div>`;
+    return `<div class="t-chi"><h2>${io.gio.nome}<small>Giorno ${d.giorno} · livello su strapiombo ${io.car.grado()}</small></h2><button data-a="gioc">Giocatori</button></div><div class="t-barre">${['dita', 'potenza', 'resistenza'].map(k => bar(NOMI[k], d[k])).join('')}</div><button data-a="dormi" class="t-largo">Vai a dormire</button>${scelta('piedi', 'Piedi')}<p class="t-nota">Con «Decide l’allenatore» scegli tu dove va ogni piede. L’allenatore sei tu.</p>${scelta('fatica', 'Fatica')}<div class="t-opz"><h3>Altezza</h3><label class="t-cur"><input type="range" min="0" max="${al.v.length - 1}" value="${o.i.altezza}" data-o="altezza" aria-label="Altezza"><output>${al.v[o.i.altezza][0]}</output></label></div>${scelta('sopra', 'Sopra')}${scelta('maglia', 'Colore')}${scelta('sotto', 'Pantaloni')}${scelta('frasi', 'Frasi motivazionali')}<p class="t-nota">Quando cadi l’allenatore dice la sua: leggi la frase e senti la voce.</p><div class="t-opz"><h3>Audio</h3><div class="t-scelta" role="group" aria-label="Audio"><button data-a="audio" aria-pressed="${o.val('suoni') > 0}">${o.val('suoni') > 0 ? 'Acceso' : 'Spento'}</button></div></div><div class="t-opz"><h3>Carriera</h3><p class="t-nota">Ogni giocatore ha la sua, salvata su questo telefono. Per portarla su un altro telefono mostra il codice, per il PC manda il file.</p><div class="t-scelta"><button data-a="codice">Mostra il codice</button><button data-a="manda">Manda il file</button><button data-a="carica">Carica un file</button></div></div>`;
   }
   a_gioc() { this.io.chiGioca(); }
   a_opz(d) { this.io.op.metti(d.o, +d.i); this.disegna(); }
@@ -185,7 +185,7 @@ export class Telefono {
   }
 
   // ---------------------------------------------------------- BLOCCHI: si monta un blocco solo, così sullo schermo piccolo si legge bene
-  monta(dg) { this.io.audio.folla(false); this.ar = -1; this.fuoriGiro(); const io = this.io, m = io.mondo; this.dg = dg || null; dg?.d.forza ? io.montaGara({ dati: [{ ...dg.d, num: this.g.n + 1 }], titolo: GARE[this.g.k].nome, tinta: this.g.seme % 6 }) : dg ? m.allestisci(0, { dati: [dg.d], nome: 'Gara veloce', sigla: '' }) : m.allestisci(this.na, null, this.k); io.atl.mondo = m; io.terraSubito(); io.posaBlocco(0); this.nuovo(); }
+  monta(dg) { this.io.audio.folla(false); this.ar = -1; this.fuoriGiro(); const io = this.io, m = io.mondo; this.dg = dg || null; dg?.d.forza ? io.montaGara({ dati: [{ ...dg.d, num: this.g.n + 1 }], titolo: GARE[this.g.k].nome, scena: GARE[this.g.k].scena, tinta: this.g.seme % 6 }) : dg ? m.allestisci(0, { dati: [dg.d], nome: 'Gara veloce', sigla: '' }) : m.allestisci(this.na, null, this.k); io.atl.mondo = m; io.terraSubito(); io.posaBlocco(0); this.nuovo(); }
   nuovo(n = 0) {
     const B = this.B = this.io.BLOCCHI[n]; this.nB = n; this.L = B.lista; this.M = B.lista.slice(0, B.mani); this.w = PARETI[B.w]; const s = this.L.map(h => h.s), y = this.L.map(h => h.pos.y); this.box = { s0: Math.min(...s), s1: Math.max(...s), y0: Math.min(...y), y1: Math.max(...y), n1: Math.max(...this.L.map(h => v1.subVectors(h.pos, this.w.o).dot(this.w.n))) }; this.cen = V(); for (const h of this.L) this.cen.add(h.pos); this.cen.multiplyScalar(1 / this.L.length); this.cen.y = (this.box.y0 + this.box.y1) / 2; this.ult = -1; this.tent = this.g?.t || 0; this.zona = this.g?.z || 0; if (this.g) this.g.t = this.g.z = 0; this.topT = 0; this.finito = 0; this.aperto = false; this.riposa(); this.cam.ok = false; this.titolo();
   }

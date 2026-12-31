@@ -7,11 +7,11 @@
 //  · la mano segue un profilo di velocità a campana, la scapola si alza con il braccio, il tallone si alza se serve
 //  · la forza sulle mani viene dall'equilibrio dei momenti tra mani, piedi e baricentro
 //  · polso, gomito, spalla, anca, ginocchio e caviglia restano nei limiti del corpo umano (anatomia.js): se una posizione è scomoda si spostano petto, bacino e piedi
-import * as T from '../lib/three.module.min.js?v=16';
-import { distParete, sporgenza, puntoParete, tDaH, pavimentoY } from './mondo.js?v=16';
-import { TG, KL, KT, KM, PIEDE, SCHIENA, BRACCIO, TESO, GAMBA, PUNTA, Braccio, Gamba, Impugna, amb, misuraColonna, eccessiColonna, proporzioni, usa } from './anatomia.js?v=16';
-import { Posa, scapola, riferimento } from './posa.js?v=16';
-import { SLANCI } from './slanci.js?v=16';
+import * as T from '../lib/three.module.min.js?v=17';
+import { distParete, sporgenza, puntoParete, tDaH, pavimentoY } from './mondo.js?v=17';
+import { TG, KL, KT, KM, PIEDE, SCHIENA, BRACCIO, TESO, GAMBA, PUNTA, Braccio, Gamba, Impugna, amb, misuraColonna, eccessiColonna, proporzioni, usa } from './anatomia.js?v=17';
+import { Posa, scapola, riferimento } from './posa.js?v=17';
+import { SLANCI } from './slanci.js?v=17';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
 const a = V(), b = V(), c = V(), d = V(), e = V(), m = new T.Matrix4();
 const _A2 = V(), n_ = V(), s_ = V(), nn = V(), tp = V(), tb = V(), q1 = V(), q2 = V(), ind = V(), sx_ = V(), oP = V(), oB = V();
@@ -25,6 +25,7 @@ const _P0 = V(), _P = V(), _S = V(), _A = V(), _An = V(), _H = V(), qx = new T.Q
 const ALTO = [[0, .80, .02, -.1], [.16, .46, .08, -.55], [.42, .26, .22, -.35], [.75, .125, .40, .42], [1.35, .125, .42, .30], [1.75, .26, .26, -.55], [2.15, .52, .10, -.62], [2.75, .945, 0, 0]];
 const BASSO = [[0, .88, 0, 0], [.18, .66, .09, -.38], [.65, .945, 0, 0]];
 
+const _lA = V(), _lO = V(), _lK = V(), _lR = V(), _lH = V(), ANG = [.12, .25, .4, .55, .75, .95, 1.2, 1.5, 1.9], TESTA = .135;          // TESTA: distanza minima tra il centro della testa e pareti o volumi
 export class Arrampicatore {
   constructor(mondo, eventi) {
     this.mondo = mondo; this.ev = eventi; this.modo = 'terra'; this.pos = V(-3, .32, .3); this.dir = V(1, 0, 0); this.fatica = 1; this.att = null; this.vel = V(); this.passo = 0; this.and = 0; this.meta = null; this.coda = null; this.mossa = null; this.gessoT = null; this.D = proporzioni(1.8); this.largo = .19; this.sp = .19; this.an = .09;
@@ -57,6 +58,20 @@ export class Arrampicatore {
     else if (h.blocco !== this.via && !this.neutra(h) && this.valida && !this.fatto) { this.valida = false; this.ev.altroColore(); }
   }
   lascia(i) { const H = this.H[i]; if (!H.presa) return; H.presa = null; H.blocco = false; H.forma = null; this.ev.lascia(i); }
+  // solo per il disegno: gomiti e ginocchia che finirebbero dentro un volume girano attorno al loro arto, la testa si scosta. Non tocca la fisica
+  libera(p, dt) {
+    const w = this.w, L = this.lib ||= { a: [0, 0, 0, 0], P: [V(), V(), V(), V()], h: [V(), V(), V(), V()], t: V() }; if (!w || this.modo === 'terra') { L.a.fill(0); L.t.set(0, 0, 0); p.scosta = this.tC = null; return; }
+    const giro = (n, A, C, K, h, r) => {
+      _lA.subVectors(C, A).normalize(); const O = _lO.copy(A).addScaledVector(_lA, _lK.subVectors(K, A).dot(_lA)), R = _lR.subVectors(K, O), prova = x => distParete(w, _lK.copy(R).applyAxisAngle(_lA, x).add(O)) - r; const D0 = prova(0); let m = 0;
+      if (D0 < 0 && R.length() > .02) { let md = D0; const s = L.a[n] < 0 ? -1 : 1; for (const x of ANG) { let ok = false; for (const z of [s, -s]) { const D = prova(x * z); if (D > md + .002) { md = D; m = x * z; } if (D >= 0) { ok = true; break; } } if (ok) break; } }
+      L.a[n] += (m - L.a[n]) * (1 - Math.exp(-dt * (Math.abs(m) > Math.abs(L.a[n]) ? 34 : 9))); if (Math.abs(L.a[n]) < .004) return null; L.P[n].copy(R).applyAxisAngle(_lA, L.a[n]).add(O); L.h[n].copy(h).applyAxisAngle(_lA, L.a[n]); return n;
+    };
+    for (let i = 0; i < 2; i++) { let n = giro(i, p.spalle[i], p.polsi[i], p.gomiti[i], p.cer[i], .040 * TG); if (n !== null) { p.gomiti[i] = L.P[n]; p.cer[i] = L.h[n]; } this.anca(i, _lH); n = giro(2 + i, _lH, p.caviglie[i], p.ginocchia[i], p.gin[i], .062 * TG); if (n !== null) { p.ginocchia[i] = L.P[n]; p.gin[i] = L.h[n]; } }
+    // centro vero della testa, che si gira e si alza per guardare: il corpo se ne ricorda per il fotogramma dopo
+    p.scosta = L.fn ||= c => { this.tC = (this.tC || V()).subVectors(c, this.petto); const D = distParete(this.w, c, _lO), q = TESTA * this.D.s, m = D < q - .02 ? Math.min(.10, q - .02 - D) : 0; return L.t.lerp(_lO.multiplyScalar(m), 1 - Math.exp(-(p.dtL || dt) * 24)); };
+  }
+  // chi sta in piedi davanti a un volume si tiene abbastanza in fuori da non averlo addosso: p si sposta in fuori finché corpo e testa sono liberi
+  spazio(p, w) { if (!w?.bozzi) return p; for (let k = 0; k < 24; k++) { let D = 9; for (const y of [.35, .75, 1.05, 1.30, 1.50, 1.66]) D = Math.min(D, distParete(w, _lK.copy(p).setY(p.y + y * TG)) - (y > 1.4 ? .15 : .19) * TG); if (D >= 0) break; p.addScaledVector(w.n, .04); } return p; }
   aTerra() { this.volo = this.corsa = this.dond = null; this.liberaPiedi(); this.soloParete = false; this.via = null; this.valida = true; this.fatto = false; this.tTop = 0; }
   regole(dt) {
     const [A, B] = this.H; if (this.via !== null && this.valida && !this.fatto && A.presa?.top && B.presa?.top && !this.mossa) { this.tTop += dt; if (this.tTop > .8) { this.fatto = true; this.ev.top(this.via); } } else this.tTop = 0;
@@ -76,7 +91,7 @@ export class Arrampicatore {
     for (let i = 0; i < 2; i++) {
       const H = this.H[i], h = H.presa; if (!h) { H.forza = Math.min(1, H.forza + dt * (this.modo === 'terra' ? this.recTerra ?? .4 : .06)); continue; }
       if (H.blocco && k === 0) continue;
-      const g = 1.45 - .75 * Math.min(1, H.gesso * 1.6), incl = h.tipo === 'svaso' ? 1 + Math.max(0, -h.n.y) : 1, cx = F / nh, calo = .138 * h.q * incl * Math.pow(cx, 1.25) * g * this.fatica * (this.preparazione ? this.preparazione(h) : 1);
+      const g = 1.45 - .75 * Math.min(1, H.gesso * 1.6), ny = (h.rn || h.n).y, app = this.piedi.some(P => P.t >= 1 && (P.tipo === 'presa' || P.tipo === 'muro' || P.tipo === 'terra')), incl = (h.tipo === 'svaso' ? 1 + Math.max(0, -h.n.y) : 1) * (1 - (app ? .84 : .35) * cl(ny / .13, 0, 1)),          /* in placca il peso sta sui piedi: le mani servono solo per l'equilibrio */ cx = F / nh, calo = .138 * h.q * incl * Math.pow(cx, 1.25) * g * this.fatica * (this.preparazione ? this.preparazione(h) : 1);
       H.gesso = Math.max(0, H.gesso - dt * .009 * k); H.t += dt;
       H.forza = calo < .0065 && this.fatica <= 1 ? Math.min(1, H.forza + dt * .012) : H.forza - dt * calo * k;      // su una presa comoda e ben in piedi si recupera
       if (H.forza <= 0) { H.forza = 0; this.ev.scivola(i, h); this.lascia(i); if (this.mossa?.i === i) this.mossa = null; }
@@ -167,7 +182,7 @@ export class Arrampicatore {
       } else { P.volo = false; if (uncino) P.punta.copy(P.presa.gT); G.appoggio(this.Tb, a, P.punta, _H, f0, dt, subito, gu); if (uncino) { G.limita(a, P.punta, P.presa.gD); G.chiudi(this.Tb, a, P.punta); } P.pos.copy(G.C); P.fi = G.fi * Math.PI / 180; if (!P.presa && !P.fisso && G.err > .006) { q1.subVectors(P.punta, G.C).setLength(PIEDE).add(G.C); P.punta.lerp(q1, Math.min(1, dt * 14)); if (!terra && distParete(w, P.punta) > .07) P.male = 9; } }
       // il ginocchio è dalla parte sbagliata e con il piede fermo non può girare: si rifà il passo sulla stessa presa
       if (gu && P.t >= 1 && !this.mossa && P.tipo !== 'terra' && G.costo > 3 && gu.co < G.costo * .45 && G.g.dot(gu.go) < .5) { if ((P.gx = (P.gx || 0) + dt) > .25) { const f = P.fisso; P.gx = 0; this.muoviPiede(i, P.tipo, P.presa, V().copy(P.punta)); P.dur = .44; P.fisso = f; if (f) P.saldo = 1.4; } } else P.gx = 0;
-      const L = P.pos.distanceTo(a), male = P.t >= 1 && (G.ecc > 9 || G.err > .03); P.male = male ? (P.male || 0) + dt : 0; P.saldo = P.fisso ? Math.max(0, (P.saldo || 0) - dt) : 0; const stacca = P.saldo > 0 && !this.mossa ? L > GAMBA + .16 * KL : L > GAMBA + .03 * KL || (P.t >= 1 && L < .22 * KL) || P.male > .45 || G.err > .10 || (P.male > .12 && ((!uncino && P.punta.y > a.y - .12 * KL) || G.err > .08));
+      const L = P.pos.distanceTo(a), male = P.t >= 1 && (G.ecc > 9 || G.err > .03); P.male = male ? (P.male || 0) + dt : 0; P.saldo = P.fisso ? Math.max(0, (P.saldo || 0) - dt) : 0; const stacca = P.saldo > 0 && !this.mossa ? L > GAMBA + .16 * KL : L > GAMBA + .03 * KL || (P.t >= 1 && L < .22 * KL) || P.male > .45 || (P.t >= 1 && G.ecc > 50) || G.err > .10 || (P.male > .12 && ((!uncino && P.punta.y > a.y - .12 * KL) || G.err > .08));
       if (P.t >= 1 && stacca) { if (P.fisso) { P.fisso = false; this.ev.piedeStaccato(i); } this.staccaPiede(i, .2); this.tPiano = Math.min(this.tPiano, .05); }
     }
     // un appoggio diventato scomodo non si subisce: si rifà il passo
@@ -199,7 +214,7 @@ export class Arrampicatore {
           if (L > mx) { b.multiplyScalar((L - mx) / L); P.add(b); B.addScaledVector(b, .75); } else if (!mv && L < .21 * TG) { b.multiplyScalar((L - .21 * TG) / Math.max(.05, L)); P.add(b); B.addScaledVector(b, .35); }
         }
         a.subVectors(B, P); const L = a.length() || 1; a.multiplyScalar(1 / L); const co = -a.dot(su); if (co < .80) a.addScaledVector(su, -(.80 - co) * 1.3).normalize(); q1.copy(P).addScaledVector(a, SCHIENA); if (testa) B.copy(q1); else { q2.subVectors(q1, B).multiplyScalar(.5); B.add(q2); P.sub(q2); }
-        for (const v of this.mondo.pareti) { let D = distParete(v, B, b); if (D < .140 * TG) B.addScaledVector(b, .140 * TG - D); if (!testa) { D = distParete(v, P, b); if (D < .175 * TG) P.addScaledVector(b, .175 * TG - D); } }
+        for (const v of this.mondo.pareti) { let D = distParete(v, B, b); if (D < .140 * TG) B.addScaledVector(b, .140 * TG - D); if (!testa) { D = distParete(v, P, b); if (D < .175 * TG) P.addScaledVector(b, .175 * TG - D); D = distParete(v, this.tC ? q1.addVectors(P, this.tC) : q1.copy(P).addScaledVector(su, .385 * KT), b); if (D < TESTA * TG) { if (b.y < -.2) b.addScaledVector(v.n, .9).normalize(); P.addScaledVector(b, TESTA * TG - D); } } }
         const pv = pavimentoY(B.x, B.z); if (B.y < pv + .17 * TG) B.y = pv + .17 * TG;
       }
       this.petto = op; this.bacino = ob;
@@ -296,7 +311,7 @@ export class Arrampicatore {
     if (this.modo === 'terra') {
       if (h.salto) return this.ordinaCorsa(h, false, i, esito);
       if (h.pos.y > .32 + 2.3 * TG + .30 * Math.max(0, 1 - TG) * 1.5) return 'alta'; const st = this.meta = { p: V().copy(h.pos), i, h, w: h.w };
-      c.subVectors(st.p, h.w.o); const s = cl(c.dot(h.w.u) + (i ? -.16 : .16) * TG, .3, h.w.L - .3), f = Math.max(sporgenza(h.w, s, .9), sporgenza(h.w, s, h.pos.y < 2.2 ? 1.75 : 1.9)); st.p.copy(h.w.o).addScaledVector(h.w.u, s).addScaledVector(h.w.n, f + .36 * TG); st.p.y = pavimentoY(st.p.x, st.p.z); return null;
+      c.subVectors(st.p, h.w.o); const s = cl(c.dot(h.w.u) + (i ? -.16 : .16) * TG, .3, h.w.L - .3), f = Math.max(sporgenza(h.w, s, .9), sporgenza(h.w, s, h.pos.y < 2.2 ? 1.75 : 1.9)); st.p.copy(h.w.o).addScaledVector(h.w.u, s).addScaledVector(h.w.n, f + .36 * TG); st.p.y = pavimentoY(st.p.x, st.p.z); this.spazio(st.p, h.w); return null;
     }
     if (this.H[i].presa === h) return null; const Q = this.portata(i, h); if (!Q) return 'lontana';
     this.inizia(i, h, Q.lancio, esito ?? Math.random() < Q.pr); this.mossa.stacca = this.soloOrdini && this.via !== null && !h.start && !this.soloTerra; return null;          // oltre la partenza: se i piedi li decide l'allenatore e sono ancora a terra, si staccano

@@ -1,6 +1,6 @@
 // GIOCATORI: nome, uomo o donna, aspetto. Ognuno ha la sua carriera, salvata a parte sullo stesso dispositivo
-import { OPZ } from './cruscotto.js?v=16';
-const K = 'pietro-giocatori', SUOI = ['atleta', 'altezza', 'pelle', 'maglia', 'piedi'], MAX = 8, chiave = id => id === '0' ? 'pietro-carriera' : 'pietro-carriera-' + id;
+import { OPZ } from './cruscotto.js?v=17';
+const K = 'pietro-giocatori', SUOI = ['atleta', 'altezza', 'pelle', 'maglia', 'sopra', 'sotto', 'piedi'], MAX = 8, chiave = id => id === '0' ? 'pietro-carriera' : 'pietro-carriera-' + id;
 export const pulisciNome = t => String(t || '').normalize('NFC').replace(/[^\p{L}\p{N} .'’-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14).trim();
 const uguali = (a, b) => a.toLocaleLowerCase('it') === b.toLocaleLowerCase('it');
 export class Giocatori {

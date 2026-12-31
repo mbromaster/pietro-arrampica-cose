@@ -1,9 +1,9 @@
 // GARA: turni, tempi, tentativi, giudice e classifiche. I numeri del regolamento sono in regole.js
-import * as T from '../lib/three.module.min.js?v=16';
-import { FORMATI, GARE, TAPPE, BREVI, ANNO, punti, somma, classifica, qualificati, creaAvversari, provaBlocco, caso, LIVELLI } from './regole.js?v=16';
-import { BLOCCHI_GARA } from './gareblocchi.js?v=16';
-import { Tabellone, mmss } from './tabellone.js?v=16';
-import { Rivale } from './rivale.js?v=16';
+import * as T from '../lib/three.module.min.js?v=17';
+import { FORMATI, GARE, TAPPE, BREVI, ANNO, punti, somma, classifica, qualificati, creaAvversari, provaBlocco, caso, LIVELLI } from './regole.js?v=17';
+import { BLOCCHI_GARA } from './gareblocchi.js?v=17';
+import { Tabellone, mmss } from './tabellone.js?v=17';
+import { Rivale } from './rivale.js?v=17';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), virg = x => x.toFixed(1).replace('.', ',');
 const ORD = ['', 'Primo', 'Secondo', 'Terzo'];
 export const forzaDi = d => d.forza ? { dt: d.forza[0], dz: d.forza[1] } : { dt: d[8], dz: d[9] };          // forza richiesta per il top e per la zona
@@ -45,7 +45,7 @@ export class Gara {
     else if (T_.modo === 'finale') { const p = s.pos[k - 1]; s.ord = [...s.vivi[k], -1].sort((a, b) => p[b] - p[a] || a - b); this.osserva(0); } else { this.prepara(0); this.io.voce('g_' + T_.id, true); }
   }
   // nelle gare in stile Coppa del Mondo sul palco ci sono anche gli altri blocchi del turno, uno per settore: quello di adesso è sempre il primo
-  monta(b) { const d = this.dati(); if (GARE[this.s.gara].arena) { const L = [{ ...d[b], num: b + 1 }]; d.forEach((q, i) => { if (!L.some(x => x.parete === q.parete)) L.push({ ...q, num: i + 1 }); }); return this.io.monta({ dati: L, arena: true, titolo: GARE[this.s.gara].nome, tinta: (this.s.seme + this.s.turno) % 6 }); } this.io.monta({ dati: [d[b]], nome: `${this.turno.nome}`, sigla: this.turno.id === 'finale' ? 'F' : this.turno.id === 'semifinale' ? 'S' : '' }); }
+  monta(b) { const d = this.dati(); if (GARE[this.s.gara].arena) { const L = [{ ...d[b], num: b + 1 }]; d.forEach((q, i) => { if (!L.some(x => x.parete === q.parete)) L.push({ ...q, num: i + 1 }); }); return this.io.monta({ dati: L, arena: true, scena: GARE[this.s.gara].scena, titolo: GARE[this.s.gara].nome, tinta: (this.s.seme + this.s.turno) % 6 }); } this.io.monta({ dati: [d[b]], nome: `${this.turno.nome}`, sigla: this.turno.id === 'finale' ? 'F' : this.turno.id === 'semifinale' ? 'S' : '' }); }
   // un blocco: 15 secondi di preparazione, poi il segnale
   prepara(b) { this.passaggio(() => { this.s.b = b; this.pulisci(); this.rivale?.vis(false); this.monta(b); this.davanti(0); this.vai('prepara', this.turno.prepara); }); }
   davanti(bi, dietro = 0) { // giocatore, tabellone, giudice e orologio attorno al blocco bi

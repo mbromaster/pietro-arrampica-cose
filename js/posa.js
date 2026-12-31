@@ -1,9 +1,9 @@
 // POSA: la posizione che un arrampicatore cerca da solo.
 // Date le prese di mani e piedi trova dove stanno meglio petto, bacino, schiena, gomiti e ginocchia, senza uscire dai limiti del corpo umano.
 // Lavora su un corpo di prova, poco alla volta a ogni fotogramma: quello disegnato lo segue con la sua inerzia.
-import * as T from '../lib/three.module.min.js?v=16';
-import { distParete, pavimentoY } from './mondo.js?v=16';
-import { TG, KL, KT, KM, SCHIENA, TESO, Braccio, Gamba, Impugna } from './anatomia.js?v=16';
+import * as T from '../lib/three.module.min.js?v=17';
+import { distParete, pavimentoY } from './mondo.js?v=17';
+import { TG, KL, KT, KM, SCHIENA, TESO, Braccio, Gamba, Impugna } from './anatomia.js?v=17';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), cl = (x, a, b) => Math.max(a, Math.min(b, x));
 const q = V(), r = V(), t = V(), H = V(), n_ = V(), M4 = new T.Matrix4();
 // variabili: petto (lungo la parete, in su, in fuori), imbardata, inclinazione, beccheggio del torace; torsione, piega laterale e flessione della schiena
@@ -73,7 +73,7 @@ export class Posa {
     // con un piede alto ci si siede in fuori: il bacino si stacca dalla parete per fare posto alla coscia
     let alto = 0; for (const a of X) if (a.tipo === 'presa' && !a.presa?.gancio) alto = Math.max(alto, cl(1.1 - (B.y - a.punta.y - .16 * KL) / (.34 * KL), 0, 1));
     D = distParete(w, B) / TG; if (D < .150) c += 30 * ((.150 - D) / .05) ** 2; else c += (np ? .75 : .25) * ((D - .175 - .16 * R.plac - .20 * alto - (np ? 0 : .06)) / .13) ** 2;
-    q.copy(P).addScaledVector(this.Tp.Y, .34 * KT); D = distParete(w, q) / TG; if (D < .135) c += 30 * ((.135 - D) / .05) ** 2;                                      // la testa non entra nella parete
+    q.copy(P).addScaledVector(this.Tp.Y, .385 * KT); D = distParete(w, q) / TG; if (D < .150) c += 30 * ((.150 - D) / .05) ** 2;                                      // la testa non entra nella parete
     let um = 0, nm = 0, up = 0; for (let i = 0; i < 2; i++) if (this.mani[i]) { um += this.mani[i].pos.dot(w.u); nm++; } um /= nm; if (np) { for (const a of X) if (a.tipo !== 'vuoto') up += a.punta.dot(w.u); up /= np; } else up = um;
     c += 1.0 * (((P.dot(w.u) - um) / TG - cl((up - um) / TG * .30, -.14, .14)) / .17) ** 2 + .8 * (((B.dot(w.u) - um) / TG - cl((up - um) / TG * .55, -.22, .22)) / .17) ** 2;      // equilibrio laterale
     for (const a of X) if (a.tipo === 'vuoto') { D = -this.Tb.Z.y; if (D > .12) c += .9 * ((D - .12) / .22) ** 2; }                                                    // gambe nel vuoto: il bacino ruota perché possano pendere

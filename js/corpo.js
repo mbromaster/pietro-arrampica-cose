@@ -1,8 +1,8 @@
 // MANI E ATLETA: forme generate da formule (nessun modello esterno), con scheletro per l'animazione.
-import * as T from '../lib/three.module.min.js?v=16';
-import { tela } from './mondo.js?v=16';
-import { LOGO } from './logo.js?v=16';
-import { L1, L2, G1, G2, Braccio, Gamba, amb, proporzioni, usa } from './anatomia.js?v=16';
+import * as T from '../lib/three.module.min.js?v=17';
+import { tela } from './mondo.js?v=17';
+import { LOGO } from './logo.js?v=17';
+import { L1, L2, G1, G2, Braccio, Gamba, amb, proporzioni, usa } from './anatomia.js?v=17';
 // Stampa della maglia: il logo del gioco. Se l'immagine non c'è, il nome scritto a lettere
 const stampaMaglia = () => tela(1024, 700, (x, W, H) => {
   const L = LOGO.grande; if (L) { const h = H - 8, w = h * L.width / L.height; x.imageSmoothingQuality = 'high'; x.drawImage(L, (W - w) / 2, 4, w, h); return; }
@@ -31,7 +31,7 @@ export function superficie(prim, passo, k, sfuma, { zona, tagli = [], fine = fal
     const c0 = [], c1 = []; for (let i = 0; i < 3; i++) { c0[i] = Math.max(0, Math.floor((q.lo[i] - m - lo[i]) / passo)); c1[i] = Math.min(n[i] - 1, Math.ceil((q.hi[i] + m - lo[i]) / passo)); } const kk = q.k ?? k;
     for (let z = c0[2]; z <= c1[2]; z++) for (let y = c0[1]; y <= c1[1]; y++) for (let x = c0[0]; x <= c1[0]; x++) { const i = x + nx * (y + ny * z), e = segDist(lo[0] + x * passo, lo[1] + y * passo, lo[2] + z * passo, q); if (q.op === -1) { if (-e > val[i] - kk) val[i] = -unisci(-val[i], e, kk); } else val[i] = unisci(val[i], e, kk); }
   }
-  const bordo = (x, y, z) => { let b = -9; for (const g of tagli) { inLocale(g, x, y, z); if (g.r && Math.hypot(_loc[(g.asse + 1) % 3], _loc[(g.asse + 2) % 3]) > g.r) continue; const v = (_loc[g.asse] + (g.pend ? g.pend * _loc[2] : 0) + (g.curva ? g.curva * _loc[2] * _loc[2] : 0) - g.v) * g.verso; if (v > b) b = v; } return b; };
+  const bordo = (x, y, z) => { let b = -9; for (const g of tagli) { inLocale(g, x, y, z); if (g.r && Math.hypot(_loc[(g.asse + 1) % 3], _loc[(g.asse + 2) % 3]) > g.r) continue; const v = (_loc[g.asse] + (g.pend ? g.pend * _loc[2] : 0) + (g.curva ? g.curva * _loc[2] * _loc[2] : 0) + (g.cx ? g.cx * _loc[0] * _loc[0] : 0) - g.v) * g.verso; if (v > b) b = v; } return b; };
   const val0 = tagli.length ? val.slice() : val; if (tagli.length) for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const i = x + nx * (y + ny * z); if (val[i] > .9) continue; const b = bordo(lo[0] + x * passo, lo[1] + y * passo, lo[2] + z * passo); if (b > val[i]) val[i] = b; }
   const id = new Int32Array(val.length).fill(-1), pos = [], idx = [], C = [0, 1, nx, nx + 1, nx * ny, nx * ny + 1, nx * ny + nx, nx * ny + nx + 1], E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
   for (let z = 0; z < nz - 1; z++) for (let y = 0; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++) {
@@ -151,6 +151,7 @@ export class Mano {
 Mano.F = { aperta: [.12, .18, .12, .1, 0], pugno: [1.1, 1.2, .8, .9, .3], pronta: [.3, .5, .3, .25, .1], giuga: [.72, 1.2, .75, .55, .4], anello: [.85, 1.25, .8, .8, .5], tacca: [.38, 1.42, .12, .75, .15], svaso: [.34, .42, .28, .2, .1], volume: [.28, .34, .24, .15, 0], pinza: [.5, .7, .5, 1.0, 1.1], listello: [.35, 1.35, .15, .5, .1], cilindro: [.62, .95, .6, .45, .2], piede: [.4, 1.4, .1, .7, .1] };
 
 // ---------------------------------------------------------------- ATLETA
+const _tC = V();
 export { L1, L2, G1, G2 };
 // ossa: quelle con "½" ruotano a metà tra due segmenti, così gomiti, ginocchia, anche e spalle non si schiacciano
 const BAC = 0, PET = 1, TES = 2, OM = 3, AV = 5, FE = 7, TI = 9, PI = 11, GOM = 13, GIN = 15, ANC = 17, SPA = 19, AVM = 21, AVD = 23, VIT = 25, COL = 26, NOSSA = 27;
@@ -168,7 +169,7 @@ export class Corpo {
       const Rf = RZ(s * ABD).multiply(RX(FLA)), Rt = RZ(s * ABD).multiply(RX(FLA - FLG)), K = V(0, -G1, 0).applyMatrix4(Rf).add(V(s * an, .95, 0)), Cv = V(0, -G2, 0).applyMatrix4(Rt).add(K), q = new T.Quaternion().slerp(new T.Quaternion().setFromRotationMatrix(Rf), .5); R[FE + o] = POS(s * an, .95, 0).multiply(Rf); R[ANC + o] = new T.Matrix4().makeRotationFromQuaternion(q).setPosition(s * an, .95, 0); R[GIN + o] = POS(K.x, K.y, K.z).multiply(RZ(s * ABD)); R[TI + o] = POS(K.x, K.y, K.z).multiply(Rt); R[PI + o] = POS(Cv.x, Cv.y, Cv.z).multiply(Rt); }
     this.ossa = R.map(() => { const b = new T.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; }); this.sch = new T.Skeleton(this.ossa, R.map(m => m.clone().invert()));
     const piatto = R.map(m => m.clone().multiply(RX(90)));  // stesso osso, ma schiacciato dall'alto in basso
-    const cap = (L, o, a, b, r0, r1, wa, wb, e = {}) => L.push({ M: (e.pia ? piatto : R)[o].clone().invert().toArray(), a: e.pia ? [a[0], a[2], -a[1]] : a, b: e.pia ? [b[0], b[2], -b[1]] : b, r: [r0, r1], wa: typeof wa === 'number' ? [[wa, 1]] : wa, wb: typeof (wb ?? wa) === 'number' ? [[wb ?? wa, 1]] : wb ?? wa, ...e });
+    const cap = (L, o, a, b, r0, r1, wa, wb, e = {}) => L.push({ os: o, M: (e.pia ? piatto : R)[o].clone().invert().toArray(), a: e.pia ? [a[0], a[2], -a[1]] : a, b: e.pia ? [b[0], b[2], -b[1]] : b, r: [r0, r1], wa: typeof wa === 'number' ? [[wa, 1]] : wa, wb: typeof (wb ?? wa) === 'number' ? [[wb ?? wa, 1]] : wb ?? wa, ...e });
     // le matrici sopra servono come "mondo -> osso": superficie() le usa così come sono
     const pelle = [], magl = [], pant = [], cav = [], scar = [], tes = [], cape = [];
     // ---- maglia: torace, spalle, vita, maniche
@@ -210,10 +211,25 @@ export class Corpo {
     if (st.lunghi) { ch([0, 1.690, .055], [0, 1.480, .092], .080, .070, Te, [[TES, .35], [COL, .4], [PET, .25]]); ch([0, 1.480, .092], [0, 1.215, .105], .070, .056, [[TES, .2], [COL, .4], [PET, .4]], PET); for (const s of [-1, 1]) { ch([s * .070, 1.690, .015], [s * .088, 1.500, .040], .034, .034, Te, [[TES, .3], [PET, .7]]); ch([s * .088, 1.500, .040], [s * .098, 1.235, -.020], .034, .022, [[TES, .2], [PET, .8]], PET); } ch([0, 1.692, -.118], [0, 1.560, -.100], .064, .070, 0, 0, { op: -1, k: .014 }); }
     else if (d) { ch([0, 1.735, .105], [0, 1.722, .142], .030, .034); ch([0, 1.722, .142], [0, 1.640, .178], .036, .034); ch([0, 1.640, .178], [0, 1.500, .160], .034, .014, Te, [[TES, .6], [PET, .4]]); }
     // ---- superfici
-    const I = o => R[o].clone().invert().toArray(), Z = z => ({ zona: () => z }), taglioCapelli = [{ M: I(BAC), asse: 1, v: .7365, verso: -1, pend: st.lunghi || d ? .55 : .72 }];
-    const parti = [superficie(magl, det, .032, .035, { ...Z(1), tagli: [{ M: I(OM), asse: 0, v: -.158, verso: -1 }, { M: I(OM + 1), asse: 0, v: .158, verso: 1 }, { M: I(BAC), asse: 1, v: -.016, verso: -1 }, { M: I(PET), asse: 1, v: .170, verso: 1, pend: -.30, r: .080 }] }), superficie(pelle, det * .86, .02, .03, Z(0)),
-      superficie(pant, det, .030, .035, { ...Z(2), tagli: [{ M: I(TI), asse: 1, v: -.330, verso: -1, r: .11 }, { M: I(TI + 1), asse: 1, v: -.330, verso: -1, r: .11 }, { M: I(BAC), asse: 1, v: .040, verso: 1 }] }), superficie(cav, det * .72, .02, .03, Z(0)), superficie(scar, det * .62, .016, .03, { ...Z(3), tagli: [0, 1].flatMap(o => [{ M: I(PI + o), asse: 1, v: -.0895, verso: -1, r: .16 }, { M: I(PI + o), asse: 1, v: -.012, verso: 1, r: .08, pend: -.18 }]) })];
-    const g = unisciParti(parti); this.mat = stoffe(); this.mesh = new T.SkinnedMesh(g, this.mat); this.mesh.bind(this.sch, new T.Matrix4()); this.mesh.frustumCulled = false; this.mesh.visible = false; this.maglia = parti[0];
+    const I4 = o => R[o].clone().invert(), I = o => I4(o).toArray(), Z = z => ({ zona: () => z }), taglioCapelli = [{ M: I(BAC), asse: 1, v: .7365, verso: -1, pend: st.lunghi || d ? .55 : .72 }];
+    // vestiti: ogni combinazione si costruisce la prima volta che serve. can = canottiera, cor = pantaloncini
+    const rid = (L, k, o = {}) => L.map(q => ({ ...q, r: q.r.map(r => r * k), ...o })), nuda = n => rid(magl, .93).filter(q => !(q.op === -1)), OO = [0, 1];
+    const cosce = []; for (const s of [-1, 1]) { const o = s < 0 ? 0 : 1, U = d ? .93 : 1, x = v => s * v, Fe = [[FE + o, 1]], Gi = [[GIN + o, 1]], Ti = [[TI + o, 1]];
+      cap(cosce, FE + o, [0, -.05, 0], [0, -.200, 0], .078 * U, .074 * U, Fe, Fe); cap(cosce, FE + o, [0, -.200, 0], [0, -.385, 0], .072 * U, .0525 * U, Fe, [[FE + o, .8], [GIN + o, .2]]); cap(cosce, FE + o, [x(.012), -.120, -.024], [x(.008), -.335, -.016], .056 * U, .040 * U, Fe, Fe, { k: .03 }); cap(cosce, FE + o, [x(-.018), -.260, -.012], [x(-.022), -.375, -.012], .036 * U, .032 * U, Fe, [[FE + o, .8], [GIN + o, .2]], { k: .025 }); cap(cosce, FE + o, [0, -.140, .024], [0, -.360, .014], .050 * U, .036 * U, Fe, Fe, { k: .03 });
+      cap(cosce, FE + o, [0, -.385, 0], [0, -.450, 0], .0525 * U, .0480 * U, [[FE + o, .7], [GIN + o, .3]], Gi, { k: .025 }); cap(cosce, GIN + o, [0, .010, -.028], [0, -.016, -.029], .029 * U, .028 * U, Gi, Gi, { k: .02 }); cap(cosce, TI + o, [0, 0, 0], [0, -.070, .002], .0480 * U, .0470 * U, Gi, [[TI + o, .8], [GIN + o, .2]], { k: .025 }); cap(cosce, TI + o, [0, -.070, .004], [0, -.230, .004], .0470 * U, .0420 * U, Ti, Ti, { k: .025 });
+      cap(cosce, TI + o, [x(-.014), -.075, .026], [x(-.010), -.185, .022], .036 * U, .030 * U, Ti, Ti, { k: .025 }); cap(cosce, TI + o, [x(.018), -.075, .024], [x(.014), -.165, .020], .033 * U, .027 * U, Ti, Ti, { k: .025 }); cap(cosce, TI + o, [0, -.230, .003], [0, -.290, 0], .0420 * U, .0390 * U, Ti, Ti, { k: .02 }); }
+    const incl = (o, s, an) => POS(0, 0, 0).multiply(RZ(-s * an)).multiply(I4(o)).toArray(), orlo = d ? -.245 : -.330, giro = d ? .128 : .148;
+    const maniche = [{ M: I(OM), asse: 0, v: -.158, verso: -1 }, { M: I(OM + 1), asse: 0, v: .158, verso: 1 }, { M: I(PET), asse: 1, v: .170, verso: 1, pend: -.30, r: .080 }], fondo = { M: I(BAC), asse: 1, v: -.016, verso: -1 };
+    const spalline = [-1, 1].map(s => ({ M: incl(PET, s, d ? 15 : 17), asse: 0, v: s * giro, verso: s, curva: s * .5 })), scollo = { M: I(PET), asse: 1, v: d ? .098 : .106, verso: 1, pend: -.30, cx: d ? -16 : -13 };
+    const P_ = {
+      maglia: () => superficie(magl, det, .032, .035, { ...Z(1), tagli: [...maniche, fondo] }), canotta: () => superficie(magl, det, .032, .035, { ...Z(1), tagli: [fondo, ...spalline, scollo] }),
+      braccia: () => superficie(pelle, det * .86, .02, .03, Z(0)), busto: () => superficie([...rid(magl.filter(q => q.M), .925), ...pelle.map(q => ({ ...q }))], det * .9, .026, .032, { ...Z(8), tagli: [{ M: I(PET), asse: 1, v: -.07, verso: -1, r: .19 }] }),
+      lunghi: () => superficie(pant, det, .030, .035, { ...Z(2), tagli: [{ M: I(TI), asse: 1, v: -.330, verso: -1, r: .11 }, { M: I(TI + 1), asse: 1, v: -.330, verso: -1, r: .11 }, { M: I(BAC), asse: 1, v: .040, verso: 1 }] }),
+      corti: () => superficie(pant.filter(q => q.os !== TI && q.os !== TI + 1 && q.os !== GIN && q.os !== GIN + 1), det, .030, .035, { ...Z(2), tagli: [...OO.map(o => ({ M: I(FE + o), asse: 1, v: orlo, verso: -1, r: .16 })), { M: I(BAC), asse: 1, v: .040, verso: 1 }] }),
+      polpacci: () => superficie(cav, det * .72, .02, .03, Z(0)), gambe: () => superficie([...cosce, ...cav], det * .8, .02, .03, { ...Z(0), tagli: OO.map(o => ({ M: I(FE + o), asse: 1, v: orlo + (d ? .05 : .08), verso: 1, r: .16 })) }),
+      scarpe: () => superficie(scar, det * .62, .016, .03, { ...Z(3), tagli: [0, 1].flatMap(o => [{ M: I(PI + o), asse: 1, v: -.0895, verso: -1, r: .16 }, { M: I(PI + o), asse: 1, v: -.012, verso: 1, r: .08, pend: -.18 }]) }) }, fatte = {}, geo = {}, pezzo = k => fatte[k] ||= P_[k]();
+    this.abito = (can, cor) => { const k = `${can ? 1 : 0}${cor ? 1 : 0}`; if (geo[k]) return geo[k]; const g = unisciParti([can ? 'canotta' : 'maglia', can ? 'busto' : 'braccia', cor ? 'corti' : 'lunghi', cor ? 'gambe' : 'polpacci', 'scarpe'].map(pezzo)); return geo[k] = g; };
+    this.can = !!st.canotta; this.cor = !!st.corti; const g = this.abito(this.can, this.cor); this.mat = stoffe(); this.mesh = new T.SkinnedMesh(g, this.mat); this.mesh.bind(this.sch, new T.Matrix4()); this.mesh.frustumCulled = false; this.mesh.visible = false; this.maglia = pezzo(this.can ? 'canotta' : 'maglia');
     const pt = [superficie(tes, st.volto || .0066, .02, .03, { ...Z(5), fine: true }), superficie(cape, .0100, .02, .03, { ...Z(4), tagli: st.lunghi ? [] : taglioCapelli }), ...this.occhiG()]; if (!d && !st.lunghi) pt.push(this.geoCiuffi()); pt.forEach(calo);
     this.testa = new T.SkinnedMesh(unisciParti(pt), this.mat); this.testa.bind(this.sch, new T.Matrix4()); this.testa.frustumCulled = false; this.testa.visible = false;
     // sacchetto della magnesite: oggetto rigido dietro la vita
@@ -221,6 +237,8 @@ export class Corpo {
     this.stampa = this.toppa(stampaMaglia(), 1.318, d ? .225 : .26, d ? .154 : .178, .0035); this.pett = this.toppa(null, d ? 1.135 : 1.13, d ? .19 : .21, .15, .007);
     this.pr = Array.from({ length: NOSSA }, () => new T.Quaternion()); this.br = null; this.batte = 0; this.tb = 2; this.sca = Array.from({ length: NOSSA }, () => V(1, 1, 1)); this.statura(1.8); usa(mie);
   }
+  // cambia maglietta/canottiera e pantaloni lunghi/corti
+  vesti(can, cor) { can = !!can; cor = !!cor; if (can === this.can && cor === this.cor) return false; this.can = can; this.cor = cor; this.mesh.geometry = this.abito(can, cor); return true; }
   // rimodella il corpo secondo l'altezza: ogni osso si allunga e si allarga con le sue proporzioni (nessuna geometria da rifare)
   statura(H) {
     const d = this.D = proporzioni(H), S = this.sca, g = d.s, n = d.s ** .75, m = (a, b) => (a + b) / 2; for (const o of [PET, VIT, BAC]) S[o].set(g, d.kt, g); S[COL].set(n, d.kt, n); S[TES].setScalar(d.kh);
@@ -253,7 +271,7 @@ export class Corpo {
     this.inGara = attiva; this.pett.visible = attiva && this.mesh.visible && !this.occhi;
   }
   colora(pelle, maglia) {
-    const c = [pelle, maglia, this.pantaloni || '#2b3038', '#c8281f', this.capelli, pelle, '#ffffff', this.capelli].map(q => new T.Color(q)); this.squadra = maglia === MAGLIE[0]; this.stampa.visible = this.squadra && this.mesh.visible && !this.occhi; const w = this.mat.userData.u; w.pel.value.set(pelle); w.cap.value.set(this.capelli);
+    const c = [pelle, maglia, this.pantaloni || '#2b3038', '#c8281f', this.capelli, pelle, '#ffffff', this.capelli, pelle].map(q => new T.Color(q)); this.squadra = maglia === MAGLIE[0]; this.stampa.visible = this.squadra && this.mesh.visible && !this.occhi; const w = this.mat.userData.u; w.pel.value.set(pelle); w.cap.value.set(this.capelli);
     for (const me of [this.mesh, this.testa]) { const a = me.geometry.attributes.color, z = me.geometry.userData.zone, o = me.geometry.userData.omb, l = me.geometry.attributes.luogo; for (let i = 0; i < a.count; i++) { const q = c[z[i]], k = OMBRA(o[i]) * (z[i] === 7 ? l.getX(i) : 1); a.setXYZ(i, q.r * k, q.g * k, q.b * k); } a.needsUpdate = true; }
   }
   mostra(v, occhi) { this.occhi = !!occhi; this.mat.userData.u.occhi.value = occhi ? 1 : 0; this.mesh.visible = v; this.sacco.visible = this.testa.visible = v && !occhi; this.stampa.visible = v && !occhi && !!this.squadra; this.pett.visible = v && !occhi && !!this.inGara; }   // occhi: in prima persona si vedono solo braccia e gambe
@@ -266,7 +284,7 @@ export class Corpo {
     const Zp = tmp.a.crossVectors(p.dx, p.su).normalize(), Zb = tmp.b.crossVectors(p.dxB, p.suB).normalize(); assi(PET, p.dx, p.su, Zp); assi(BAC, p.dxB, p.suB, Zb); met(PET, Q[PET], p.petto); met(BAC, Q[BAC], p.bacino); Q[VIT].slerpQuaternions(Q[BAC], Q[PET], .5); met(VIT, Q[VIT], tmp.c.addVectors(p.petto, p.bacino).multiplyScalar(.5));
     // testa: guarda verso p.sguardo, dentro i limiti del collo
     const te = tmp.te.set(0, .30, 0).applyMatrix4(O[PET].matrixWorld), av = tmp.av.subVectors(p.sguardo, te).normalize(); let y = Math.atan2(av.dot(p.dx), -av.dot(Zp)), x = Math.asin(Math.max(-1, Math.min(1, av.dot(p.su)))); y = Math.max(-1.18, Math.min(1.18, y)); x = Math.max(-.78, Math.min(1.02, x)) * (1 - .22 * Math.abs(y)); Q[TES].setFromEuler(_eu.set(x, -y, 0, 'YXZ')).premultiply(Q[PET]); Q[COL].slerpQuaternions(Q[PET], Q[TES], .5);
-    met(COL, Q[COL], tmp.c.set(0, .155, .012).applyMatrix4(O[PET].matrixWorld)); met(TES, Q[TES], tmp.c.set(0, .120 - GIU, -.006).applyMatrix4(O[COL].matrixWorld));
+    met(COL, Q[COL], tmp.c.set(0, .155, .012).applyMatrix4(O[PET].matrixWorld)); tmp.c.set(0, .120 - GIU, -.006).applyMatrix4(O[COL].matrixWorld); if (p.scosta) { _tC.set(0, .15 * S_[TES].y, 0).applyQuaternion(Q[TES]).add(tmp.c); tmp.c.add(p.scosta(_tC)); } met(TES, Q[TES], tmp.c);
     if (!p.gomiti || p.auto) this.risolvi(p, Zp, Zb);
     for (let i = 0; i < 2; i++) {
       const s = i ? 1 : -1, S = p.spalle[i], E = p.gomiti[i], W = p.polsi[i], u = tmp.v1.subVectors(E, S).normalize(), f = tmp.v2.subVectors(W, E).normalize(), h = p.cer[i];
@@ -308,8 +326,8 @@ function stoffe() {
       vec3 piega(vec3 P,vec3 N,float al){vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cross(N,sx);float d=dot(sx,r1);vec3 g=sign(d)*(dFdx(al)*r1+dFdy(al)*r2);return normalize(abs(d)*N-g);}
       ` + h.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       gSpec=1.;gAp=1.;float z=floor(vZ+.5);
-      if(occhi>.5&&z<2.5){float f=z<1.5?(z<.5?1.:smoothstep(.205,.262,abs(vR.x))):smoothstep(.930,.800,vR.y);if(f<.999){float d=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(d>f)discard;}}
-      if(z<.5){diffuseColor.rgb*=.955+.09*gr(vR*620.);}
+      if(occhi>.5&&(z<2.5||z>7.5)){float f=z>7.5?smoothstep(.205,.262,abs(vR.x)):z<1.5?(z<.5?1.:smoothstep(.205,.262,abs(vR.x))):smoothstep(.930,.800,vR.y);if(f<.999){float d=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(d>f)discard;}}
+      if(z<.5||z>7.5){diffuseColor.rgb*=.955+.09*gr(vR*620.);}
       else if(z<1.5){float c=smoothstep(.0,.0032,vB);diffuseColor.rgb*=(.40+.60*c)*(.95+.10*gr(vR*vec3(520.,900.,520.)));float l=abs(vB-.0135);diffuseColor.rgb*=1.-.20*smoothstep(.0011,.0,l);gSpec=.25;}
       else if(z<2.5){float c=smoothstep(.0,.0032,vB);diffuseColor.rgb*=(.45+.55*c)*(.88+.24*gr(vR*vec3(700.,420.,700.)));diffuseColor.rgb*=1.-.22*smoothstep(.0012,.0,abs(vB-.017));gSpec=.35;}
       else if(z<3.5){vec3 q=vec3(vL.x,vL.y,vL.z);bool g=q.y<-.0685-.05*(q.z+.05)||q.z<-.103||(q.z>.034&&q.y<-.022);float b=smoothstep(.004,.0,vB);
@@ -333,5 +351,5 @@ function stoffe() {
       else if(vZ>5.5&&vZ<6.5&&gAp<.5){vec3 q=normalize(vL);normal=piega(-vViewPosition,normal,.0150*.80*(1./max(.45,-q.z)-1.));}`)
       .replace('#include <specularmap_fragment>', '#include <specularmap_fragment>\nspecularStrength*=gSpec;');
   };
-  m.customProgramCacheKey = () => 'corpo14'; return m;
+  m.customProgramCacheKey = () => 'corpo17'; return m;
 }
