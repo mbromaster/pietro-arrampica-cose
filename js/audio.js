@@ -3,7 +3,7 @@
 export class Audio2 {
   constructor() {
     this.voci = {}; this.dati = {};
-    fetch('audio/voci.bin?v=14').then(r => r.arrayBuffer()).then(b => { const n = new DataView(b).getUint32(0, true); let p = 4 + n; for (const [f, l] of JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))) { this.dati[f] = b.slice(p, p + l); p += l; } if (this.c) this.decodifica(); }).catch(() => {});
+    fetch('audio/voci.bin?v=15').then(r => r.arrayBuffer()).then(b => { const n = new DataView(b).getUint32(0, true); let p = 4 + n; for (const [f, l] of JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))) { this.dati[f] = b.slice(p, p + l); p += l; } if (this.c) this.decodifica(); }).catch(() => {});
   }
   decodifica() { for (const f in this.dati) if (!this.voci[f]) this.c.decodeAudioData(this.dati[f].slice(0)).then(b => this.voci[f] = b).catch(() => {}); }
   async avvia() {
@@ -33,6 +33,17 @@ export class Audio2 {
   nota(f, dur, vol, tipo = 'sine', rit = 0, fine) { if (!this.c) return; const c = this.c, t = c.currentTime + rit, o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (fine) o.frequency.exponentialRampToValueAtTime(fine, t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0006, t + dur); o.connect(g).connect(this.vS); o.start(t); o.stop(t + dur + .02); }
   presa() { this.soffio(900, 1, .07, .5); this.nota(150, .08, .35, 'sine', 0, 80); }
   lascia() { this.soffio(1700, 1.5, .09, .16); }
+  slancio() { this.soffio(620, .9, .34, .34, 'bandpass', .05, 210); }          // aria smossa da un salto
+  // brusio del pubblico attorno al palco: c'è solo quando si è lì
+  folla(on) {
+    if (!this.c) return; const c = this.c, t = c.currentTime; if (!this.fo && on) { const s = c.createBufferSource(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); s.buffer = this.rum; s.loop = true; s.playbackRate.value = .62; for (const [f, q, v] of [[330, .9, 1], [620, 1.1, .7], [1150, 1.4, .28]]) { const b = c.createBiquadFilter(), h = c.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; h.gain.value = v; s.connect(b).connect(h).connect(g); } g.gain.value = 0; l.frequency.value = .17; lg.gain.value = .006; l.connect(lg).connect(g.gain); g.connect(this.vS); s.start(); l.start(); this.fo = { s, g, l }; }
+    if (this.fo) { const F = this.fo; F.g.gain.cancelScheduledValues(t); F.g.gain.setTargetAtTime(on ? .028 : 0, t, .6); if (!on) { this.fo = null; setTimeout(() => { try { F.s.stop(); F.l.stop(); F.g.disconnect(); } catch {} }, 3500); } }
+  }
+  // voci del pubblico tutte insieme: salgono per un top, scendono per una caduta
+  coro(su, d = 1.5, vol = .05) {
+    if (!this.c) return; const c = this.c, t = c.currentTime, g = c.createGain(), f = c.createBiquadFilter(), f2 = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.setValueAtTime(su ? 620 : 560, t); f.frequency.linearRampToValueAtTime(su ? 1050 : 380, t + d * .6); f2.type = 'lowpass'; f2.frequency.value = 1900; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + (su ? .22 : .12)); g.gain.setTargetAtTime(0, t + d * .5, d * .22); f.connect(f2).connect(g).connect(this.vS);
+    for (let i = 0; i < 16; i++) { const o = c.createOscillator(), p = 130 * Math.pow(2, Math.random() * 1.5), q = t + Math.random() * .22, h = c.createGain(); h.gain.value = .10; o.type = 'sawtooth'; o.frequency.setValueAtTime(p, q); o.frequency.linearRampToValueAtTime(p * (su ? 1.35 + Math.random() * .25 : .72), q + d * .7); o.detune.value = Math.random() * 60 - 30; o.connect(h).connect(f); o.start(q); o.stop(t + d * 1.6); }
+  }
   scivola() { this.soffio(1300, 1.2, .3, .5, 'bandpass', .01, 420); }
   piede() { this.soffio(420, 1, .08, .22); }
   passo() { this.soffio(260, .8, .1, .16, 'lowpass'); }

@@ -1,10 +1,11 @@
 // CRUSCOTTO: opzioni condivise tra la pagina web e il pannello nel visore.
-import * as T from '../lib/three.module.min.js?v=14';
-import { NOMI } from './carriera.js?v=14';
-import { ALLESTIMENTI } from './allestimenti.js?v=14';
-import { BLOCCHI, COLORI } from './mondo.js?v=14';
-import { PELLI, MAGLIE } from './corpo.js?v=14';
-import { GARE, FORMATI, TAPPE, ANNO, LIVELLI } from './regole.js?v=14';
+import * as T from '../lib/three.module.min.js?v=15';
+import { NOMI } from './carriera.js?v=15';
+import { ALLESTIMENTI } from './allestimenti.js?v=15';
+import { BLOCCHI, COLORI } from './mondo.js?v=15';
+import { PELLI, MAGLIE } from './corpo.js?v=15';
+import { GARE, FORMATI, TAPPE, ANNO, LIVELLI } from './regole.js?v=15';
+import { MONDIALI } from './mondiali.js?v=15';
 // pag = pagina del cruscotto: gioca, gara, atleta, opzioni, carriera
 export const OPZ = [
   { id: 'allest', pag: 'gioca', nome: 'Allestimento', v: ALLESTIMENTI.map((a, i) => [`${i + 1}`, i]), titoli: ALLESTIMENTI.map(a => a.nome), def: 0 },
@@ -12,6 +13,7 @@ export const OPZ = [
   { id: 'stanco', pag: 'gioca', nome: 'Stanchezza tra i giorni', v: [['No', 0], ['Sì', 1]], def: 0, nota: 'con “Sì” allenarsi stanca e si recupera andando a dormire' },
   { id: 'piedi', pag: 'gioca', nome: 'Piedi', v: [['Automatici', 0], ['Decide l’allenatore', 1]], def: 0, nota: 'l’allenatore sei tu. In prima persona nel visore vanno sempre da soli' },
   { id: 'aiuto', pag: 'gioca', nome: 'Aiuto alla presa (visore)', v: [['Preciso', .115], ['Normale', .18], ['Forte', .28]], def: 1, nota: 'quanto vicino deve arrivare la mano perché si agganci' },
+  { id: 'arena', pag: 'gara', nome: 'Arena', v: [['Palco da Coppa del Mondo', 0], ['Parete da gara in palestra', 1]], def: 0, nota: 'dove si montano i blocchi da Coppa del Mondo' },
   { id: 'veloce', pag: 'gara', nome: 'Velocità del tempo', v: [['x1', 1], ['x2', 2], ['x5', 5], ['x10', 10], ['x20', 20]], def: 0, nota: 'per attese, tempo a terra e avversari; in parete e nell’ultimo minuto è sempre x1' },
   { id: 'tempi', pag: 'gara', nome: 'Tempi di gara', v: [['Recuperi brevi', 0], ['Tutto a tempi veri', 1]], def: 0, nota: 'il tempo sui blocchi è sempre quello del regolamento; le attese si possono saltare' },
   { id: 'rivali', pag: 'gara', nome: 'Avversari', v: [['A: in finale li vedo', 0], ['B: solo classifica', 1], ['C: solo i miei punti', 2]], def: 0 },
@@ -42,11 +44,11 @@ export class Opzioni {
 const posto = p => p ? `${p}° posto` : 'mai fatta';
 // che cosa si può fare nella pagina gara: stesso elenco per il visore e per la pagina web
 export function scelteGara(car, az) {
-  const g = car.d.gare, a = az.attiva(), c = g.corso, t = TAPPE[g.tappa], L = { testo: [], tappe: [], pulsanti: [], libere: [] };
+  const g = car.d.gare, a = az.attiva(), c = g.corso, t = TAPPE[g.tappa], L = { testo: [], tappe: [], pulsanti: [], libere: [], mondo: [] };
   if (a) { L.testo.push('Sei in gara. Il tempo si ferma finché questo pannello è aperto.'); L.pulsanti.push(['Torna in gara', az.torna, true], ['Esci e riprendi più tardi', () => az.esci(false)], ['Ritirati', () => az.esci(true)]); return L; }
-  if (c) L.pulsanti.push([`Riprendi: ${GARE[c.gara].nome}, ${FORMATI[GARE[c.gara].formato].turni[c.turno].nome.toLowerCase()}`, az.riprendi, true]);
+  if (az.arena?.()) L.pulsanti.push(['Torna in palestra', az.palestra, true]); if (c) L.pulsanti.push([`Riprendi: ${GARE[c.gara].nome}, ${FORMATI[GARE[c.gara].formato].turni[c.turno].nome.toLowerCase()}`, az.riprendi, true]);
   L.tappe = TAPPE.map((q, i) => [`${i + 1}. ${GARE[q.gara].nome}`, i < g.tappa ? 'superata' : i === g.tappa ? 'da fare' : 'bloccata', i < g.tappa ? 2 : i === g.tappa ? 1 : 0]); if (t) L.pulsanti.push([`Gioca la tappa ${g.tappa + 1}: ${GARE[t.gara].nome}`, () => az.inizia(t.gara, true), !c]); L.testo.push(t ? `${t.testo}.` : 'Percorso completato! Puoi rifare le gare quando vuoi.');
-  L.libere = [['regionale', 'Regionale'], ['giovanile', 'Giovanile'], ['coppa', 'Coppa Italia'], ['campionato', 'Campionato']].map(([k, n]) => [n, () => az.inizia(k, false), [LIVELLI[GARE[k].liv], posto(g.migliori[k])].filter(Boolean).join(', ')]); L.medaglie = g.medaglie; return L;
+  L.libere = [['regionale', 'Regionale'], ['giovanile', 'Giovanile'], ['coppa', 'Coppa Italia'], ['campionato', 'Campionato']].map(([k, n]) => [n, () => az.inizia(k, false), [LIVELLI[GARE[k].liv], posto(g.migliori[k])].filter(Boolean).join(', ')]); L.medaglie = g.medaglie; if (az.mondo) L.mondo = MONDIALI.map((m, i) => [`${m.num}. ${m.nome}`, () => az.mondo(i), car.d.sala['M-' + m.num] ? `${m.stile}, salito` : m.stile]); return L;
 }
 // ---------------------------------------------------------------- PAGINA WEB
 export function cruscottoWeb(el, op, car, az) {
@@ -59,7 +61,7 @@ export function cruscottoWeb(el, op, car, az) {
   // in alto: gara e riposo
   const alto = E('div', 'alto'), bG = B('Modalità gara', () => { sg.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, true), bD = B('Vai a dormire', () => az.dormi()), st = E('p', 'statoG'); alto.append(bG, bD, st); el.append(alto);
   const sg = E('section', 'secGara'); let conf = 0;
-  const gara = () => { const L = scelteGara(car, az); sg.textContent = ''; sg.append(E('h3', '', 'Modalità gara')); for (const t of L.testo) sg.append(E('p', '', t)); if (L.tappe.length) { const o = E('ol', 'tappe'); for (const [t, q, k] of L.tappe) { const l = E('li', 'k' + k, t.slice(3)); l.append(E('small', '', q)); o.append(l); } sg.append(o); } const p = E('div', 'scelte'); for (const [t, fn, on] of L.pulsanti) p.append(B(t, t === 'Ritirati' ? e => { if (Date.now() - conf < 5000) { conf = 0; fn(); } else { conf = Date.now(); e.target.textContent = 'Confermi il ritiro? Premi ancora'; } } : fn, on)); sg.append(p); if (L.libere.length) { sg.append(E('h4', '', 'Gara libera')); const q = E('div', 'scelte libere'); for (const [t, fn, m] of L.libere) { const b = B(t, fn); b.append(E('small', '', m)); q.append(b); } sg.append(q); if (L.medaglie.some(x => x)) sg.append(E('p', '', `Medaglie: ${['oro', 'argento', 'bronzo'].map((n, i) => `${L.medaglie[i]} ${n}`).join(', ')}`)); } sg.append(E('p', 'nota', `Regolamento FASI ${ANNO}: top 25 punti, zona 10, meno 0,1 per ogni tentativo fallito.`)); for (const o of OPZ) if (o.pag === 'gara') campo(o, sg); };
+  const gara = () => { const L = scelteGara(car, az); sg.textContent = ''; sg.append(E('h3', '', 'Modalità gara')); for (const t of L.testo) sg.append(E('p', '', t)); if (L.tappe.length) { const o = E('ol', 'tappe'); for (const [t, q, k] of L.tappe) { const l = E('li', 'k' + k, t.slice(3)); l.append(E('small', '', q)); o.append(l); } sg.append(o); } const p = E('div', 'scelte'); for (const [t, fn, on] of L.pulsanti) p.append(B(t, t === 'Ritirati' ? e => { if (Date.now() - conf < 5000) { conf = 0; fn(); } else { conf = Date.now(); e.target.textContent = 'Confermi il ritiro? Premi ancora'; } } : fn, on)); sg.append(p); if (L.libere.length) { sg.append(E('h4', '', 'Gara libera')); const q = E('div', 'scelte libere'); for (const [t, fn, m] of L.libere) { const b = B(t, fn); b.append(E('small', '', m)); q.append(b); } sg.append(q); if (L.medaglie.some(x => x)) sg.append(E('p', '', `Medaglie: ${['oro', 'argento', 'bronzo'].map((n, i) => `${L.medaglie[i]} ${n}`).join(', ')}`)); } sg.append(E('p', 'nota', `Regolamento FASI ${ANNO}: top 25 punti, zona 10, meno 0,1 per ogni tentativo fallito.`)); if (L.mondo.length) { sg.append(E('h4', '', 'Blocchi da Coppa del Mondo')); const q = E('div', 'scelte libere'); for (const [t, fn, m] of L.mondo) { const b = B(t, fn); b.append(E('small', '', m)); q.append(b); } sg.append(q); } for (const o of OPZ) if (o.pag === 'gara') campo(o, sg); };
   const stato = () => { const d = car.d; st.textContent = `Giorno ${d.giorno}${car.stanco() ? ` · stanchezza ${Math.round(d.stanchezza)} su 100` : ''}`; campi.forEach(f => f()); };
   for (const [p, t] of PAGINE) { if (p === 'gara') { el.append(sg); gara(); continue; } if (p === 'carriera') continue; const s = E('section'); s.append(E('h3', '', t)); for (const o of OPZ) if (o.pag === p) campo(o, s); el.append(s); } stato(); op.asc.push(stato); car.asc.push(stato); return { aggiorna() { gara(); stato(); } };
 }
@@ -74,7 +76,7 @@ export function carrieraWeb(el, car, op, dormi, carica, nome) {
   let conf = 0; const az = el.querySelector('#azzera'); az.onclick = () => { if (Date.now() - conf < 5000) { car.azzera(); az.textContent = 'Azzera'; di('Progressi azzerati.'); conf = 0; } else { conf = Date.now(); az.textContent = 'Confermi? Premi ancora'; setTimeout(() => az.textContent = 'Azzera', 5000); } };
 }
 // ---------------------------------------------------------------- VISORE: un pannello disegnato, a pagine
-const W = 1280, H = 1010;
+const W = 1280, H = 1120;
 export class Pannello {
   constructor(op, azioni, vai, car, gara) {
     this.car = car; this.gara = gara; this.pag = 'gioca'; car.asc.push(() => this.mesh?.visible && this.disegna()); this.vai = vai; this.op = op; this.az = azioni; this.c = document.createElement('canvas'); this.c.width = W; this.c.height = H; this.x = this.c.getContext('2d', { willReadFrequently: true }); this.t = new T.CanvasTexture(this.c); this.t.colorSpace = T.SRGBColorSpace; this.t.generateMipmaps = false; this.t.minFilter = T.LinearFilter;
@@ -103,8 +105,8 @@ export class Pannello {
   }
   pagGara(y) {
     const L = scelteGara(this.car, this.gara), x = this.x; y += 12; if (L.tappe.length) { this.tx('Percorso a tappe', 44, y + 8, 30, '#fff', 'left', 700); y += 38; const l = (W - 88 - 28) / 3; L.tappe.forEach(([t, q, k], i) => { const bx = 44 + i * (l + 14); x.fillStyle = ['#23282b', '#6b5608', '#1b6b45'][k]; x.beginPath(); x.roundRect(bx, y, l, 84, 14); x.fill(); this.tx(t, bx + l / 2, y + 30, 26, '#fff', 'center', 700, l - 20); this.tx(q, bx + l / 2, y + 62, 22, '#d9dcd8', 'center'); }); y += 100; }
-    for (const t of L.testo) { this.tx(t, 44, y + 12, 25, '#d3d6d4', 'left', 400, W - 88); y += 36; } y += 6; for (const [t, fn, on] of L.pulsanti) { this.bot(44, y, W - 88, 66, t === 'Ritirati' && this.rit > Date.now() ? 'Confermi il ritiro? Premi ancora' : t, t === 'Ritirati' ? () => { if (this.rit > Date.now()) { this.rit = 0; fn(); } else { this.rit = Date.now() + 5000; this.disegna(); } } : fn, { on, s: 31 }); y += 78; }
-    if (L.libere.length) { y += 6; this.tx('Gara libera', 44, y + 12, 30, '#fff', 'left', 700); if (L.medaglie.some(q => q)) this.tx(`Medaglie: ${['oro', 'argento', 'bronzo'].map((n, i) => `${L.medaglie[i]} ${n}`).join(', ')}`, W - 44, y + 12, 24, '#e4cf8a', 'right'); y += 40; const l = (W - 88 - 30) / 4; L.libere.forEach(([t, fn, m], i) => { this.bot(44 + i * (l + 10), y, l, 62, t, fn, { s: 24 }); this.tx(m, 44 + i * (l + 10) + l / 2, y + 82, 21, '#c9cdca', 'center', 500, l); }); y += 112; } this.tx(`Regolamento FASI ${ANNO}: top 25, zona 10, meno 0,1 per tentativo fallito.`, 44, y + 8, 22, '#a4a9a6'); return y + 34;
+    for (const t of L.testo) { this.tx(t, 44, y + 12, 25, '#d3d6d4', 'left', 400, W - 88); y += 36; } y += 6; const due = L.libere.length && L.pulsanti.length > 1, lp = due ? (W - 98) / 2 : W - 88; L.pulsanti.forEach(([t, fn, on], ip) => { this.bot(due && ip % 2 ? 54 + lp : 44, y, lp, 66, t === 'Ritirati' && this.rit > Date.now() ? 'Confermi il ritiro? Premi ancora' : t, t === 'Ritirati' ? () => { if (this.rit > Date.now()) { this.rit = 0; fn(); } else { this.rit = Date.now() + 5000; this.disegna(); } } : fn, { on, s: due ? 26 : 31 }); if (!due || ip % 2 || ip === L.pulsanti.length - 1) y += 78; });
+    if (L.libere.length) { y += 6; this.tx('Gara libera', 44, y + 12, 30, '#fff', 'left', 700); if (L.medaglie.some(q => q)) this.tx(`Medaglie: ${['oro', 'argento', 'bronzo'].map((n, i) => `${L.medaglie[i]} ${n}`).join(', ')}`, W - 44, y + 12, 24, '#e4cf8a', 'right'); y += 40; const l = (W - 88 - 30) / 4; L.libere.forEach(([t, fn, m], i) => { this.bot(44 + i * (l + 10), y, l, 62, t, fn, { s: 24 }); this.tx(m, 44 + i * (l + 10) + l / 2, y + 82, 21, '#c9cdca', 'center', 500, l); }); y += 112; } if (L.mondo.length) { this.tx('Blocchi da Coppa del Mondo', 44, y + 8, 30, '#fff', 'left', 700); y += 34; const l = (W - 88 - 30) / 4; L.mondo.forEach(([t, fn, m], i) => { this.bot(44 + i * (l + 10), y, l, 60, t, fn, { s: 24, bg: '#5a3a8c' }); this.tx(m, 44 + i * (l + 10) + l / 2, y + 79, 21, '#c9cdca', 'center', 500, l); }); y += 104; } this.tx(`Regolamento FASI ${ANNO}: top 25, zona 10, meno 0,1 per tentativo fallito.`, 44, y + 6, 22, '#a4a9a6'); return y + 30;
   }
   pagCarriera(y) {
     const c = this.car, d = c.d, x = this.x; x.fillStyle = '#1b6b63'; x.beginPath(); x.roundRect(44, y, W - 88, 120, 20); x.fill(); this.tx(`${this.gio?.nome || 'Pietro'}, livello su strapiombo`, 76, y + 62, 36); this.tx(c.grado(), W - 80, y + 64, 76, '#fff', 'right', 800); y += 176;

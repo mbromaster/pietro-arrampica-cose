@@ -1,5 +1,5 @@
 // TABELLONE di gara (si usa puntandolo), orologio sulla parete e orologio al polso
-import * as T from '../lib/three.module.min.js?v=14';
+import * as T from '../lib/three.module.min.js?v=15';
 const W = 1200, H = 800;
 export const mmss = t => { t = Math.max(0, Math.ceil(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = String(t % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
 const tela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.minFilter = T.LinearFilter; t.generateMipmaps = false; return { c, x: c.getContext('2d', { willReadFrequently: true }), t }; };

@@ -1,12 +1,13 @@
 // CARRIERA: forza delle dita, potenza, resistenza, stanchezza e salvataggio dei progressi
-import { GARE_NUOVE, pulisciGare } from './gara.js?v=14';
-import { ALLESTIMENTI } from './allestimenti.js?v=14';
-import { MURO } from './muro40.js?v=14';
-import { GARE } from './regole.js?v=14';
+import { GARE_NUOVE, pulisciGare } from './gara.js?v=15';
+import { ALLESTIMENTI } from './allestimenti.js?v=15';
+import { MURO } from './muro40.js?v=15';
+import { MONDIALI } from './mondiali.js?v=15';
+import { GARE } from './regole.js?v=15';
 const K = 'pietro-carriera', GRADI = ['5a', '5b', '5c', '6a', '6a+', '6b', '6b+', '6c', '6c+', '7a', '7a+', '7b', '7b+', '7c', '7c+', '8a', '8a+', '8b', '8b+'];
 const NUOVA = () => ({ v: 1, dita: 12, potenza: 10, resistenza: 16, stanchezza: 0, attesa: { dita: 0, potenza: 0, resistenza: 0 }, giorno: 1, ultimo: Date.now(), muro: {}, preferiti: [], miei: [], sala: {}, ripetizioni: 0, sedute: 0, gare: GARE_NUOVE(), veloce: { migliori: {}, fatte: 0, corso: null }, lampo: { g: 0, n: 0, campus: 0, dita: 0 }, bil: [0, 0] });
 // ordine fisso dei blocchi, per scrivere i progressi in poco spazio (codice QR)
-const ID_SALA = ALLESTIMENTI.flatMap((a, i) => a.blocchi.map(b => `${i + 1}-${b[6]}`)), ID_MURO = MURO.blocchi.map(b => b.id), B64 = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), D64 = s => atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+const ID_SALA = [...ALLESTIMENTI.flatMap((a, i) => a.blocchi.map(b => `${i + 1}-${b[6]}`)), ...MONDIALI.map(b => 'M-' + b.num)], ID_MURO = MURO.blocchi.map(b => b.id), B64 = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), D64 = s => atob(s.replace(/-/g, '+').replace(/_/g, '/'));
 const segni = (L, o) => { const u = new Uint8Array(Math.ceil(L.length / 8)); L.forEach((k, i) => { if (o[k]) u[i >> 3] |= 1 << (i & 7); }); return B64(String.fromCharCode(...u)); }, letti = (L, t) => { const s = D64(String(t || '')), o = {}; L.forEach((k, i) => { if (s.charCodeAt(i >> 3) >> (i & 7) & 1) o[k] = 1; }); return o; };
 // quota di miglioramento per una seduta piena (12 punti di stimolo)
 const VEL = [.080, .22, .045];                       // equilibrata, veloce, realistica
@@ -26,10 +27,12 @@ export class Carriera {
   salva() { this.d.ultimo = Date.now(); try { localStorage.setItem(this.k, JSON.stringify(this.d)); } catch {} }
   cambia() { this.salva(); this.asc.forEach(f => f()); }
   get modo() { return this.vel(); }                   // 0 equilibrata, 1 veloce, 2 realistica
-  livello(q = 1, strap = .3) {                        // quanto è pronto Pietro per questa presa (0-1)
-    const d = this.d, dq = Math.max(0, Math.min(1, (q - .55) / 1.1)), a = .30 + .45 * dq, b = .15 + .60 * Math.min(1, strap * 1.4), c = .30; return (d.dita * a + d.potenza * b + d.resistenza * c) / (a + b + c) / 100;
+  // sui blocchi da Coppa del Mondo la forza conta almeno 75: si possono provare anche a inizio carriera
+  get mondo() { const d = this.d, m = k => Math.max(75, d[k]); return { dita: m('dita'), potenza: m('potenza'), resistenza: m('resistenza') }; }
+  livello(q = 1, strap = .3, d = this.d) {            // quanto è pronto Pietro per questa presa (0-1)
+    const dq = Math.max(0, Math.min(1, (q - .55) / 1.1)), a = .30 + .45 * dq, b = .15 + .60 * Math.min(1, strap * 1.4), c = .30; return (d.dita * a + d.potenza * b + d.resistenza * c) / (a + b + c) / 100;
   }
-  fatica(h) { return (h.muro ? 2.95 : 3.3) * Math.exp((h.muro ? -1.46 : -1.5) * this.livello(h.q, Math.max(0, -h.n.y))) * (this.stanco() ? 1 + Math.max(0, this.d.stanchezza - 40) / 100 : 1); }
+  fatica(h) { return (h.muro ? 2.95 : 3.3) * Math.exp((h.muro ? -1.46 : -1.5) * this.livello(h.q, Math.max(0, -h.n.y), h.arena ? this.mondo : this.d)) * (this.stanco() ? 1 + Math.max(0, this.d.stanchezza - 40) / 100 : 1); }
   grado() { return GRADI[Math.max(0, Math.min(18, Math.round(this.livello(1.1, .5) * 19 - .8)))]; }
   consiglio(h) { const d = this.d, st = Math.max(0, -h.n.y); if (this.stanco() && d.stanchezza > 75) return 'riposo'; const v = { dita: d.dita - (h.q > 1 ? 15 : 0), potenza: d.potenza - (st > .3 ? 18 : 0), resistenza: d.resistenza }; return Object.keys(v).sort((a, b) => v[a] - v[b])[0]; }
   stimola(dita, potenza, resistenza) {
