@@ -1,14 +1,14 @@
 // TELEFONO: si gioca in piedi e con un dito, sempre dalla vista allenatore. Tutto quello che serve solo al telefono sta qui: PC e visore non lo usano.
-import * as T from '../lib/three.module.min.js?v=18';
-import { ALLESTIMENTI } from './allestimenti.js?v=18';
-import { BLOCCHI_GARA } from './gareblocchi.js?v=18';
-import { forzaDi } from './gara.js?v=18';
-import { GARE, LIVELLI, LIMITI, punti, classifica, creaAvversari, provaBlocco, caso } from './regole.js?v=18';
-import { NOMI } from './carriera.js?v=18';
-import { mmss } from './tabellone.js?v=18';
-import { COLORI, SCALA, PARETI, SOP } from './mondo.js?v=18';
-import { OPZ, nomeFile } from './cruscotto.js?v=18';
-import { disegnaQR } from './qr.js?v=18';
+import * as T from '../lib/three.module.min.js?v=19';
+import { ALLESTIMENTI } from './allestimenti.js?v=19';
+import { BLOCCHI_GARA } from './gareblocchi.js?v=19';
+import { forzaDi } from './gara.js?v=19';
+import { GARE, LIVELLI, LIMITI, punti, classifica, creaAvversari, provaBlocco, caso } from './regole.js?v=19';
+import { NOMI } from './carriera.js?v=19';
+import { mmss } from './tabellone.js?v=19';
+import { COLORI, SCALA, PARETI, SOP } from './mondo.js?v=19';
+import { OPZ, nomeFile } from './cruscotto.js?v=19';
+import { disegnaQR } from './qr.js?v=19';
 
 const UA = navigator.userAgent, IPAD = /Macintosh/.test(UA) && navigator.maxTouchPoints > 1, PROVA = new URLSearchParams(location.search).has('telefono');
 export const VISORE = /OculusBrowser|Quest|PicoBrowser|Wolvic/i.test(UA);
@@ -71,7 +71,7 @@ export class Telefono {
   a_esci() { this.esci(); }
   esci() {
     const io = this.io, S = io.S; this.chiudiFoglio(); this.sveglio(false); this.vai(''); S.tel = false; this.pausa = false; document.body.classList.remove('tel', 'giro', 'storto'); this.r.hidden = true; for (const m of this.anelli) m.visible = false; io.bil?.lascia(); if (io.bil) io.bil.dito = false; io.camera.near = .05; io.camera.fov = 62; io.camera.updateProjectionMatrix(); io.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); io.renderer.setSize(innerWidth, innerHeight);
-    io.mondo.allestisci(io.op.val('allest')); io.atl.mondo = io.mondo; io.terraSubito(); io.posaBlocco(0); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    io.mondo.allestisci(io.op.val('allest')); io.atl.mondo = io.mondo; io.terraSubito(); io.posaBlocco(0); io.aCasa?.(); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   }
   risoluzione() { const R = this.io.renderer; R.setPixelRatio(this.pr); R.setSize(innerWidth, innerHeight); }
   misura() {

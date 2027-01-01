@@ -1,9 +1,9 @@
 // CARRIERA: forza delle dita, potenza, resistenza, stanchezza e salvataggio dei progressi
-import { GARE_NUOVE, pulisciGare } from './gara.js?v=18';
-import { ALLESTIMENTI } from './allestimenti.js?v=18';
-import { MURO } from './muro40.js?v=18';
-import { MONDIALI } from './mondiali.js?v=18';
-import { GARE, LIMITI } from './regole.js?v=18';
+import { GARE_NUOVE, pulisciGare } from './gara.js?v=19';
+import { ALLESTIMENTI } from './allestimenti.js?v=19';
+import { MURO } from './muro40.js?v=19';
+import { MONDIALI } from './mondiali.js?v=19';
+import { GARE, LIMITI } from './regole.js?v=19';
 const K = 'pietro-carriera', GRADI = ['5a', '5b', '5c', '6a', '6a+', '6b', '6b+', '6c', '6c+', '7a', '7a+', '7b', '7b+', '7c', '7c+', '8a', '8a+', '8b', '8b+'];
 const NUOVA = () => ({ v: 1, dita: 12, potenza: 10, resistenza: 16, stanchezza: 0, attesa: { dita: 0, potenza: 0, resistenza: 0 }, giorno: 1, ultimo: Date.now(), muro: {}, preferiti: [], miei: [], sala: {}, ripetizioni: 0, sedute: 0, gare: GARE_NUOVE(), veloce: { migliori: {}, fatte: 0, corso: null }, lampo: { g: 0, n: 0, campus: 0, dita: 0 }, bil: [0, 0] });
 // ordine fisso dei blocchi, per scrivere i progressi in poco spazio (codice QR)

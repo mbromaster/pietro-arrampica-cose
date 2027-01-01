@@ -1,5 +1,5 @@
 // FORME: volumi e macro prese da gara, disegnati dal codice. Coordinate locali: x a destra, y in su, z verso la sala; la base sta sulla parete (z = 0)
-import * as T from '../lib/three.module.min.js?v=18';
+import * as T from '../lib/three.module.min.js?v=19';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 // ogni forma è una lista di triangoli { p: [V, V, V], n: [V, V, V] | null (piatto), c: ruolo del colore (0 principale, 1 secondario, 2 terzo) }
 const tri = (a, b, c, col = 0, n = null) => ({ p: [a, b, c], n, c: col });

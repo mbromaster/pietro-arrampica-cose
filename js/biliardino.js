@@ -1,5 +1,5 @@
 // BILIARDINO GIOCABILE. Campo = stecche, pallina e avversario: solo conti, si prova anche senza visore. Biliardino = grafica, mani e mouse
-import * as T from '../lib/three.module.min.js?v=18';
+import * as T from '../lib/three.module.min.js?v=19';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), segno = x => x < 0 ? -1 : 1, caso = (a, b) => a + Math.random() * (b - a);
 // misure in metri: F piano di gioco, A asse delle stecche, fu e fw mezzo campo, hw mezzo mobile, porta mezza porta, R raggio della pallina, P dall'asse alla punta del piede, man centro della manopola
 export const MIS = { F: .775, A: .855, fu: .58, fw: .35, hw: .38, porta: .105, R: .017, P: .0755, man: .648, C: .92 };

@@ -1,10 +1,10 @@
 // ARENA: la parete da gara con volumi e macro prese, sul palco come in Coppa del Mondo oppure in palestra al posto della parete nord.
 // Tutto è disegnato dal codice e si costruisce solo quando serve: chi non ci va non carica niente.
-import * as T from '../lib/three.module.min.js?v=18';
-import { PARETI, ARENA, BLOCCHI, MAT_H, COLORI, TIPI, Lotto, hex, geoPresa, tela, luce, puntoParete, suParete, profilo, tDaH } from './mondo.js?v=18';
-import { GRIP } from './anatomia.js?v=18';
-import { FORME, righe } from './forme.js?v=18';
-import { LOGO } from './logo.js?v=18';
+import * as T from '../lib/three.module.min.js?v=19';
+import { PARETI, ARENA, BLOCCHI, MAT_H, COLORI, TIPI, Lotto, hex, geoPresa, tela, luce, puntoParete, suParete, profilo, tDaH } from './mondo.js?v=19';
+import { GRIP } from './anatomia.js?v=19';
+import { FORME, righe } from './forme.js?v=19';
+import { LOGO } from './logo.js?v=19';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), cl = (x, a, b) => Math.max(a, Math.min(b, x)), liscio = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // i colori della parete cambiano ogni volta che si monta, senza legame con la gara: fondo, sfaccettature, bordi, materassi, buio della sala, luce sul pubblico
 export const TINTE = [

@@ -1,12 +1,12 @@
 // SALA: pareti, materassi, soffitto, arredi, luci precalcolate, prese e blocchi.
 // Tutto è creato dal codice. Le luci sono "cotte" nei colori dei vertici: niente luci dinamiche sulla sala.
-import { LOGO } from './logo.js?v=18';
-import * as T from '../lib/three.module.min.js?v=18';
+import { LOGO } from './logo.js?v=19';
+import * as T from '../lib/three.module.min.js?v=19';
 
-import { MURO } from './muro40.js?v=18';
+import { MURO } from './muro40.js?v=19';
 export { MURO };
-import { creaRetro } from './retro.js?v=18';
-import { ALLESTIMENTI } from './allestimenti.js?v=18';
+import { creaRetro } from './retro.js?v=19';
+import { ALLESTIMENTI } from './allestimenti.js?v=19';
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const UP = V(0, 1, 0);
 export const MAT_H = 0.32;                       // altezza materassi

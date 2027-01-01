@@ -2,10 +2,10 @@
 //  · con due mani si arriva più lontano: spingono gambe e braccia insieme, poi il corpo vola come un sasso lanciato (parabola) e le mani arrivano insieme
 //  · con una mano si arriva meno lontano ma basta un appiglio piccolo
 //  · in rincorsa ogni passo ha un appoggio, un tempo di contatto e un breve volo; l'ultimo passo carica e trasforma la corsa in salto
-import * as T from '../lib/three.module.min.js?v=18';
-import { distParete, pavimentoY, sporgenza } from './mondo.js?v=18';
-import { TG, KT, KL, SCHIENA, BRACCIO, GAMBA, PUNTA, PIEDE, usa } from './anatomia.js?v=18';
-import { Posa, scapola } from './posa.js?v=18';
+import * as T from '../lib/three.module.min.js?v=19';
+import { distParete, pavimentoY, sporgenza } from './mondo.js?v=19';
+import { TG, KT, KL, SCHIENA, BRACCIO, GAMBA, PUNTA, PIEDE, usa } from './anatomia.js?v=19';
+import { Posa, scapola } from './posa.js?v=19';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), cl = (x, l, h) => Math.max(l, Math.min(h, x)), liscio = t => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, campana = t => { t = cl(t, 0, 1); return t * t * t * (10 + t * (6 * t - 15)); };
 const a = V(), b = V(), c = V(), d = V(), g = V(), m = new T.Matrix4(), _S = V(), _H = V(), _q = new T.Quaternion(), _q2 = new T.Quaternion(), G = 9.8;
 const LARGHE = 1.35;          // quanto possono stare lontane tra loro le due mani, per un corpo di 1,80 m

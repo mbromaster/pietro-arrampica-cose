@@ -1,11 +1,11 @@
 // CRUSCOTTO: opzioni condivise tra la pagina web e il pannello nel visore.
-import * as T from '../lib/three.module.min.js?v=18';
-import { NOMI } from './carriera.js?v=18';
-import { ALLESTIMENTI } from './allestimenti.js?v=18';
-import { BLOCCHI, COLORI } from './mondo.js?v=18';
-import { PELLI, MAGLIE } from './corpo.js?v=18';
-import { GARE, FORMATI, TAPPE, ANNO, LIVELLI, LIMITI } from './regole.js?v=18';
-import { MONDIALI } from './mondiali.js?v=18';
+import * as T from '../lib/three.module.min.js?v=19';
+import { NOMI } from './carriera.js?v=19';
+import { ALLESTIMENTI } from './allestimenti.js?v=19';
+import { BLOCCHI, COLORI } from './mondo.js?v=19';
+import { PELLI, MAGLIE } from './corpo.js?v=19';
+import { GARE, FORMATI, TAPPE, ANNO, LIVELLI, LIMITI } from './regole.js?v=19';
+import { MONDIALI } from './mondiali.js?v=19';
 // pag = pagina del cruscotto: gioca, gara, atleta, opzioni, carriera
 export const OPZ = [
   { id: 'allest', pag: 'gioca', nome: 'Allestimento', v: ALLESTIMENTI.map((a, i) => [`${i + 1}`, i]), titoli: ALLESTIMENTI.map(a => a.nome), def: 0 },

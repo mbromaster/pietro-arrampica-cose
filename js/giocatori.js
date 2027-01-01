@@ -1,5 +1,5 @@
 // GIOCATORI: nome, uomo o donna, aspetto. Ognuno ha la sua carriera, salvata a parte sullo stesso dispositivo
-import { OPZ } from './cruscotto.js?v=18';
+import { OPZ } from './cruscotto.js?v=19';
 const K = 'pietro-giocatori', SUOI = ['atleta', 'altezza', 'pelle', 'maglia', 'sopra', 'sotto', 'piedi'], MAX = 8, chiave = id => id === '0' ? 'pietro-carriera' : 'pietro-carriera-' + id;
 export const pulisciNome = t => String(t || '').normalize('NFC').replace(/[^\p{L}\p{N} .'’-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14).trim();
 const uguali = (a, b) => a.toLocaleLowerCase('it') === b.toLocaleLowerCase('it');
@@ -27,6 +27,8 @@ export class Giocatori {
   nuovo(nome, donna, alt) { if (this.lista.length >= MAX) return false; this.noto = true; let id; do id = Math.random().toString(36).slice(2, 10); while (!id || this.lista.some(x => x.id === id)); try { localStorage.removeItem(chiave(id)); } catch {} this.lista.push({ id, nome, op: this.aspetto(donna, alt) }); this.cambia(this.lista.length - 1); return true; }
   elimina(i) { if (this.lista.length < 2) return; const id = this.lista[i].id; if (i === this.i) this.cambia(i ? 0 : 1); const att = this.chi; this.lista.splice(i, 1); this.i = this.lista.indexOf(att); try { localStorage.removeItem(chiave(id)); } catch {} this.fine(); }
   riassunto(i) { const x = this.lista[i]; let d = this.car.d; if (i !== this.i) { d = {}; try { d = JSON.parse(localStorage.getItem(chiave(x.id))) || {}; } catch {} } const f = Math.round(((+d.dita || 12) + (+d.potenza || 10) + (+d.resistenza || 16)) / 3), donna = i === this.i ? this.donna : !!x.op?.atleta; return `${donna ? 'Donna' : 'Uomo'} · giorno ${Math.floor(+d.giorno || 1)} · forza ${f}`; }
+  // quanti TOP hanno già fatto su questo dispositivo tutti i giocatori, in sala e sulla parete a 40 gradi
+  saliti() { const conta = o => Object.values(o && typeof o === 'object' ? o : {}).reduce((a, v) => a + (Number.isFinite(+v) ? Math.max(0, Math.min(999, Math.floor(+v))) : 0), 0); return this.lista.reduce((n, x, i) => { let d = this.car.d; if (i !== this.i) { d = {}; try { d = JSON.parse(localStorage.getItem(chiave(x.id))) || {}; } catch {} } return n + conta(d.sala) + conta(d.muro); }, 0); }
   // carriera che arriva da un altro dispositivo, con codice QR o con un file: va al giocatore con quel nome, che se non c'è si aggiunge
   accogli(c, metti) { const nome = pulisciNome(c?.[0]); if (nome) { const j = this.trova(nome), don = !!c[1], alt = Number.isInteger(c[2]) ? c[2] : undefined; if (this.vergine) { this.presenta(nome, don); if (alt !== undefined) this.vesti({ ...this.presenti(), altezza: alt }); } else if (j >= 0) { this.noto = true; this.cambia(j); } else if (!this.nuovo(nome, don, alt)) throw new Error('troppi giocatori'); } metti(); this.fine(); return this.nome; }
 }

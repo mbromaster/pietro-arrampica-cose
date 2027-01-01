@@ -1,9 +1,9 @@
 // GARA: turni, tempi, tentativi, giudice e classifiche. I numeri del regolamento sono in regole.js
-import * as T from '../lib/three.module.min.js?v=18';
-import { FORMATI, GARE, TAPPE, BREVI, LIMITI, ANNO, punti, somma, classifica, qualificati, creaAvversari, provaBlocco, caso, LIVELLI } from './regole.js?v=18';
-import { BLOCCHI_GARA } from './gareblocchi.js?v=18';
-import { Tabellone, mmss } from './tabellone.js?v=18';
-import { Rivale } from './rivale.js?v=18';
+import * as T from '../lib/three.module.min.js?v=19';
+import { FORMATI, GARE, TAPPE, BREVI, LIMITI, ANNO, punti, somma, classifica, qualificati, creaAvversari, provaBlocco, caso, LIVELLI } from './regole.js?v=19';
+import { BLOCCHI_GARA } from './gareblocchi.js?v=19';
+import { Tabellone, mmss } from './tabellone.js?v=19';
+import { Rivale } from './rivale.js?v=19';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), virg = x => x.toFixed(1).replace('.', ',');
 const ORD = ['', 'Primo', 'Secondo', 'Terzo'];
 export const forzaDi = d => d.forza ? { dt: d.forza[0], dz: d.forza[1] } : { dt: d[8], dz: d[9] };          // forza richiesta per il top e per la zona
@@ -113,7 +113,7 @@ export class Gara {
   // eventi dell'arrampicatore. Torna true se ci pensa la gara
   evento(n, b) {
     if (!this.attiva) return false; const s = this.s, f = s.fase; if (n === 'via') { if (f === 'arrampica' || f === 'raduno') this.io.di(this.turno.modo === 'raduno' ? `Blocco ${this.indice(b) + 1}: partenza valida` : 'Partenza valida', 2); return true; } if (n === 'altro') return true;
-    if (n === 'top') { const q = this.tent; if (!q || !q.ok || q.b !== b || !(f === 'arrampica' || f === 'raduno')) return true; const e = this.esito(b); e.top = q.n; if (!e.zona) e.zona = q.n; this.io.alza(2.6); this.io.festa(); this.io.voce('g_top', true); this.io.di(`Top al tentativo ${q.n}: ${virg(punti(e))} punti`, 5); this.chiude = 2.8; this.tent = null; this.mostra(); return true; } return false;
+    if (n === 'top') { const q = this.tent; this.valido = false; if (!q || !q.ok || q.b !== b || !(f === 'arrampica' || f === 'raduno')) return true; const e = this.esito(b); this.valido = true; e.top = q.n; if (!e.zona) e.zona = q.n; this.io.alza(2.6); this.io.festa(); this.io.voce('g_top', true); this.io.di(`Top al tentativo ${q.n}: ${virg(punti(e))} punti`, 5); this.chiude = 2.8; this.tent = null; this.mostra(); return true; } return false;
   }
   // ---------------------------------------------------------- CICLO
   // quanto corre il tempo: la velocità scelta nel cruscotto, ma normale appena si va in parete, durante un tentativo e nell'ultimo minuto di un blocco

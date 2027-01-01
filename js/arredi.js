@@ -1,7 +1,7 @@
 // ARREDI DELL'INGRESSO, ripresi dalle foto: poltrone e divano in intreccio scuro, biliardino da bar. Misure vere in metri.
 // La luce si legge una volta per arredo; ombre, riflessi e trame sono già dipinti: nessuna luce in più da calcolare nel visore.
-import * as T from '../lib/three.module.min.js?v=18';
-import { STECCHE, MIS } from './biliardino.js?v=18';
+import * as T from '../lib/three.module.min.js?v=19';
+import { STECCHE, MIS } from './biliardino.js?v=19';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), RIF = V(.22, .94, .26).normalize();
 
 // scatola con gli spigoli tondi: le facce restano piatte, il bordo prende il riflesso. Coordinate della trama in metri

@@ -1,24 +1,25 @@
 // PIETRO ARRAMPICA COSE · fase 1 · avvio, comandi, viste, ciclo di gioco
-import * as T from '../lib/three.module.min.js?v=18';
-import { creaMondo, PARETI, BLOCCHI, ALLESTIMENTI, COLORI, SCALA, SALA, distParete, sporgenza, puntoParete, tDaH, pavimentoY, export_ostacoli as OST, ostacoliSopra as OSU, SOP, sullaScala, MAT_H, ARENA, inArena } from './mondo.js?v=18';
-import { Mano, Corpo, PELLI, MAGLIE, TAGLIO, SFUMA } from './corpo.js?v=18';
-import { Arrampicatore, quatMano } from './arrampicatore.js?v=18';
-import { Biliardino } from './biliardino.js?v=18';
-import { Comparsa, Ombre } from './comparse.js?v=18';
-import { Gara } from './gara.js?v=18';
-import { Carriera } from './carriera.js?v=18';
-import { Schermo40 } from './schermo40.js?v=18';
-import { Preparatore } from './allenatore.js?v=18';
-import { Audio2 } from './audio.js?v=18';
-import { Opzioni, cruscottoWeb, carrieraWeb, Pannello } from './cruscotto.js?v=18';
-import { Telefono, TOCCO, VISORE, arrivo, indirizzo } from './telefono.js?v=18';
-import { disegnaQR } from './qr.js?v=18';
-import { LOGO } from './logo.js?v=18';
-import { Lezione } from './lezione.js?v=18';
-import { Frasi } from './frasi.js?v=18';
-import { Arena } from './arena.js?v=18';
-import { MONDIALI } from './mondiali.js?v=18';
-import { Giocatori, finestraGiocatori, pulisciNome } from './giocatori.js?v=18';
+import * as T from '../lib/three.module.min.js?v=19';
+import { creaMondo, PARETI, BLOCCHI, ALLESTIMENTI, COLORI, SCALA, SALA, distParete, sporgenza, puntoParete, tDaH, pavimentoY, export_ostacoli as OST, ostacoliSopra as OSU, SOP, sullaScala, MAT_H, ARENA, inArena } from './mondo.js?v=19';
+import { Mano, Corpo, PELLI, MAGLIE, TAGLIO, SFUMA } from './corpo.js?v=19';
+import { Arrampicatore, quatMano } from './arrampicatore.js?v=19';
+import { Biliardino } from './biliardino.js?v=19';
+import { Comparsa, Ombre } from './comparse.js?v=19';
+import { Gara } from './gara.js?v=19';
+import { Carriera } from './carriera.js?v=19';
+import { Schermo40 } from './schermo40.js?v=19';
+import { Preparatore } from './allenatore.js?v=19';
+import { Audio2 } from './audio.js?v=19';
+import { Opzioni, cruscottoWeb, carrieraWeb, Pannello } from './cruscotto.js?v=19';
+import { Telefono, TOCCO, VISORE, arrivo, indirizzo } from './telefono.js?v=19';
+import { disegnaQR } from './qr.js?v=19';
+import { LOGO } from './logo.js?v=19';
+import * as conto from './conto.js?v=19';
+import { Lezione } from './lezione.js?v=19';
+import { Frasi } from './frasi.js?v=19';
+import { Arena } from './arena.js?v=19';
+import { MONDIALI } from './mondiali.js?v=19';
+import { Giocatori, finestraGiocatori, pulisciNome } from './giocatori.js?v=19';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), $ = i => document.getElementById(i);
 const op = new Opzioni(), audio = new Audio2(), car = new Carriera(() => op.val('crescita'), () => op.val('stanco') === 1), gio = new Giocatori(op, car); audio.donna = () => gio.donna;
@@ -102,7 +103,7 @@ const eventi = {
   },
   solo() {}, slancio() { audio.slancio(); vibra(0, .5, 60); vibra(1, .5, 60); },
   via(n) { if (telDice('via', n) || gara?.evento('via', n)) return; S.zonaA = false; audio.parla('via', true); msg.di(`${blk(n).nome}: ${blk(n).corsa ? 'via con la rincorsa' : 'partenza valida'}`); }, altroColore() { audio.no(); if (gara?.evento('altro')) return; audio.parla('altro_colore', true); msg.di('Presa di un altro colore: la salita non vale'); },
-  top(n) { coriandoli(n); if (telDice('top', n)) { for (const H of atl.H) if (H.presa) nuv.sbuffa(H.presa.pos, 24); return; } if (gara?.evento('top', n)) { car.stimola(.8, .8, 1); vibra(0, .8, 400); vibra(1, .8, 400); for (const H of atl.H) if (H.presa) nuv.sbuffa(H.presa.pos, 24); return; } audio.festa(); audio.parla(tops++ % 2 ? 'top2' : 'top', true); msg.di(mondo.arena.attiva && n !== 99 ? `Top! Blocco ${blk(n).num}, ${blk(n).nome}` : `Top! ${blk(n).nome} completato`, 5); if (mondo.arena.attiva) { mondo.arena.esulta(3); if (!mondo.arena.dove) { audio.applausi(3); audio.coro(1, 2.2, .06); } } n === 99 ? car.topMuro(mondo.muro) : mondo.arena.attiva ? car.topSala('M-' + BLOCCHI[n].num, 7) : car.topSala(`${mondo.n + 1}-${BLOCCHI[n].num}`, 1 + Object.keys(SCALA).indexOf(BLOCCHI[n].col)); vibra(0, .8, 400); vibra(1, .8, 400); nuv.sbuffa(atl.H[0].presa.pos, 30); nuv.sbuffa(atl.H[1].presa.pos, 30); },
+  top(n) { coriandoli(n); if (telDice('top', n)) { if (tel.g) conto.top(); for (const H of atl.H) if (H.presa) nuv.sbuffa(H.presa.pos, 24); return; } if (gara?.evento('top', n)) { if (gara.valido) conto.top(); car.stimola(.8, .8, 1); vibra(0, .8, 400); vibra(1, .8, 400); for (const H of atl.H) if (H.presa) nuv.sbuffa(H.presa.pos, 24); return; } conto.top(); audio.festa(); audio.parla(tops++ % 2 ? 'top2' : 'top', true); msg.di(mondo.arena.attiva && n !== 99 ? `Top! Blocco ${blk(n).num}, ${blk(n).nome}` : `Top! ${blk(n).nome} completato`, 5); if (mondo.arena.attiva) { mondo.arena.esulta(3); if (!mondo.arena.dove) { audio.applausi(3); audio.coro(1, 2.2, .06); } } n === 99 ? car.topMuro(mondo.muro) : mondo.arena.attiva ? car.topSala('M-' + BLOCCHI[n].num, 7) : car.topSala(`${mondo.n + 1}-${BLOCCHI[n].num}`, 1 + Object.keys(SCALA).indexOf(BLOCCHI[n].col)); vibra(0, .8, 400); vibra(1, .8, 400); nuv.sbuffa(atl.H[0].presa.pos, 30); nuv.sbuffa(atl.H[1].presa.pos, 30); },
   atterra(k) { telDice('atterra', k); audio.tonfo(.5 + .5 * k); if (atl.vera && mondo.arena.attiva && !mondo.arena.dove) audio.coro(0, 1.1, .035); vibra(0, .8, 180); vibra(1, .8, 180); if (atl.vera && !tel?.es && frasi.caduta()) return; if (k > .3) audio.parla(cadute++ % 2 ? 'caduta2' : 'caduta'); },
   gesso(i, p) { audio.polvere(); vibra(i, .4, 120); nuv.sbuffa(p); }, rifiuto(r, i, h) { if (!telDice('rifiuto', r, i, h)) rifiuta(r); },
   piedeStaccato(i) { audio.lascia(); msg.di(`Piede ${i ? 'destro' : 'sinistro'} staccato: di’ dove rimetterlo`, 2.5); },
@@ -520,7 +521,7 @@ $('bPiedi').onclick = cambiaPiedi;
 let arto = 'mano_0'; const arti = document.querySelectorAll('[data-arto]'); arti.forEach(x => x.onclick = () => { arto = x.dataset.arto; arti.forEach(y => y.setAttribute('aria-pressed', x === y)); });
 $('bGesso').onclick = () => gessoAtleta(); $('bScendi').onclick = () => atl.cadi(); $('bMenu').onclick = apriMenu; $('bSop').onclick = vaiSoppalco; $('bGara').onclick = () => { sblocca(); $('cruscotto').showModal(); $('opzioni').querySelector('.secGara').scrollIntoView(); }; $('bAvanti').onclick = () => gara?.avanti(); $('bMuro').onclick = () => vaiLuogo('muro'); $('bCampus').onclick = () => vaiLuogo('campus'); $('bBil').onclick = vaiBiliardino; $('bCarr').onclick = () => { sblocca(); $('carriera').showModal(); }; $('chiudiC').onclick = () => $('carriera').close(); $('apriCarr').onclick = () => $('carriera').showModal(); carrieraWeb($('carriera'), car, op, azGara.dormi, t => importaFile(t), () => gio.nome); $('chiudi').onclick = () => $('cruscotto').close(); $('apriOpz').onclick = () => $('cruscotto').showModal(); ALLESTIMENTI.forEach((x, i) => $('allest').add(new Option(`${i + 1} · ${x.nome}`, i))); $('allest').onchange = e => { audio.avvia(); op.metti('allest', +e.target.value); e.target.blur(); };
 $('prova').onclick = () => TOCCO ? altrove('pc') : conChi(partiPC); const partiPC = () => { audio.avvia(); corpoP.classList.add('gioca'); occhiPC(true, true); statoPC(); posaBlocco(0); blocca(); audio.parla('pc', true); msg.di('Clicca le prese PARTENZA: sinistro mano sinistra, destro mano destra', 8); };
-$('torna').onclick = () => { sblocca(); corpoP.classList.remove('gioca'); tasti.clear(); }; $('bVista').onclick = cambiaVista;
+$('torna').onclick = () => { sblocca(); corpoP.classList.remove('gioca'); tasti.clear(); conto.aggiorna(); }; $('bVista').onclick = cambiaVista;
 // dopo un comando della barra il mouse torna nel gioco
 $('barra').addEventListener('click', e => { const x = e.target.closest('button'); if (!x) return; x.blur(); if (!['bMenu', 'bCarr', 'torna', 'bVista', 'bGara'].includes(x.id)) blocca(); });
 const q1su = () => prima1.su || performance.now() - prima1.t < 130;          // un clic svelto non accende l'anello
@@ -579,11 +580,11 @@ async function entra() {
     S.vera = 0; S.tVera = 0; let n = 0; const att = () => { if (n++ < 12) return setTimeout(att, 50); S.vera = Math.min(2.2, Math.max(1, testaL.y + .115)); S.vista = 'prima'; const B = BLOCCHI[0], w = PARETI[B.w]; atl.lascia(0); atl.lascia(1); atl.modo = 'terra'; atl.w = w; atl.aTerra(); S.aria = false; const p = V().copy(B.punto).addScaledVector(w.n, 1.5); mettiTesta(p, verso(V().copy(p).add(w.n), p), pavimentoY(p.x, p.z)); applica('atleta'); audio.parla('benvenuto', true); msg.di('Afferra le due prese PARTENZA e tieni premuto: grilletto o pulsante laterale', 7); }; att();
   } catch (e) { $('stato').textContent = `Non riesco ad avviare la VR (${e.message}). Ricarica la pagina e riprova.`; }
 }
-function fineVR() { bil?.lascia(); S.menu = false; pan.chiudi(); S.vista = 'allenatore'; for (const r of raggi) r.l.visible = r.an.visible = false; msg.m.visible = false; rig.y = 0; S.sc = 1; rigG.scale.setScalar(1); atl.mossa = atl.coda = null; if (S.aria) { S.aria = false; atl.modo = 'terra'; } else if (!atl.attaccato) atl.modo = 'terra'; atl.assesta(); posizionaAllenatore(); applica('atleta'); velo.visible = false; document.body.classList.remove('gioca'); }
+function fineVR() { conto.aggiorna(); bil?.lascia(); S.menu = false; pan.chiudi(); S.vista = 'allenatore'; for (const r of raggi) r.l.visible = r.an.visible = false; msg.m.visible = false; rig.y = 0; S.sc = 1; rigG.scale.setScalar(1); atl.mossa = atl.coda = null; if (S.aria) { S.aria = false; atl.modo = 'terra'; } else if (!atl.attaccato) atl.modo = 'terra'; atl.assesta(); posizionaAllenatore(); applica('atleta'); velo.visible = false; document.body.classList.remove('gioca'); }
 // chi gioca: la prima volta si chiede nome e uomo o donna, poi si cambia dal tasto «Giocatore»
 const importaFile = t => { const s = JSON.parse(t); if (!s || s.v !== 1) throw new Error('file non riconosciuto'); return gio.accogli(s.chi, () => car.importa(t)); };
 const finG = finestraGiocatori($('finGioc'), gio, () => inGara() ? 'Prima esci dalla gara' : ''), conChi = f => gio.noto ? f() : finG.apri(f), nomi = () => { document.querySelectorAll('.nomeG').forEach(e => e.textContent = gio.nome); $('chiT').textContent = gio.noto ? `come ${gio.nome}` : ''; if (S.tel) tel.disegna(); };
-gio.asc.push(nomi); nomi(); $('giocatore').onclick = () => finG.apri(); $('cambiaG').onclick = () => { $('carriera').close(); finG.apri(); };
+gio.asc.push(nomi); nomi(); conto.avvia($('totMondo'), () => gio.saliti()); $('giocatore').onclick = () => finG.apri(); $('cambiaG').onclick = () => { $('carriera').close(); finG.apri(); };
 // come si gioca: la lezione adatta a questo dispositivo
 const lez = new Lezione($('lezione'), { S, mouse, testaW, get atl() { return atl; }, get tel() { return tel; }, get nome() { return gio.nome; }, vr: () => renderer.xr.isPresenting, pc: () => corpoP.classList.contains('gioca'), finestra: () => $('cruscotto').open, ferma: () => S.menu || (S.tel ? tel.pausa || !tel.s.foglio.hidden || tel.modo === 'menu' || !tel.s.gira.hidden : finestra()), di: (t, s) => msg.di(t, s), bravo: () => gio.donna ? 'Brava!' : 'Bravo!', suona: () => audio.zona(), due: () => S.tel ? tel.nDue : S.nDue || 0, coppie: () => { const B = BLOCCHI[atl.via ?? 0]; return atl.haCoppie(S.tel ? tel.M : B ? B.lista.slice(0, B.mani) : []); }, davanti: () => dissolvi(() => { terraSubito(); posaBlocco(0); }), finita: () => applica() });
 $('imparo').onclick = () => conChi(() => { audio.avvia(); if (TOCCO) { tel.entra(true); lez.avvia('tel', .8); } else if (VISORE) { op.metti('allest', 0); entra().then(() => lez.avvia('vr', 6)); } else { op.metti('allest', 0); partiPC(); msg.via(); lez.avvia('pc', .6); } });
@@ -611,7 +612,7 @@ addEventListener('resize', () => { if (renderer.xr.isPresenting) return; camera.
     schermo = new Schermo40(scene, car, { accendi, accesa: () => mondo.muro }); prep = new Preparatore(scene, { car, audio, msg, mondo, npc: mister, atl: () => atl, vista: () => S.vista });
     atl = new Arrampicatore(mondo, eventi); atl.preparazione = h => car.fatica(h) * (S.tel ? tel.durezza : S.vista === 'prima' && gara ? gara.durezza : 1);   /* in prima persona e sul telefono le gare più importanti stancano di più */ atl.w = PARETI[0];
     gara = new Gara(garaIO()); pan = new Pannello(op, [['Riprendi', chiudiMenu], ['Scendi dalla parete', () => { chiudiMenu(); S.vista === 'prima' ? (atl.lascia(0), atl.lascia(1), stacca(false)) : atl.cadi(); }], ['Vai all’ingresso', vaiSoppalco], ['Esci dalla VR', () => renderer.xr.getSession()?.end()], ['Parete 40°', () => vaiLuogo('muro')], ['Campus', () => vaiLuogo('campus')], ['Biliardino', vaiBiliardino]], vaiBlocco, car, azGara); pan.gio = gio; scene.add(pan.mesh);
-    tel = new Telefono({ S, op, car, audio, msg, renderer, scene, camera, rig, testaL, testaQ, dom, dissolvi, terraSubito, posaBlocco, rifiuta, applica, BLOCCHI, MAT_H, MONDIALI, montaArena, montaGara, fuoriArena, mouse, testaW, porta, gio, chiGioca: () => finG.apri(), importaFile, raggio: (x, y) => { rayM.setFromCamera({ x: x / innerWidth * 2 - 1, y: 1 - y / innerHeight * 2 }, camera); return rayM.ray; }, get corpi() { return corpi; }, get atl() { return atl; }, get mondo() { return mondo; }, get bil() { return bil; }, get comparse() { return comparse; } }); tel.invito = invito;
+    tel = new Telefono({ S, op, car, audio, msg, renderer, scene, camera, rig, testaL, testaQ, dom, dissolvi, terraSubito, posaBlocco, rifiuta, applica, BLOCCHI, MAT_H, MONDIALI, montaArena, montaGara, fuoriArena, mouse, testaW, porta, gio, chiGioca: () => finG.apri(), importaFile, aCasa: () => conto.aggiorna(), raggio: (x, y) => { rayM.setFromCamera({ x: x / innerWidth * 2 - 1, y: 1 - y / innerHeight * 2 }, camera); return rayM.ray; }, get corpi() { return corpi; }, get atl() { return atl; }, get mondo() { return mondo; }, get bil() { return bil; }, get comparse() { return comparse; } }); tel.invito = invito;
     const B = BLOCCHI[0]; atl.pos.copy(B.punto).addScaledVector(PARETI[0].n, .65); atl.dir.copy(PARETI[0].n); S.pronto = true; atl.assesta(); applica(); posizionaAllenatore(); renderer.compile(scene, camera);
     const ok = await navigator.xr?.isSessionSupported('immersive-vr').catch(() => false); $('telefono').disabled = $('imparo').disabled = false; if (TOCCO) { $('entra').disabled = $('prova').disabled = false; $('stato').textContent = ''; return; } $('entra').disabled = !ok; $('prova').disabled = false; $('stato').textContent = ok ? 'Pronto. Premi “Entra in VR” con il visore, oppure “Gioca dal PC”.' : 'Pronto. Premi “Gioca dal PC”. Per la VR apri questa pagina dal browser del Quest 3.'; $('entra').classList.toggle('primo', !!ok); $('prova').classList.toggle('primo', !ok); if (!ok) $('entra').before($('prova'));
   } catch (e) { console.error(e); $('stato').textContent = `Errore nel caricamento: ${e.message}`; }
