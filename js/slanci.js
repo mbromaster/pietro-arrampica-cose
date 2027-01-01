@@ -2,12 +2,13 @@
 //  · con due mani si arriva più lontano: spingono gambe e braccia insieme, poi il corpo vola come un sasso lanciato (parabola) e le mani arrivano insieme
 //  · con una mano si arriva meno lontano ma basta un appiglio piccolo
 //  · in rincorsa ogni passo ha un appoggio, un tempo di contatto e un breve volo; l'ultimo passo carica e trasforma la corsa in salto
-import * as T from '../lib/three.module.min.js?v=17';
-import { distParete, pavimentoY, sporgenza } from './mondo.js?v=17';
-import { TG, KT, KL, SCHIENA, BRACCIO, GAMBA, PUNTA, PIEDE, usa } from './anatomia.js?v=17';
-import { Posa, scapola } from './posa.js?v=17';
+import * as T from '../lib/three.module.min.js?v=18';
+import { distParete, pavimentoY, sporgenza } from './mondo.js?v=18';
+import { TG, KT, KL, SCHIENA, BRACCIO, GAMBA, PUNTA, PIEDE, usa } from './anatomia.js?v=18';
+import { Posa, scapola } from './posa.js?v=18';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), cl = (x, l, h) => Math.max(l, Math.min(h, x)), liscio = t => { t = cl(t, 0, 1); return t * t * (3 - 2 * t); }, campana = t => { t = cl(t, 0, 1); return t * t * t * (10 + t * (6 * t - 15)); };
 const a = V(), b = V(), c = V(), d = V(), g = V(), m = new T.Matrix4(), _S = V(), _H = V(), _q = new T.Quaternion(), _q2 = new T.Quaternion(), G = 9.8;
+const LARGHE = 1.35;          // quanto possono stare lontane tra loro le due mani, per un corpo di 1,80 m
 const durata = (dy, dh) => cl(Math.max((-.35 + Math.sqrt(.1225 + 2 * G * Math.max(.04, dy))) / G, dh / 3.5), .30, .80);          // si arriva quasi fermi nel punto più alto
 const parabola = (o, p, v, t) => o.copy(p).addScaledVector(v, t).addScaledVector(UP, -.5 * G * t * t);
 // curva che passa da A a B in un tempo T con velocità va e vb
@@ -15,21 +16,35 @@ function curva(o, A, va, B, vb, T_, t) { const s = cl(t / T_, 0, 1), s2 = s * s,
 export const SLANCI = {
   // con due mani su che cosa si arriva: [sinistra, destra], oppure null se c'è posto per una mano sola
   coppiaDi(h) { if (h.coppia) return h.s <= h.coppia.s ? [h, h.coppia] : [h.coppia, h]; return h.top || h.r >= .13 ? [h, h] : null; },
+  // due prese scelte da chi gioca: quella più a sinistra va alla mano sinistra. Se stanno una sopra l'altra vale la mano che le ha scelte (scelte), oppure la strada più corta.
+  // Torna la coppia, null se c'è posto per una mano sola, oppure il motivo per cui non si può
+  paio(h, h2, scelte) {
+    if (!h2 || h2 === h || h2 === h.coppia) return this.coppiaDi(h); usa(this.D); if (h2.w !== h.w) return 'pareti_due'; if (h2.pos.distanceTo(h.pos) > LARGHE * TG) return 'larghe_due';
+    const d = (h.s - h2.s) / TG; if (Math.abs(d) > .14) return d < 0 ? [h, h2] : [h2, h]; if (scelte) return [h, h2]; const [A, B] = this.H, via = (x, y) => A.polso.distanceTo(x.pos) + B.polso.distanceTo(y.pos); return via(h, h2) <= via(h2, h) ? [h, h2] : [h2, h];
+  },
+  // tra queste prese, più in alto delle mani, ce ne sono due su cui lanciare insieme? Serve alla lezione
+  haCoppie(L) { const y = Math.min(...this.H.map(H => H.presa ? H.presa.pos.y : 9)) - .05, P = L.filter(h => h.pos.y > y && !this.H.some(H => H.presa === h)); return P.some((h, i) => P.slice(i + 1).some(k => { const hh = this.paio(h, k); return Array.isArray(hh) && this.diverse(hh) && !!this.portataDue(hh); })); },
+  // ogni mano su una presa sua, non la stessa presa grande e non due gemelle
+  diverse(hh) { return hh[0] !== hh[1] && hh[0].coppia !== hh[1]; },
   // liscia e grande: con una mano sola, arrivando in volo, si scivola quasi sempre
   portataDue(hh) {
     usa(this.D); a.set(0, 0, 0); let n = 0, f = 0, k = 0; for (const H of this.H) { if (H.presa) { a.add(H.presa.pos); n++; f += H.forza; } k += H.gesso * .5; } if (n) a.multiplyScalar(1 / n); else { a.copy(this.petto).addScaledVector(UP, .35 * TG); f = (this.H[0].forza + this.H[1].forza) / 2; } b.addVectors(hh[0].pos, hh[1].pos).multiplyScalar(.5); const dist = a.distanceTo(b), mx = (hh[0].arena ? 2.02 : 1.72) * TG; if (dist > mx) return null;
-    const q = f / Math.max(1, n), p = this.potenza ?? 1; if (hh[0].arena) return { dist, lancio: true, due: true, pr: (1 - .22 * Math.max(0, dist - .9 * TG) / (mx - .9 * TG)) * (.75 + .25 * q) * (.9 + .1 * Math.min(1, k * 2)) * this.spinta(hh[0]) };
-    return { dist, lancio: true, due: true, pr: cl(1 - Math.max(0, dist - .7 * TG) / (mx - .7 * TG) * .42, .2, 1) * (.55 + .45 * q) * (.8 + .2 * Math.min(1, k * 2)) * (.6 + .4 * p) };
+    const q = f / Math.max(1, n), p = this.potenza ?? 1, z = this.diverse(hh) ? hh.some(h => h.grande) ? .85 : .95 : 1, H = this.H, lon = n > 1 ? Math.max(hh[0].pos.distanceTo(H[1].presa.pos), hh[1].pos.distanceTo(H[0].presa.pos)) : 9, k2 = cl((lon / TG - 1.0) / .35, 0, 1), pr = x => .97 * (1 - k2) + x * k2;          // se alle due prese ci si arriverebbe anche con una mano alla volta, è un saltino: riesce quasi sempre
+    if (hh[0].arena) return { dist, lancio: true, due: true, pr: pr(z * (1 - .22 * Math.max(0, dist - .9 * TG) / (mx - .9 * TG)) * (.75 + .25 * q) * (.9 + .1 * Math.min(1, k * 2)) * this.spinta(hh[0])) };
+    return { dist, lancio: true, due: true, pr: pr(z * cl(1 - Math.max(0, dist - .7 * TG) / (mx - .7 * TG) * .42, .2, 1) * (.55 + .45 * q) * (.8 + .2 * Math.min(1, k * 2)) * (.6 + .4 * p)) };
   },
-  // h2 = seconda presa, se le due mani vanno in due posti diversi
-  ordinaDue(h, esito, h2) {
-    usa(this.D); if (this.modo === 'aria' || this.att || this.mossa || this.meta) return 'attendi'; const hh = h2 && h2 !== h && h2 !== h.coppia && h2.w === h.w && h2.pos.distanceTo(h.pos) < 1.05 * TG ? (h.s <= h2.s ? [h, h2] : [h2, h]) : this.coppiaDi(h); if (this.modo === 'terra') return h.salto ? this.ordinaCorsa(h, true, 0, esito) : 'due_da_terra'; if (!hh) return 'una_mano'; if (this.H[0].presa === hh[0] && this.H[1].presa === hh[1]) return null;
+  // h2 = seconda presa, se le due mani vanno in due posti diversi. scelte = h è per la sinistra e h2 per la destra
+  ordinaDue(h, esito, h2, scelte) {
+    usa(this.D); if (this.modo === 'aria' || this.att) return 'attendi'; const M = this.mossa; if (M && !M.due && M.fase < 3 && h2 && (M.h === h || M.h === h2)) this.mossa = this.coda = null;          // una mano stava per andarci da sola: partono insieme
+    const hh = this.paio(h, h2, scelte); if (!hh) return 'una_mano'; if (typeof hh === 'string') return hh; if (this.mossa || this.meta) { this.coda = (this.coda || []).filter(q => q.due || !h2 || (q.h !== h && q.h !== h2)); this.coda.push({ due: true, h, h2, esito, scelte }); if (this.coda.length > 3) this.coda.shift(); return null; }          // sta ancora finendo un movimento: il lancio parte subito dopo
+    if (this.modo === 'terra') { const S = h.salto ? h : h2?.salto ? h2 : null; return S ? this.ordinaCorsa(S, true, 0, esito, hh) : 'due_da_terra'; }
+    const [s, d] = [0, 1].map(i => this.H[i].presa === hh[i]); if (s && d) return null; if (s || d) return this.ordina(s ? 1 : 0, hh[s ? 1 : 0], esito);          // una mano c'è già: si muove solo l'altra
     const Q = this.portataDue(hh); if (!Q) return 'lontana_due'; this.gessoT = null; this.fila = []; this.coda = null; this.mossa = { due: true, i: -1, h: hh[0], hh, lancio: true, riesce: esito ?? Math.random() < Q.pr, fase: 0, t: 0, dur0: .14, dur2: .60 }; return null;
   },
   // prova con la mente la posizione d'arrivo, appesi con le due mani e le gambe libere
   pensaDue(M) {
     const p = M.pens || (M.pens = { n: 0 }); if (!M.posa) { const S = M.posa = new Posa(this.sp, this.an); S.tors = S.tb = 0; S.mettiMani(M.hh[0].w, M.hh[0], M.hh[1]); for (let j = 0; j < 2; j++) S.mettiPiede(j, 'vuoto', null, S.app[j].punta); return; }
-    const S = M.posa; if ((p.n += S.passi(4)) < 30 && S.fermo < 5) return; const e = S.esito(); return Math.max(...e.mani.map(q => q ? q.male : 0)) <= 70 ? 'si' : 'girata';
+    const S = M.posa; if ((p.n += S.passi(4)) < 30 && S.fermo < 5) return; const e = S.esito(); return Math.max(...e.mani.map(q => q ? q.male : 0)) <= 70 ? 'si' : this.diverse(M.hh) ? 'scomode_due' : 'girata';
   },
   mossaDue(dt, M) {
     M.t += dt; if (M.fase === 0) { if (!M.si) { const r = this.pensaDue(M); if (r === 'si') M.si = true; else if (r) { this.mossa = null; this.ev.rifiuto(r, -1, M.h); return; } } if (M.si && M.t > M.dur0) { M.fase = 2; M.t = 0; } }
@@ -76,8 +91,8 @@ export const SLANCI = {
   },
   // ---------------------------------------------------------- RINCORSA
   // dal punto di partenza sul materasso: passi sui volumi e salto verso la presa h, con una mano (i) o con due
-  ordinaCorsa(h, due, i, esito) {
-    const C = h.salto, hh = due ? this.coppiaDi(h) : null; if (due && !hh) return 'una_mano'; if (this.att || this.meta || this.corsa) return 'attendi'; const p = this.puntoVia(h), q = { h, hh: hh || (i ? [null, h] : [h, null]), mani: due ? [0, 1] : [i], riesce: esito ?? Math.random() < (due ? C.due ?? .8 : C.una ?? .8), C };
+  ordinaCorsa(h, due, i, esito, scelta) {
+    const C = h.salto, hh = due ? scelta || this.coppiaDi(h) : null; if (due && !hh) return 'una_mano'; if (this.att || this.meta || this.corsa) return 'attendi'; const p = this.puntoVia(h), q = { h, hh: hh || (i ? [null, h] : [h, null]), mani: due ? [0, 1] : [i], riesce: esito ?? Math.random() < (!due ? C.una ?? .8 : this.diverse(hh) ? (C.una ?? .8) * .85 : C.due ?? .8), C };
     if (a.subVectors(p, this.pos).setY(0).length() > .12) { this.meta = { p, i, h, w: h.w, corsa: q }; return null; } this.partiCorsa(q); return null;
   },
   puntoVia(h) { const w = h.w, [s, o] = h.salto.da, p = V().copy(w.o).addScaledVector(w.u, s).addScaledVector(w.n, o); p.y = pavimentoY(p.x, p.z); return p; },

@@ -1,5 +1,5 @@
 // TABELLONE di gara (si usa puntandolo), orologio sulla parete e orologio al polso
-import * as T from '../lib/three.module.min.js?v=17';
+import * as T from '../lib/three.module.min.js?v=18';
 const W = 1200, H = 800;
 export const mmss = t => { t = Math.max(0, Math.ceil(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = String(t % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
 const tela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.minFilter = T.LinearFilter; t.generateMipmaps = false; return { c, x: c.getContext('2d', { willReadFrequently: true }), t }; };
@@ -34,6 +34,8 @@ export class Tabellone {
     let y = 146; if (d.testo) for (const t of d.testo) { this.tx(29, '#e9eae6', t, 36, y + 10, 'left', 400, W - 72); y += 42; }
     if (d.caselle) { const l = Math.min(92, (W - 72) / d.caselle.n - 8); y += 6; this.caselle(d.caselle.e, d.caselle.n, 36, y, l, d.caselle.att); if (d.punti !== undefined) this.tx(60, '#fff', `${d.punti.toFixed(1).replace('.', ',')}`, W - 36, y + l * .42, 'right', 800), this.tx(24, '#a9aeaa', 'punti', W - 36, y + l * .92, 'right'); y += l * 1.05 + 26; }
     if (d.righe) { const yb = H - 118, n = Math.min(d.righe.length, Math.floor((yb - y) / 43)); d.righe.slice(0, n).forEach((r, i) => { const yy = y + i * 43; if (r.io) { x.fillStyle = '#6b5608'; x.fillRect(24, yy - 2, W - 48, 41); } else if (r.linea) { x.fillStyle = '#f2c20c'; x.fillRect(24, yy - 5, W - 48, 3); } this.tx(28, '#c4c8c5', r.pos, 84, yy + 19, 'right', 700); this.tx(28, '#fff', r.nome, 112, yy + 19, 'left', r.io ? 800 : 400, 470); this.tx(25, '#a9d9b9', r.top, 690, yy + 19, 'center'); this.tx(25, '#e4cf8a', r.zone, 850, yy + 19, 'center'); this.tx(30, '#fff', r.punti, W - 48, yy + 19, 'right', 700); }); }
+    // due scelte una accanto all'altra, quella valida con il pallino pieno
+    if (d.scelte) { const n = d.scelte.length, l = (W - 72 - (n - 1) * 14) / n, yb = H - 98 - 22 - 112; d.scelte.forEach(([t, nota, fn, on], i) => { const bx = 36 + i * (l + 14), h = this.su === this.zone.length; x.fillStyle = on ? '#1b6b63' : h ? '#4b5357' : '#2c3235'; x.beginPath(); x.roundRect(bx, yb, l, 112, 14); x.fill(); if (on || h) { x.lineWidth = 4; x.strokeStyle = on ? '#9ff0e3' : '#fff'; x.stroke(); } x.lineWidth = 4; x.strokeStyle = '#fff'; x.beginPath(); x.arc(bx + 40, yb + 56, 15, 0, 7); x.stroke(); if (on) { x.fillStyle = '#fff'; x.beginPath(); x.arc(bx + 40, yb + 56, 8, 0, 7); x.fill(); } this.tx(36, '#fff', t, bx + 76, yb + 38, 'left', 800, l - 90); this.tx(25, on ? '#d6ebe7' : '#c4c8c5', nota, bx + 76, yb + 80, 'left', 400, l - 90); this.zone.push([bx, yb, l, 112, fn]); }); }
     const B = d.bottoni || []; const bw = (W - 72 - (B.length - 1) * 14) / Math.max(1, B.length); B.forEach(([t, fn, on], i) => this.bt(36 + i * (bw + 14), H - 98, bw, 72, t, fn, { on })); this.t.needsUpdate = true;
   }
 }

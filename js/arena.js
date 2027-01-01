@@ -1,10 +1,10 @@
 // ARENA: la parete da gara con volumi e macro prese, sul palco come in Coppa del Mondo oppure in palestra al posto della parete nord.
 // Tutto è disegnato dal codice e si costruisce solo quando serve: chi non ci va non carica niente.
-import * as T from '../lib/three.module.min.js?v=17';
-import { PARETI, ARENA, BLOCCHI, MAT_H, COLORI, TIPI, Lotto, hex, geoPresa, tela, luce, puntoParete, suParete, profilo, tDaH } from './mondo.js?v=17';
-import { GRIP } from './anatomia.js?v=17';
-import { FORME, righe } from './forme.js?v=17';
-import { LOGO } from './logo.js?v=17';
+import * as T from '../lib/three.module.min.js?v=18';
+import { PARETI, ARENA, BLOCCHI, MAT_H, COLORI, TIPI, Lotto, hex, geoPresa, tela, luce, puntoParete, suParete, profilo, tDaH } from './mondo.js?v=18';
+import { GRIP } from './anatomia.js?v=18';
+import { FORME, righe } from './forme.js?v=18';
+import { LOGO } from './logo.js?v=18';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), cl = (x, a, b) => Math.max(a, Math.min(b, x)), liscio = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // i colori della parete cambiano ogni volta che si monta, senza legame con la gara: fondo, sfaccettature, bordi, materassi, buio della sala, luce sul pubblico
 export const TINTE = [
@@ -124,11 +124,11 @@ export class Arena {
       if (b.corsa) for (const q of [b.da]) { const p = V(PARETI[b.w].o.x + q[0], MAT_H + .012, PARETI[b.w].o.z + q[1]); seg.push([p, UP, V(0, 0, -1), .17, 0, .5, .5]); b.partenza = p; } }
     this.mPan ||= new T.MeshBasicMaterial({ map: X.pan, vertexColors: true }); this.mBor ||= new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }); this.mOmb ||= OMBRA(); this.mGes ||= new T.MeshBasicMaterial({ map: X.ges, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, opacity: .9 }); this.mSeg ||= new T.MeshBasicMaterial({ map: X.segni, transparent: true, alphaTest: .3, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     add(pan, this.mPan); add(bor, this.mBor); add(mac, mo.mPrese); add(om, this.mOmb, { renderOrder: 1 }); add(adesivi(ges), this.mGes, { renderOrder: 2 }); add(adesivi(seg), this.mSeg, { renderOrder: 3 });
-    W.forEach((w, k) => this.insegna(w, dove ? L[0].num : dati[k]?.num ?? k + 1, C)); if (!dove) { this.palco(C); this.scene.background = new T.Color(C.sala); } this.G0 = [pan, mac]; G.visible = true; mo.n = -2; TRI = []; BOZZI = [];
+    W.forEach((w, k) => this.insegna(w, dove ? L[0].num : dati.find(q => q.parete === w.nome)?.num ?? '', C)); if (!dove) { this.palco(C); this.scene.background = new T.Color(C.sala); } this.G0 = [pan, mac]; G.visible = true; mo.n = -2; TRI = []; BOZZI = [];
   }
   // fascia in alto: nome del gioco, numero del blocco, titolo della gara
   insegna(w, num, C) {
-    const t = tela(1024, 112, (x, W, H) => { x.fillStyle = C.facce; x.fillRect(0, 0, W, H); x.fillStyle = C.bordi; x.fillRect(0, H - 7, W, 7); const chiaro = new T.Color(C.facce).getHSL({}).l > .55, col = chiaro ? '#15181d' : '#ffffff', f = (s, t, X, al, c = col) => { x.font = `800 ${s}px "Arial Narrow",Arial,sans-serif`; x.textAlign = al; x.textBaseline = 'middle'; x.fillStyle = c; x.fillText(t, X, H / 2 - 2); }; f(33, 'PIETRO ARRAMPICA COSE', 36, 'left'); f(this.titolo.length > 17 ? 25 : 33, this.titolo, W - 36, 'right'); x.fillStyle = C.bordi; x.beginPath(); x.roundRect(W / 2 + 40 - 52, 6, 104, H - 20, 14); x.fill(); f(82, num, W / 2 + 40, 'center', new T.Color(C.bordi).getHSL({}).l > .75 ? '#15181d' : '#ffffff'); });
+    const t = tela(1024, 112, (x, W, H) => { x.fillStyle = C.facce; x.fillRect(0, 0, W, H); x.fillStyle = C.bordi; x.fillRect(0, H - 7, W, 7); const chiaro = new T.Color(C.facce).getHSL({}).l > .55, col = chiaro ? '#15181d' : '#ffffff', f = (s, t, X, al, c = col) => { x.font = `800 ${s}px "Arial Narrow",Arial,sans-serif`; x.textAlign = al; x.textBaseline = 'middle'; x.fillStyle = c; x.fillText(t, X, H / 2 - 2); }; f(33, 'PIETRO ARRAMPICA COSE', 36, 'left'); f(this.titolo.length > 17 ? 25 : 33, this.titolo, W - 36, 'right'); if (num === '') return; x.fillStyle = C.bordi; x.beginPath(); x.roundRect(W / 2 + 40 - 52, 6, 104, H - 20, 14); x.fill(); f(82, num, W / 2 + 40, 'center', new T.Color(C.bordi).getHSL({}).l > .75 ? '#15181d' : '#ffffff'); });          // settore senza blocco: niente numero
     const p = suParete(w, w.L / 2, 3.99), m = new T.Mesh(new T.PlaneGeometry(w.L - .04, .60), new T.MeshBasicMaterial({ map: t })); let z = 0; for (const c of w.col) z = Math.max(z, c.p[4][0]); m.position.set(p.x, ARENA.h + .31, w.o.z + z + .03); m.userData.mio = true; this.g.add(m); const l = new Lotto(), a = V(w.o.x + .02, ARENA.h, w.o.z + z + .025), k = hex(C.facce).map(q => q * .35); quad(l, null, a.clone().setZ(w.o.z), V(w.L - .04, 0, 0), V(0, 0, z + .025).multiplyScalar(1), k, 9); quad(l, null, V(w.o.x + .02, ARENA.h + .62, w.o.z + z + .025), V(w.L - .04, 0, 0), V(0, 0, -z - .03), k, 9); const q = new T.Mesh(l.geo(), this.mBor); q.matrixAutoUpdate = false; this.g.add(q);
   }
   // palco, materassi, tribune, luci e pubblico

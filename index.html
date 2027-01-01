@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#16181a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Pietro">
 <link rel="icon" href="img/icona.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="img/icona-180.png">
 <script>/* su iPhone l'icona della schermata Home deve aprire l'indirizzo com'è, con la carriera dentro: lì il manifesto non si mette */ if (!(/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.json'; document.head.append(l); }</script>
-<link rel="stylesheet" href="stile.css?v=17">
+<link rel="stylesheet" href="stile.css?v=18">
 </head>
 <body>
 <div id="scena"></div>
@@ -16,20 +16,22 @@
   <p class="sotto">Boulder in realtà virtuale con Meta Quest 3, al computer o dal telefono. Allenati, sali 128 blocchi e fai le gare con il regolamento FASI.</p>
   <div class="azioni"><button id="entra" class="primo" disabled>Entra in VR</button><button id="prova" disabled>Gioca dal PC</button><button id="telefono" disabled>Gioca dal telefono<small id="chiT"></small></button><button id="imparo" disabled>Come si gioca</button><button id="apriOpz">Cruscotto</button><button id="apriCarr">Carriera</button><button id="giocatore">Giocatore<span class="soloPC">: <b class="nomeG"></b></span></button><button id="bFrasi" class="leva" role="switch" aria-checked="false"><span>Frasi motivazionali</span><i aria-hidden="true"></i></button><a id="guidaT" href="guida.html">Guida</a><p class="soloT">Hai un computer o un visore?</p></div>
   <p id="stato" role="status">Carico…</p>
-  <p class="ver">Versione 17 · 31 dicembre 2026</p>
+  <p class="ver">Versione 18 · 1 gennaio 2027</p>
   <table><caption>Comandi al PC</caption><tbody>
     <tr><th>Mouse</th><td>Guarda intorno. Esc libera il mouse e mette in pausa, un clic riprende</td></tr>
     <tr><th>Tasto sinistro o Q</th><td>Mano sinistra sulla presa puntata</td></tr>
     <tr><th>Tasto destro o E</th><td>Mano destra sulla presa puntata</td></tr>
+    <tr><th>Tieni un tasto, premi l’altro</th><td>Due mani insieme, sulla stessa presa o su due diverse</td></tr>
     <tr><th>Maiusc + clic, o Z e C</th><td>Piede sinistro e piede destro</td></tr>
     <tr><th>P</th><td>Piedi automatici oppure decisi dall’allenatore, cioè da te</td></tr>
     <tr><th>W A S D o frecce</th><td>Cammina, solo a terra</td></tr>
     <tr><th>X</th><td>Magnesite</td></tr><tr><th>Spazio</th><td>Lascia la parete</td></tr>
     <tr><th>V</th><td>Passa da prima persona a vista allenatore</td></tr><tr><th>N</th><td>In gara: avanti, salta l’attesa, ho finito</td></tr>
-    <tr><th>1-8</th><td>Vai a un blocco dell’allestimento</td></tr><tr><th>B</th><td>Cruscotto</td></tr>
+    <tr><th>1-8</th><td>Vai a un blocco dell’allestimento. Prima di una gara, 1 e 2: a tempo o a tentativi</td></tr><tr><th>B</th><td>Cruscotto</td></tr>
     <tr><th>Rotella</th><td>Scorre l’elenco sullo schermo della parete 40°</td></tr></tbody></table>
   <table><caption>Comandi nel visore</caption><thead><tr><th></th><th>Prima persona</th><th>Allenatore</th></tr></thead><tbody>
     <tr><th>Grilletti</th><td>Tieni premuto per afferrare, rilascia per staccare</td><td>Manda quella mano sulla presa puntata</td></tr>
+    <tr><th>I due grilletti insieme</th><td>Lasciati insieme: lancio più lungo</td><td>Due mani insieme, sulla stessa presa o su due diverse</td></tr>
     <tr><th>Pulsanti laterali</th><td>Afferrano come i grilletti; i piedi vanno da soli</td><td>Mandano quel piede sulla presa puntata</td></tr>
     <tr><th>Schermo della parete 40°</th><td colspan="2">Puntalo e premi il grilletto; la levetta scorre l’elenco</td></tr>
     <tr><th>Levetta sinistra</th><td>Cammina, solo a terra</td><td>Ti sposta nella sala</td></tr>
@@ -44,13 +46,13 @@
   <div class="gruppo"><label>Allestimento <select id="allest"></select></label></div><div class="gruppo" id="blocchi" role="group" aria-label="Blocco"></div><div class="gruppo"><button id="bPalestra" hidden>Torna in palestra</button></div>
   <div class="gruppo" id="gArti" role="group" aria-label="Cosa muovere"><button data-arto="mano_0" aria-pressed="true">Mano sinistra</button><button data-arto="mano_1" aria-pressed="false">Mano destra</button><button data-arto="piede_0" aria-pressed="false">Piede sinistro</button><button data-arto="piede_1" aria-pressed="false">Piede destro</button><button id="bPiedi">Piedi: automatici</button></div>
   <div class="gruppo"><button id="bVista">Prima persona</button><button id="bGesso">Magnesite</button><button id="bScendi">Scendi</button><button id="bMuro">Parete 40°</button><button id="bCampus">Campus</button><button id="bCarr">Carriera</button><button id="bSop">Ingresso</button><button id="bBil">Biliardino</button><button id="bGara">Gara</button><button id="bMenu">Cruscotto</button><button id="torna">Pagina iniziale</button></div>
-  <p class="aiAll">Scegli mano o piede, poi clicca una presa (tasto destro del mouse: sempre il lato destro). Due tasti insieme: lancio con due mani. Trascina per guardare, W A S D per spostarti.</p>
+  <p class="aiAll">Scegli mano o piede, poi clicca una presa (tasto destro del mouse: sempre il lato destro). Due tasti insieme: lancio con due mani. Per due prese diverse tieni premuto il primo tasto, spostati e premi l’altro. Trascina sulla parete per guardare, W A S D per spostarti.</p>
   <p class="aiPausa">In pausa. Clicca sulla scena per riprendere.</p>
-  <p class="aiTra">Trascina per guardare. Punta una presa e premi Q per la mano sinistra, E per la destra.</p>
+  <p class="aiTra">Trascina per guardare. Punta una presa e premi Q per la mano sinistra, E per la destra. Per due prese tieni premuto Q, spostati e premi E.</p>
 </div>
 <div id="mirino" aria-hidden="true"></div>
 <div id="tenuta" aria-hidden="true"><div><span>Mano sinistra</span><b><i id="ten0"></i></b><b class="mag"><i id="mag0"></i></b></div><div><span>Mano destra</span><b><i id="ten1"></i></b><b class="mag"><i id="mag1"></i></b></div></div>
-<p id="aiuto" aria-hidden="true">Clic: mani · Due tasti insieme: due mani · Maiusc + clic: piedi · WASD: cammina · X: magnesite · Spazio: lascia · V: vista · Esc: menu</p>
+<p id="aiuto" aria-hidden="true">Clic: mani · Tieni un tasto e premi l’altro: due mani · Maiusc + clic: piedi · WASD: cammina · X: magnesite · Spazio: lascia · V: vista · Esc: menu</p>
 <div id="hudGara" hidden><span></span><strong></strong><span></span><button id="bAvanti"></button></div>
 <p id="messaggio" role="status" hidden></p>
 <section id="lezione" aria-live="polite" hidden><p class="lN"></p><button class="lC" aria-label="Chiudi la lezione">Chiudi</button><p class="lT"></p><button class="lA">Salta</button><div class="lP"><i></i></div></section>
@@ -60,6 +62,6 @@
 <dialog id="finAltro" aria-label="Altri dispositivi"><header><h2 id="altTit"></h2><button id="chiudiAlt">Chiudi</button></header><p id="altTesto"></p><p><strong id="altInd"></strong></p></dialog>
 <dialog id="finArrivo" aria-label="Carriera in arrivo"><h2 id="arrTit"></h2><p id="arrTesto"></p><div class="scelte"><button id="arrSi" class="primo"></button><button id="arrNo">No, grazie</button></div></dialog>
 <dialog id="finGioc" aria-label="Chi gioca?"><header><h2></h2><button type="button" class="gChiudi">Chiudi</button></header><div class="gLista"></div><form autocomplete="off" hidden><label class="gCampo">Nome<input type="text" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label><div class="gSesso" role="group" aria-label="Uomo o donna"><button type="button" data-s="0">Uomo</button><button type="button" data-s="1">Donna</button></div><button type="submit" class="primo"></button><button type="button" class="gVia">Elimina</button></form><p class="gErr" role="status"></p><div class="gFondo"><button type="button" class="gPiu">Aggiungi</button><button type="button" class="gMod">Modifica</button></div><p class="nota">Ogni giocatore ha la sua carriera. Restano tutte su questo dispositivo.</p></dialog>
-<script type="module" src="js/main.js?v=17"></script>
+<script type="module" src="js/main.js?v=18"></script>
 </body>
 </html>

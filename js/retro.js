@@ -1,7 +1,7 @@
 // ZONA DIETRO: parete da corda, pannello in legno, scala, soppalco, bancone e arredi (ispirata alle foto, senza marchi reali)
-import { LOGO } from './logo.js?v=17';
-import * as T from '../lib/three.module.min.js?v=17';
-import { creaArredi } from './arredi.js?v=17';
+import { LOGO } from './logo.js?v=18';
+import * as T from '../lib/three.module.min.js?v=18';
+import { creaArredi } from './arredi.js?v=18';
 const V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
 const hex = h => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 export function creaRetro({ g, Lotto, luce, tela, cartello, a, cem, pav, mat, piano, SOP, ZM, ZF, H, geoPresa, mPrese, COLORI, OST, OST2, SCALA, NUMERI, NOMECOL, rnd, tra, PARETI, CORSIE, LISTELLI, puntoParete, tDaH, profilo, suParete }) {

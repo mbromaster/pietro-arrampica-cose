@@ -2,8 +2,10 @@
 // Fonti: FASI, Regolamento agonistico 2026 (Boulder, artt. 1-13) e Regolamento agonistico giovanile 2026 (art. 17); per il regionale a raduno, bando Veneto Boulder Cup 2026.
 export const ANNO = 2026;
 export const PUNTI = { top: 25, zona: 10, tentativo: .1 };      // si prende il risultato migliore, meno 0,1 per ogni tentativo fallito prima di ottenerlo
+// prima di ogni gara si sceglie come finisce un blocco: 0 = a tempo (4 minuti, tentativi liberi), 1 = a tentativi (5, senza orologio). Il regolamento darebbe 5 minuti in qualifica e in semifinale: qui sono 4 in tutti i turni
+export const LIMITI = { tempo: 240, tentativi: 5, nomi: ['A tempo', 'A tentativi'], note: ['4 minuti per blocco, tentativi liberi', '5 tentativi per blocco, senza orologio'] };
 // tempi in secondi. passano = posti per il turno dopo; a pari merito si arriva fino a max, altrimenti si scende fino a min
-const Q5 = { id: 'qualifica', nome: 'Qualifica', blocchi: 5, modo: 'rotazione', prepara: 15, tempo: 300, riposo: 300 }, FIN = { id: 'finale', nome: 'Finale', blocchi: 4, modo: 'finale', prepara: 15, tempo: 240, osserva: 120 };
+const Q5 = { id: 'qualifica', nome: 'Qualifica', blocchi: 5, modo: 'rotazione', prepara: 15, tempo: LIMITI.tempo, riposo: LIMITI.tempo }, FIN = { id: 'finale', nome: 'Finale', blocchi: 4, modo: 'finale', prepara: 15, tempo: LIMITI.tempo, osserva: 120 };
 export const FORMATI = {
   regionale: { nome: 'Regionale a raduno', atleti: 24, turni: [{ id: 'raduno', nome: 'Raduno', blocchi: 10, modo: 'raduno', prepara: 15, tempo: 7200, tentativi: 5, passano: 8, max: 10, min: 6 }, FIN] },
   giovanile: { nome: 'Giovanile', atleti: 30, turni: [{ ...Q5, flash: true, passano: 8, max: 10, min: 6 }, FIN] },

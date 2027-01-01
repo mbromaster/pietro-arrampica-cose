@@ -1,12 +1,12 @@
 // SALA: pareti, materassi, soffitto, arredi, luci precalcolate, prese e blocchi.
 // Tutto è creato dal codice. Le luci sono "cotte" nei colori dei vertici: niente luci dinamiche sulla sala.
-import { LOGO } from './logo.js?v=17';
-import * as T from '../lib/three.module.min.js?v=17';
+import { LOGO } from './logo.js?v=18';
+import * as T from '../lib/three.module.min.js?v=18';
 
-import { MURO } from './muro40.js?v=17';
+import { MURO } from './muro40.js?v=18';
 export { MURO };
-import { creaRetro } from './retro.js?v=17';
-import { ALLESTIMENTI } from './allestimenti.js?v=17';
+import { creaRetro } from './retro.js?v=18';
+import { ALLESTIMENTI } from './allestimenti.js?v=18';
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const UP = V(0, 1, 0);
 export const MAT_H = 0.32;                       // altezza materassi
@@ -369,7 +369,7 @@ export async function creaMondo(scene, renderer, avanza = () => {}) {
       l = w.col[c].legno ? lw : lm;
       const s0 = w.col[c].s, s1 = w.col[c + 1].s, nu = Math.ceil((s1 - s0) / .28), nv = 5, b0 = l.p.length / 3;
       for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-        const s = s0 + (s1 - s0) * Math.min(.9999, Math.max(.0001, i / nu)), t = k + Math.min(.9999, j / nv), p = suParete(w, s, t);
+        const s = s0 + (s1 - s0) * i / nu, t = k + j / nv, p = suParete(w, s, t);          // i bordi combaciano al millimetro: niente fessure tra un pannello e l'altro
         const e = .01, f = Math.min(.98, Math.max(.02, j / nv)), sm = Math.min(s1 - .02, Math.max(s0 + .02, s));
         const du = suParete(w, sm + e, k + f).sub(suParete(w, sm - e, k + f)), dv = suParete(w, sm, k + f + e).sub(suParete(w, sm, k + f - e));
         const n = du.cross(dv).normalize(), L = luce(p, n), pr = profilo(w, s);
@@ -380,7 +380,7 @@ export async function creaMondo(scene, renderer, avanza = () => {}) {
       for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const q = b0 + j * (nu + 1) + i; l.i.push(q, q + 1, q + nu + 2, q, q + nu + 2, q + nu + 1); }
       // fughe tra i pannelli, con la linea scura alta che si vede nelle foto
       const riga = (sa, ta, sb, tb, sp, sc) => {
-        const m = 6; for (let i = 0; i < m; i++) {
+        const m = ta === tb ? nu : nv; for (let i = 0; i < m; i++) {          // stessi vertici della parete: la linea non ci finisce mai sotto
           const A = puntoParete(w, sa + (sb - sa) * i / m, ta + (tb - ta) * i / m), B = puntoParete(w, sa + (sb - sa) * (i + 1) / m, ta + (tb - ta) * (i + 1) / m);
           const d = B.pos.clone().sub(A.pos).normalize(), q = A.n.clone().cross(d).multiplyScalar(sp), z = giunti.p.length / 3, k2 = [sc, sc, sc];
           const a = A.pos.clone().addScaledVector(A.n, .003), b = B.pos.clone().addScaledVector(B.n, .003);
@@ -390,8 +390,8 @@ export async function creaMondo(scene, renderer, avanza = () => {}) {
       };
       if (w.col[c].legno) continue;
       if (k === 3) riga(s0, 3.01, s1, 3.01, .011, .03);
-      if (k === 1) riga(s0, 1.0, s1, 1.0, .002, .10);
-      if (c) riga(s0 + .004, k, s0 + .004, k + .999, .002, .12);
+      if (k === 1) riga(s0, 1.0, s1, 1.0, .0028, .12);          // un po' più larghe del vero: se sono più sottili di un pixel si vedono a tratti
+      if (c) riga(s0 + .004, k, s0 + .004, k + .999, .0028, .13);
     }
     if (lm.i.length) w.mesh = add(lm, mp); if (lw.i.length) add(lw, mw);
   });

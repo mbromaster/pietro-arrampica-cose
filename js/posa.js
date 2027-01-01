@@ -1,9 +1,9 @@
 // POSA: la posizione che un arrampicatore cerca da solo.
 // Date le prese di mani e piedi trova dove stanno meglio petto, bacino, schiena, gomiti e ginocchia, senza uscire dai limiti del corpo umano.
 // Lavora su un corpo di prova, poco alla volta a ogni fotogramma: quello disegnato lo segue con la sua inerzia.
-import * as T from '../lib/three.module.min.js?v=17';
-import { distParete, pavimentoY } from './mondo.js?v=17';
-import { TG, KL, KT, KM, SCHIENA, TESO, Braccio, Gamba, Impugna } from './anatomia.js?v=17';
+import * as T from '../lib/three.module.min.js?v=18';
+import { distParete, pavimentoY } from './mondo.js?v=18';
+import { TG, KL, KT, KM, SCHIENA, TESO, Braccio, Gamba, Impugna } from './anatomia.js?v=18';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), cl = (x, a, b) => Math.max(a, Math.min(b, x));
 const q = V(), r = V(), t = V(), H = V(), n_ = V(), M4 = new T.Matrix4();
 // variabili: petto (lungo la parete, in su, in fuori), imbardata, inclinazione, beccheggio del torace; torsione, piega laterale e flessione della schiena

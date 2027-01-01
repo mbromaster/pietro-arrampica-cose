@@ -1,24 +1,24 @@
 // PIETRO ARRAMPICA COSE · fase 1 · avvio, comandi, viste, ciclo di gioco
-import * as T from '../lib/three.module.min.js?v=17';
-import { creaMondo, PARETI, BLOCCHI, ALLESTIMENTI, COLORI, SCALA, SALA, distParete, sporgenza, puntoParete, tDaH, pavimentoY, export_ostacoli as OST, ostacoliSopra as OSU, SOP, sullaScala, MAT_H, ARENA, inArena } from './mondo.js?v=17';
-import { Mano, Corpo, PELLI, MAGLIE, TAGLIO, SFUMA } from './corpo.js?v=17';
-import { Arrampicatore, quatMano } from './arrampicatore.js?v=17';
-import { Biliardino } from './biliardino.js?v=17';
-import { Comparsa, Ombre } from './comparse.js?v=17';
-import { Gara } from './gara.js?v=17';
-import { Carriera } from './carriera.js?v=17';
-import { Schermo40 } from './schermo40.js?v=17';
-import { Preparatore } from './allenatore.js?v=17';
-import { Audio2 } from './audio.js?v=17';
-import { Opzioni, cruscottoWeb, carrieraWeb, Pannello } from './cruscotto.js?v=17';
-import { Telefono, TOCCO, VISORE, arrivo, indirizzo } from './telefono.js?v=17';
-import { disegnaQR } from './qr.js?v=17';
-import { LOGO } from './logo.js?v=17';
-import { Lezione } from './lezione.js?v=17';
-import { Frasi } from './frasi.js?v=17';
-import { Arena } from './arena.js?v=17';
-import { MONDIALI } from './mondiali.js?v=17';
-import { Giocatori, finestraGiocatori, pulisciNome } from './giocatori.js?v=17';
+import * as T from '../lib/three.module.min.js?v=18';
+import { creaMondo, PARETI, BLOCCHI, ALLESTIMENTI, COLORI, SCALA, SALA, distParete, sporgenza, puntoParete, tDaH, pavimentoY, export_ostacoli as OST, ostacoliSopra as OSU, SOP, sullaScala, MAT_H, ARENA, inArena } from './mondo.js?v=18';
+import { Mano, Corpo, PELLI, MAGLIE, TAGLIO, SFUMA } from './corpo.js?v=18';
+import { Arrampicatore, quatMano } from './arrampicatore.js?v=18';
+import { Biliardino } from './biliardino.js?v=18';
+import { Comparsa, Ombre } from './comparse.js?v=18';
+import { Gara } from './gara.js?v=18';
+import { Carriera } from './carriera.js?v=18';
+import { Schermo40 } from './schermo40.js?v=18';
+import { Preparatore } from './allenatore.js?v=18';
+import { Audio2 } from './audio.js?v=18';
+import { Opzioni, cruscottoWeb, carrieraWeb, Pannello } from './cruscotto.js?v=18';
+import { Telefono, TOCCO, VISORE, arrivo, indirizzo } from './telefono.js?v=18';
+import { disegnaQR } from './qr.js?v=18';
+import { LOGO } from './logo.js?v=18';
+import { Lezione } from './lezione.js?v=18';
+import { Frasi } from './frasi.js?v=18';
+import { Arena } from './arena.js?v=18';
+import { MONDIALI } from './mondiali.js?v=18';
+import { Giocatori, finestraGiocatori, pulisciNome } from './giocatori.js?v=18';
 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), $ = i => document.getElementById(i);
 const op = new Opzioni(), audio = new Audio2(), car = new Carriera(() => op.val('crescita'), () => op.val('stanco') === 1), gio = new Giocatori(op, car); audio.donna = () => gio.donna;
@@ -107,7 +107,7 @@ const eventi = {
   gesso(i, p) { audio.polvere(); vibra(i, .4, 120); nuv.sbuffa(p); }, rifiuto(r, i, h) { if (!telDice('rifiuto', r, i, h)) rifiuta(r); },
   piedeStaccato(i) { audio.lascia(); msg.di(`Piede ${i ? 'destro' : 'sinistro'} staccato: di’ dove rimetterlo`, 2.5); },
 };
-const rifiuta = r => { audio.no(); if (r === 'attendi') return; const pp = { corta: 'Il braccio non ci arriva: alza prima un piede', corta_piedi: 'Non ci arrivi con questi piedi: spostane uno più in alto', girata: 'Da qui il polso non può girarsi così: prova con l’altra mano', incrocio: 'Le braccia si incrociano troppo: avvicina prima l’altra mano', g_aspetta: 'Aspetta il segnale di partenza', g_solo_partenza: 'In osservazione si toccano solo le prese START', g_isolamento: 'Sei in isolamento: aspetta il tuo turno', g_gia_top: 'Hai già fatto top su questo blocco', g_tentativi: 'Su questo blocco hai finito i tentativi', in_gara: 'Sei in gara: per uscire apri il cruscotto, pagina Gara', prima_mani: 'Prima metti le mani sulle prese, poi i piedi', piede_lontano: 'Il piede non ci arriva: scegli un appoggio più vicino', piede_alto: 'Appoggio troppo alto per il piede', piede_scomodo: 'Da qui la gamba non ci sta: sposta prima l’altro piede o una mano', occupata: 'Presa già occupata: scegline un’altra', solo_mani: 'Al campus si sale solo con le mani', una_mano: 'Qui c’è posto per una mano sola', lontana_due: 'Troppo lontana anche con due mani: avvicinati prima' }[r]; if (pp) { audio.parla(r); msg.di(pp, 4); return; } audio.parla('lontana'); msg.di(r === 'alta' ? 'Troppo in alto da terra: parti da una presa più bassa' : 'Troppo lontana: scegli una presa più vicina'); };
+const rifiuta = r => { audio.no(); if (r === 'attendi') return; const pp = { corta: 'Il braccio non ci arriva: alza prima un piede', corta_piedi: 'Non ci arrivi con questi piedi: spostane uno più in alto', girata: 'Da qui il polso non può girarsi così: prova con l’altra mano', incrocio: 'Le braccia si incrociano troppo: avvicina prima l’altra mano', g_aspetta: 'Aspetta il segnale di partenza', g_solo_partenza: 'In osservazione si toccano solo le prese START', g_isolamento: 'Sei in isolamento: aspetta il tuo turno', g_gia_top: 'Hai già fatto top su questo blocco', g_tentativi: 'Su questo blocco hai finito i tentativi', in_gara: 'Sei in gara: per uscire apri il cruscotto, pagina Gara', prima_mani: 'Prima metti le mani sulle prese, poi i piedi', piede_lontano: 'Il piede non ci arriva: scegli un appoggio più vicino', piede_alto: 'Appoggio troppo alto per il piede', piede_scomodo: 'Da qui la gamba non ci sta: sposta prima l’altro piede o una mano', occupata: 'Presa già occupata: scegline un’altra', solo_mani: 'Al campus si sale solo con le mani', una_mano: 'Qui c’è posto per una mano sola: per l’altra scegli una seconda presa', lontana_due: 'Troppo lontana anche con due mani: avvicinati prima', larghe_due: 'Le due prese sono troppo lontane tra loro: scegline due più vicine', pareti_due: 'Le due prese sono su pareti diverse', scomode_due: 'Con queste due prese le braccia non ci stanno: scegline altre' }[r]; if (pp) { audio.parla(r); msg.di(pp, 4); return; } audio.parla('lontana'); msg.di(r === 'alta' ? 'Troppo in alto da terra: parti da una presa più bassa' : 'Troppo lontana: scegli una presa più vicina'); };
 
 // ---------------------------------------------------------------- opzioni
 // cambio dell'allestimento: si smontano le prese e si montano quelle nuove, a schermo buio
@@ -240,7 +240,7 @@ function fuoriOstacoli(p, r = .22, L = OST) { for (const o of L) { const dx = p.
 function cammina(dt, vel) {
   const x = C[0].ax[0], y = C[0].ax[1], L = Math.hypot(x, y); if (L < .15) return 0; a.set(x, 0, y).applyQuaternion(q.copy(testaQ)); const yaw = yawLocale() + rig.y; a.set(x, 0, y).applyAxisAngle(UP, yaw).multiplyScalar(vel * dt * Math.min(1, L)); rig.p.add(a); return Math.min(1, L);
 }
-const passoGara = () => inGara() ? gara.k || 1 : 1;          // a terra, in gara, le braccia recuperano alla velocità scelta per il tempo
+const passoGara = () => inGara() ? gara.k || 1 : S.tel && tel?.g ? tel.kT || 1 : 1;          // a terra, in gara, le braccia recuperano alla velocità scelta per il tempo
 const prec = V(); let precOk = false;
 // sul palco: dentro i materassi e il bordo, fuori da parete e volumi
 function contieniPalco() { mondoCoord(); b.copy(testaW); b.x = Math.min(ARENA.x1 - .3, Math.max(ARENA.x0 + .3, b.x)); b.z = Math.min(ARENA.zP - .35, Math.max(ARENA.z + .3, b.z)); for (let k = 0; k < 2; k++) for (const w of PARETI) { if (w.spenta) continue; for (const y of [.75, 1.25, testaW.y]) { a.copy(b).setY(y); const D = distParete(w, a, c); if (D < .32) { c.setY(0); if (c.lengthSq() > .02) b.addScaledVector(c.normalize(), .32 - D); } } } prec.copy(b); precOk = true; b.sub(testaW).setY(0); rig.p.add(b); mondoCoord(); }
@@ -279,7 +279,7 @@ function vicina(i, tol, tenuto) {
     if (h === k.ult && ora - k.tU < (S.aria ? .35 : 1)) { if (tenuto || k.v.dot(pVic.subVectors(k.pw, h.pos).normalize()) > .35) continue; x += .3 * tol; }          // la stai lasciando: non la riprende
     if (via) x += h.blocco === atl.via ? -.3 * tol : atl.neutra(h) ? 0 : .2 * tol; else if (h.start && !atl.attaccato) x -= .3 * tol;          // tra due prese attaccate vince quella del tuo blocco
     if (h === k.vic && h !== k.ult) x -= .1 * tol;          // tra due prese quasi pari resta quella già segnata dall'anello
-    if (g && (tenuto || !k.Pg ? gara.permette(h) || (tenuto && !h.start && !(S.aria && S.mira) && (!atl.attaccato || (S.piediGiu && atl.via === null))) : 0)) continue; if (g && gara.permette(h)) x += 1;
+    if (g && (tenuto || !k.Pg ? gara.permette(h) || (tenuto && !h.start && !(S.aria && (S.mira || atl.via !== null)) && (!atl.attaccato || (S.piediGiu && atl.via === null))) : 0)) continue; if (g && gara.permette(h)) x += 1;
     if (D + x < mx) { mx = D + x; m = h; }
   }
   return m;
@@ -288,7 +288,7 @@ function prendi(i, h) {
   const k = C[i], H = atl.H[i]; if (!h) return false; if (inGara()) { const no = gara.permette(h); if (no) { rifiuta(no); k.tieni = false; return true; } }
   if (S.aria && ora - (S.lancio || -9) < 1.6 && h.arena && (h.grande || h.coppia) && !atl.H[1 - i].presa) S.liscia = { i, h, t: ora }; S.mira = null;
   if (!atl.attaccato) { S.piediGiu = S.terra && !h.campus; S.base = null; }          // parte da terra o si aggrappa in volo? Al campus board ci si appende subito
-  atl.afferra(i, h); H.blocco = false; H.off.subVectors(k.pw, h.pos); H.lim = Math.max(.75, H.off.length() + .35); S.aria = false; S.terra = false; atl.w = h.w; S.storia.length = 0; k.tG = -9; k.vic = null; return true;
+  atl.afferra(i, h); H.blocco = false; H.off.subVectors(k.pw, h.pos); H.lim = Math.max(.75, H.off.length() + .35); if (S.aria && ora - (S.lancio || -9) < 1.8) { S.tVolo = ora; S.scia = !atl.H[1 - i].presa && S.vel.y > .4 ? { i, t: ora, v: S.vel.clone() } : null; } S.aria = false; S.terra = false; atl.w = h.w; S.storia.length = 0; k.tG = -9; k.vic = null; return true;
 }
 function dietroSchiena(i) { a.subVectors(C[i].pw, testaW); const yaw = S.yawTesta; const x = a.x * Math.cos(yaw) - a.z * Math.sin(yaw), z = a.x * Math.sin(yaw) + a.z * Math.cos(yaw); const e = S.sc; return z > .06 * e && Math.abs(x) < .38 * e && a.y < -.25 * e && a.y > -1.05 * e; }
 const saltoVicino = () => { const h = mondo.arena.attiva && atl.modo === 'terra' && BLOCCHI.find(B => B.corsa)?.lista[0]; if (!h) return null; const p = atl.puntoVia(h); return Math.hypot(p.x - testaW.x, p.z - testaW.z) < .8 ? h : null; };
@@ -304,14 +304,14 @@ function primaPersona(dt) {
   for (const k of C) { if (k.vOk && dt > .002) { a.subVectors(k.pw, k.pp).multiplyScalar(1 / dt); if (a.lengthSq() > 25) a.setLength(5); k.v.lerp(a, .45); } else k.v.set(0, 0, 0); k.vOk = true; }
   if (!S.menu) {
     for (let i = 0; i < 2; i++) {
-      const k = C[i]; if (!k.ok) continue; if (!era && !atl.attaccato && bil?.mano(i, k, dt)) { k.vic = null; continue; }
+      const k = C[i], volo = S.aria || ora - (S.tVolo || -9) < .5; if (!k.ok) continue; if (!era && !atl.attaccato && bil?.mano(i, k, dt)) { k.vic = null; continue; }
       const o = H[i].presa; k.vic = o && !H[i].blocco ? null : vicina(i, aiuto());
       // la mano era rimasta sulla sua presa mentre eri nel cruscotto o nell'altra vista: la riprende, a meno che tu non sia ormai su un'altra
       if (o && H[i].blocco && !(k.vic && k.vic !== o && k.pw.distanceTo(o.pos) > .45 * S.sc + o.r && H[1 - i].presa)) k.vic = o;
       if (k.Pg && o && H[i].blocco) {
         if (k.vic !== o) { const h = k.vic; atl.lascia(i); prendi(i, h); } else { H[i].blocco = false; H[i].off.subVectors(k.pw, o.pos); H[i].lim = Math.max(.75, H[i].off.length() + .4); audio.presa(); vibra(i, .4, 40); S.storia.length = 0; k.tG = -9; }
       } else if (k.Pg && !o) { if (!prendi(i, k.vic) && dietroSchiena(i) && H[i].gesso < .97) { H[i].gesso = 1; eventi.gesso(i, k.pw); k.tG = -9; k.tieni = false; } }
-      else if (k.P && k.tieni && !o && (S.aria || k.v.length() < 1.6 * S.sc)) prendi(i, vicina(i, aiuto() * (S.aria ? 1 : .7), true));     // tasto tenuto premuto: la mano si aggancia appena arriva su una presa
+      else if (k.P && k.tieni && !o && (volo || k.v.length() < 1.6 * S.sc)) prendi(i, vicina(i, aiuto() * (volo ? 1 : .7), true));     // tasto tenuto premuto: la mano si aggancia appena arriva su una presa. In un lancio vale anche per la seconda mano, che può arrivare su una presa diversa un attimo dopo
       if (k.Ps && H[i].presa && !H[i].blocco) { k.ult = H[i].presa; k.tU = ora; atl.lascia(i); }
     }
     if (Math.abs(C[1].ax[0]) > .65) { if (!S.girato) { S.girato = true; ruota(-Math.sign(C[1].ax[0]) * op.val('rot') * Math.PI / 180); } } else if (Math.abs(C[1].ax[0]) < .3) S.girato = false;
@@ -319,6 +319,8 @@ function primaPersona(dt) {
   if (era && !atl.attaccato) stacca();                // ho lasciato l'ultima presa in questo istante
   const attive = [0, 1].filter(i => H[i].presa && !H[i].blocco && C[i].ok), attesa = H.some(h => h.presa && h.blocco), prima = c.copy(rig.p).clone();
   if (atl.attaccato) {
+    // lancio a due mani su due prese: la prima mano è arrivata, ma il corpo continua a salire ancora un attimo, così anche l'altra raggiunge la sua
+    if (S.scia && !S.menu) { const Q = S.scia, Z = H[Q.i], k = C[1 - Q.i]; Q.v.y -= F.g * dt; a.copy(Q.v).multiplyScalar(dt); if (ora - Q.t > .45 || Q.v.y < .1 || !Z.presa || Z.blocco || H[1 - Q.i].presa || !((k.P && k.tieni) || (!k.P && k.pw.y > testaW.y - .1 * S.sc)) || Z.off.length() + a.length() > .48 * S.sc) S.scia = null; else { Z.off.add(a); Z.lim = Math.max(Z.lim, Z.off.length() + .35); } }
     if (S.menu) { /* pausa */ } else if (attive.length) {
       a.set(0, 0, 0); for (const i of attive) a.add(b.copy(H[i].presa.pos).add(H[i].off).sub(C[i].pw)); a.multiplyScalar(1 / attive.length); rig.p.add(a); mv.copy(a); mondoCoord();
       // la testa non entra nella parete; i piedi non vanno sotto il pavimento. Sotto uno strapiombo chi tira in giù scivola lungo la parete verso l'esterno, invece di restare bloccato
@@ -384,20 +386,26 @@ function aggMani(dt) { for (let i = 0; i < 2; i++) { const H = atl.H[i], M = man
 // al computer, in prima persona, si raggiungono solo le prese davanti a Pietro
 const fuoriPortata = h => S.occhi && !h.salto && atl.modo === 'terra' && (atl.pos.y > 1.5 || Math.hypot(h.pos.x - atl.pos.x, h.pos.z - atl.pos.z) > 3.2);
 function ordina(i, h) { if (!h) return; if (inGara()) { const no = gara.permette(h); if (no) return rifiuta(no); } if (fuoriPortata(h)) { rifiuta('lontana'); return; } const r = atl.ordina(i, h); if (r) rifiuta(r); else { audio.tic(); audio.parla(i ? 'mano_dx' : 'mano_sx'); vibra(i, .3, 30); } }
-// due mani insieme: si arriva più lontano e si tengono anche le prese grandi e lisce. h2 = seconda presa, se le mani puntano in due posti
-function ordinaDue(h, h2) {
-  if (!h) return; if (inGara()) { const no = gara.permette(h); if (no) return rifiuta(no); } if (atl.modo === 'terra' && !h.salto) { const B = BLOCCHI[h.blocco]; if (h.start && B) { ordina(0, B.lista[0]); ordina(1, B.lista[1]); } else ordina(1, h); return; }
-  const r = atl.ordinaDue(h, undefined, h2); if (r) rifiuta(r); else { audio.tic(); vibra(0, .4, 40); vibra(1, .4, 40); }
+// due mani insieme: si arriva più lontano e si tengono anche le prese grandi e lisce. h2 = seconda presa, se le mani vanno in due posti. lati = h è per la sinistra e h2 per la destra
+function ordinaDue(h, h2, lati) {
+  if (!h) return; if (inGara()) for (const q of [h, h2]) { const no = q && gara.permette(q); if (no) return rifiuta(no); }
+  if (atl.modo === 'terra' && !h.salto && !h2?.salto) { const B = BLOCCHI[h.blocco]; if (h.start && B) { ordina(0, B.lista[0]); ordina(1, B.lista[1]); } else if (h2 && h2 !== h) { const [x, y] = h.s <= h2.s ? [h, h2] : [h2, h]; ordina(0, x); ordina(1, y); } else ordina(1, h); return; }
+  const r = atl.ordinaDue(h, undefined, h2, lati); if (r) rifiuta(r); else { audio.tic(); vibra(0, .4, 40); vibra(1, .4, 40); if (h2 && h2 !== h) S.nDue = (S.nDue || 0) + 1; }
 }
 // per questa presa serve un lancio? allora si aspetta un attimo il secondo tasto, per capire se si va con una mano o con due
-const serveLancio = (i, h) => { if (atl.modo === 'terra') return !!h.salto; if (atl.modo !== 'parete' || atl.mossa || !h.arena && !h.muro && !h.campus && h.blocco === null) return false; const Q = atl.portata(i, h); return !Q || Q.lancio; };
+const serveLancio = (i, h) => { if (atl.modo === 'terra') return !!h.salto; if (atl.modo !== 'parete' || !h.arena && !h.muro && !h.campus && h.blocco === null) return false; const Q = atl.portata(i, h); return !Q || Q.lancio; };
 function ordinaPiede(i, h) { if (!h) return; if (inGara()) { const no = gara.permette(h, true); if (no) return rifiuta(no); } const r = atl.ordinaPiede(i, h); if (r) rifiuta(r); else { audio.tic(); audio.parla(i ? 'piede_dx' : 'piede_sx'); vibra(i, .3, 30); } }
+const INSIEME = .24;          // entro quanto tempo due tasti premuti valgono come uno solo (secondi)
 function allenatore(dt) {
   if (renderer.xr.isPresenting && !S.menu) {
     if (Math.abs(C[1].ax[0]) > .65) { if (!S.girato) { S.girato = true; ruota(-Math.sign(C[1].ax[0]) * op.val('rot') * Math.PI / 180); } } else if (Math.abs(C[1].ax[0]) < .3) S.girato = false;
     const L = cammina(dt, 1.9); S.vig = Math.max(S.vig, L * .5); if (premuto(0, 4)) gessoAtleta(); if (premuto(0, 5)) atl.cadi();
-    for (let i = 0; i < 2; i++) { const r = raggi[i]; r.h = C[i].ok && !r.s ? cercaPresa(C[i].ro, C[i].rd) : null; if (C[i].giu) { if (!r.h) audio.no(); else if (!serveLancio(i, r.h)) ordina(i, r.h); else r.att = { h: r.h, t: ora }; } if (C[i].piede) { if (r.h) ordinaPiede(i, r.h); else audio.no(); } }
-    { const [a0, a1] = raggi.map(r => r.att); if (a0 && a1) { raggi[0].att = raggi[1].att = null; ordinaDue(a1.h, a0.h); } else for (let i = 0; i < 2; i++) { const q = raggi[i].att; if (q && (ora - q.t > .17 || C[i].su)) { raggi[i].att = null; ordina(i, q.h); } } }          // un grilletto: una mano. I due grilletti insieme: due mani
+    for (let i = 0; i < 2; i++) { // un grilletto: una mano. I due grilletti insieme: due mani, sulla stessa presa o una per presa
+      const r = raggi[i], z = raggi[1 - i].ul; r.h = C[i].ok && !r.s ? cercaPresa(C[i].ro, C[i].rd) : null;
+      if (C[i].giu) { if (!r.h) audio.no(); else if (z && ora - z.t < INSIEME && (atl.modo === 'parete' || r.h.salto || z.h.salto)) { for (const q of raggi) q.att = q.ul = null; i ? ordinaDue(z.h, r.h, true) : ordinaDue(r.h, z.h, true); } else { r.ul = { h: r.h, t: ora }; if (atl.mossa || serveLancio(i, r.h)) r.att = r.ul; else ordina(i, r.h); } }
+      if (C[i].piede) { if (r.h) ordinaPiede(i, r.h); else audio.no(); }
+    }
+    for (let i = 0; i < 2; i++) { const q = raggi[i].att; if (q && (ora - q.t > INSIEME || C[i].su)) { raggi[i].att = null; ordina(i, q.h); } }
   }
   if (!S.occhi && (renderer.xr.isPresenting || tasti.size)) { const pv = pavimentoY(testaW.x, testaW.z, rig.p.y); contieni(); rig.p.y += (pv - rig.p.y) * (1 - Math.exp(-dt * 10)); }
   if (S.menu || S.pausa) return; if (S.occhi && atl.modo === 'terra' && !atl.meta && !atl.att && !atl.gessoT && atl.w && atl.pos.y < 1.5 && !tasti.size) { const D = distParete(atl.w, a.copy(atl.pos).setY(atl.pos.y + 1.2), b); if (D < .85 && D > -.3) { atl.pos.addScaledVector(atl.w.n, Math.min(.9 * dt, .86 - D)); atl.libero.muove = true; } }
@@ -448,7 +456,7 @@ function blocca(forza) {
 }
 function sblocca() { if (document.pointerLockElement) document.exitPointerLock(); }
 document.addEventListener('pointerlockerror', () => { if (!S.lucchettoOk) { S.senzaLucchetto = true; statoPC(); } });
-document.addEventListener('pointerlockchange', () => { S.lucchetto = document.pointerLockElement === dom; if (S.lucchetto) { S.lucchettoOk = true; S.senzaLucchetto = false; mouse.nx = mouse.ny = 0; mouse.giu = null; } else { tasti.clear(); bil?.su(); } statoPC(); });
+document.addEventListener('pointerlockchange', () => { S.lucchetto = document.pointerLockElement === dom; if (S.lucchetto) { S.lucchettoOk = true; S.senzaLucchetto = false; mouse.nx = mouse.ny = 0; mouse.giu = null; } else { tasti.clear(); bil?.su(); annulla1(); } statoPC(); });
 function statoPC() {
   corpoP.classList.toggle('occhi', S.occhi); corpoP.classList.toggle('dentro', S.occhi && S.lucchetto); corpoP.classList.toggle('trascina', S.occhi && S.senzaLucchetto); $('bVista').textContent = S.occhi ? 'Vista allenatore' : 'Prima persona';
 }
@@ -471,27 +479,37 @@ const guarda = (e, k) => { mouse.y -= e.movementX * k; mouse.x = Math.min(1.45, 
 function raggioMouse() { rayM.setFromCamera({ x: mouse.nx, y: mouse.ny }, camera); return rayM.ray; }
 const presaMouse = () => { const r = raggioMouse(); return cercaPresa(r.origin, r.direction); };
 function comanda(i, piede) { const r = raggioMouse(), sc = !atl.attaccato || !S.occhi ? puntaSchermi(r.origin, r.direction) : null; if (sc) { if (sc.di.premi(sc)) audio.tic(); return; } const h = presaMouse(); if (!h) return; (piede ? ordinaPiede : ordina)(i, h); }
-// un tasto del mouse muove una mano, i due tasti insieme lanciano con due mani. Vale anche per Q ed E
-let inAttesa = null; function premiMano(i) {
-  if (inAttesa) { if (inAttesa.i === i) return; const h = inAttesa.h; clearTimeout(inAttesa.k); inAttesa = null; return ordinaDue(h); } const r = raggioMouse(); if ((!atl.attaccato || !S.occhi) && puntaSchermi(r.origin, r.direction)) return comanda(i); const h = presaMouse(); if (!h) return; if (!serveLancio(i, h)) return ordina(i, h); inAttesa = { i, h, k: setTimeout(() => { inAttesa = null; ordina(i, h); }, 170) };
+// Al computer si preme su una presa e si rilascia: ci va quella mano. Se intanto si preme anche l'altro tasto partono tutte e due insieme: sulla stessa presa,
+// oppure una per presa, tenendo premuto il primo tasto mentre ci si sposta sulla seconda. Vale per i tasti del mouse e per Q ed E
+let prima1 = null, detto1 = 0; const annulla1 = () => { clearTimeout(prima1?.k); prima1 = null; };
+function premiMano(i) {
+  const q = prima1, r = raggioMouse(); if (!q && (!atl.attaccato || !S.occhi) && puntaSchermi(r.origin, r.direction)) return comanda(i); const h = presaMouse();
+  if (q && q.i !== i) { annulla1(); if (q.i === 9) mouse.fatto = true; return !h || h === q.h ? ordinaDue(q.h) : i ? ordinaDue(q.h, h, true) : ordinaDue(h, q.h, true); } if (h && !q) prima1 = { i, h, t: performance.now() };
+}
+function lasciaMano(i) {
+  const q = prima1; if (!q || q.i !== i || q.su) return; const t = performance.now() - q.t; if (t > 350 && presaMouse() !== q.h) return annulla1();          // si è spostato e poi ha lasciato: ci ha ripensato
+  const vai = () => { if (prima1 === q) { prima1 = null; ordina(i, q.h); } }; if (t < 170 && serveLancio(i, q.h)) { q.su = true; q.k = setTimeout(vai, 170 - t); } else vai();
 }
 const bilGiu = e => { if (!bil || !giocaPC() || S.pausa && S.lucchetto) return false; const r = raggioMouse(); return bil.giu(e.button, r.origin, r.direction); };
 dom.addEventListener('pointerdown', e => {
   if (S.tel) return; audio.avvia(); mouse.tocco = e.pointerType === 'touch'; if (S.occhi && !S.senzaLucchetto && !S.lucchetto && !renderer.xr.isPresenting) { blocca(); return; }
-  if (S.lucchetto) { if (bilGiu(e)) return; if (e.button < 2 || e.button === 2) e.shiftKey ? comanda(e.button === 2 ? 1 : 0, true) : premiMano(e.button === 2 ? 1 : 0); return; } puntaMouse(e); dom.setPointerCapture(e.pointerId); if (bilGiu(e)) return; mouse.giu = e.button; mouse.mosso = 0; });
+  if (S.lucchetto) { if (bilGiu(e)) return; if (e.button < 2 || e.button === 2) e.shiftKey ? comanda(e.button === 2 ? 1 : 0, true) : premiMano(e.button === 2 ? 1 : 0); return; } puntaMouse(e); dom.setPointerCapture(e.pointerId); if (bilGiu(e)) return; mouse.giu = e.button; mouse.mosso = 0; mouse.fatto = false;
+  mouse.h = !S.occhi && !mouse.tocco && !e.shiftKey && atl.modo === 'parete' && arto[0] === 'm' ? presaMouse() : null; if (mouse.h) prima1 = { i: 9, h: mouse.h, t: performance.now() }; });          // dalla vista allenatore chi preme su una presa la sceglie, chi preme altrove gira la vista
 // con il mouse bloccato il secondo tasto, premuto insieme al primo, arriva solo come mousedown
-dom.addEventListener('mousedown', e => { if (S.tel || bil?.pc) return; if (S.lucchetto && e.buttons !== 1 && e.buttons !== 2 && e.buttons !== 4) e.shiftKey ? comanda(e.button === 2 ? 1 : 0, true) : premiMano(e.button === 2 ? 1 : 0); else if (!S.lucchetto && e.buttons === 3 && mouse.giu !== null) mouse.due = true; });
+dom.addEventListener('mousedown', e => { if (S.tel || bil?.pc) return; if (S.lucchetto && e.buttons !== 1 && e.buttons !== 2 && e.buttons !== 4) e.shiftKey ? comanda(e.button === 2 ? 1 : 0, true) : premiMano(e.button === 2 ? 1 : 0); else if (!S.lucchetto && e.buttons === 3 && mouse.giu !== null && !mouse.fatto) { puntaMouse(e); const h = presaMouse(), h1 = mouse.h || h; mouse.fatto = true; annulla1(); if (h1) ordinaDue(h1, h && h !== h1 ? h : undefined); } });
+addEventListener('mouseup', e => { if (S.lucchetto && !S.tel && e.button !== 1) lasciaMano(e.button === 2 ? 1 : 0); });
 dom.addEventListener('pointermove', e => {
   if (S.tel) return; mouse.tocco = e.pointerType === 'touch'; if (bil?.pc) { if (Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400) bil.muovi(e.movementX, e.movementY); return; } if (S.lucchetto) { if (Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400) guarda(e, .0022); return; } puntaMouse(e);
-  if (mouse.giu !== null) { mouse.mosso += Math.abs(e.movementX) + Math.abs(e.movementY); if (mouse.mosso > 6) guarda(e, S.occhi ? -.0042 : -.0035); } });
-dom.addEventListener('pointerup', e => { if (S.tel) return; if (bil?.pc) { bil.su(); mouse.giu = null; return; } if (S.lucchetto) return; puntaMouse(e); if (mouse.giu !== null && mouse.mosso <= 6 && S.pronto && !renderer.xr.isPresenting) { const [parte, lato] = arto.split('_'), i = mouse.giu === 2 ? 1 : +lato; if (mouse.due) { const h = presaMouse(); if (h) ordinaDue(h); } else comanda(i, e.shiftKey || parte === 'piede'); } mouse.giu = null; mouse.due = false; });
+  if (mouse.giu !== null) { mouse.mosso += Math.abs(e.movementX) + Math.abs(e.movementY); if (mouse.mosso > 6 && !mouse.h) guarda(e, S.occhi ? -.0042 : -.0035); } });
+dom.addEventListener('pointerup', e => { if (S.tel) return; if (bil?.pc) { bil.su(); mouse.giu = null; return; } if (S.lucchetto) return; puntaMouse(e); if (prima1?.i === 9) annulla1(); if (mouse.giu !== null && !mouse.fatto && (mouse.mosso <= 6 || (mouse.h && presaMouse() === mouse.h)) && S.pronto && !renderer.xr.isPresenting) { const [parte, lato] = arto.split('_'), i = mouse.giu === 2 ? 1 : +lato; comanda(i, e.shiftKey || parte === 'piede'); } mouse.giu = mouse.h = null; mouse.fatto = false; });
+dom.addEventListener('pointercancel', () => { mouse.giu = mouse.h = null; mouse.fatto = false; annulla1(); });
 dom.addEventListener('wheel', e => { if (!giocaPC()) return; e.preventDefault(); const r = raggioMouse(); if (schermo.punta(r.origin, r.direction)) schermo.scorri(Math.sign(e.deltaY)); }, { passive: false });
 addEventListener('keydown', e => {
   if (!giocaPC() || finestra() || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('select,input')) return; const k = e.key.toLowerCase(); if (e.target.closest?.('button') && (k === ' ' || k === 'enter' || k === 'tab')) return;
   if ('wasd'.includes(k) || k.startsWith('arrow')) { tasti.add(k); if (k.startsWith('arrow')) e.preventDefault(); return; } if (e.repeat) return; if (S.pausa && !'vb12345678'.includes(k)) return;
-  if (k === 'q') premiMano(0); else if (k === 'e') premiMano(1); else if (k === 'z') comanda(0, true); else if (k === 'c') comanda(1, true); else if (k === 'x') gessoAtleta(); else if (k === 'y' || k === ' ') { e.preventDefault(); atl.cadi(); } else if (k === 'n') { if (inGara()) gara.avanti(); } else if (k === 'b') apriMenu(); else if (k === 'v') cambiaVista(); else if (k === 'p') cambiaPiedi(); else if ('12345678'.includes(k)) { vaiBlocco(+k - 1); blocca(); }
+  if (k === 'q') premiMano(0); else if (k === 'e') premiMano(1); else if (k === 'z') comanda(0, true); else if (k === 'c') comanda(1, true); else if (k === 'x') gessoAtleta(); else if (k === 'y' || k === ' ') { e.preventDefault(); atl.cadi(); } else if (k === 'n') { if (inGara()) gara.avanti(); } else if (k === 'b') apriMenu(); else if (k === 'v') cambiaVista(); else if (k === 'p') cambiaPiedi(); else if ('12'.includes(k) && inGara() && gara.s?.fase === 'intro') { gara.scegli(+k - 1); audio.tic(); } else if ('12345678'.includes(k)) { vaiBlocco(+k - 1); blocca(); }
 });
-addEventListener('keyup', e => tasti.delete(e.key.toLowerCase())); addEventListener('blur', () => tasti.clear());
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); tasti.delete(k); if (k === 'q' || k === 'e') lasciaMano(k === 'e' ? 1 : 0); }); addEventListener('blur', () => { tasti.clear(); annulla1(); });
 // tenuta e magnesite delle due mani, solo in prima persona
 let hudT = 0; const hud = [0, 1].map(i => [$('ten' + i), $('mag' + i)]);
 function pcHud() { if (!S.occhi || ora - hudT < .08) return; hudT = ora; atl.H.forEach((H, i) => { const [t, m] = hud[i]; t.style.transform = `scaleX(${H.forza.toFixed(3)})`; t.style.background = `hsl(${H.forza * 130},78%,46%)`; m.style.transform = `scaleX(${H.gesso.toFixed(3)})`; }); }
@@ -505,8 +523,9 @@ $('prova').onclick = () => TOCCO ? altrove('pc') : conChi(partiPC); const partiP
 $('torna').onclick = () => { sblocca(); corpoP.classList.remove('gioca'); tasti.clear(); }; $('bVista').onclick = cambiaVista;
 // dopo un comando della barra il mouse torna nel gioco
 $('barra').addEventListener('click', e => { const x = e.target.closest('button'); if (!x) return; x.blur(); if (!['bMenu', 'bCarr', 'torna', 'bVista', 'bGara'].includes(x.id)) blocca(); });
+const q1su = () => prima1.su || performance.now() - prima1.t < 130;          // un clic svelto non accende l'anello
 function pcCamera(dt) {
-  if (S.tel && tel.modo !== 'giro') { tel.camera(dt); rigG.position.copy(rig.p); rigG.rotation.y = 0; rigG.updateMatrixWorld(true); raggi[0].an.visible = false; return; }
+  if (S.tel && tel.modo !== 'giro') { tel.camera(dt); rigG.position.copy(rig.p); rigG.rotation.y = 0; rigG.updateMatrixWorld(true); raggi[0].an.visible = raggi[1].an.visible = false; return; }
   camera.rotation.set(mouse.x, mouse.y, 0, 'YXZ'); const t = (x, y) => tasti.has(x) || tasti.has(y) ? 1 : 0, v = S.tel ? tel.cammina(dt) : V(t('d', 'arrowright') - t('a', 'arrowleft'), 0, t('s', 'arrowdown') - t('w', 'arrowup')), va = v.lengthSq() > 0; if (va) { if (!S.tel) v.normalize(); v.applyAxisAngle(UP, mouse.y); }
   testaL.set(0, 1.65, 0); testaQ.copy(camera.quaternion); camera.position.copy(testaL); rig.y = 0;
   if (S.occhi) {
@@ -515,6 +534,7 @@ function pcCamera(dt) {
   } else if (va && !S.pausa) rig.p.addScaledVector(v, dt * 2.4);
   rigG.position.copy(rig.p); rigG.rotation.y = 0; rigG.updateMatrixWorld(true);
   const attivo = giocaPC() && !mouse.tocco && !S.pausa, ry = attivo ? raggioMouse() : null, sc = ry && !(S.occhi && atl.attaccato) ? puntaSchermi(ry.origin, ry.direction) : null, h = ry && !sc ? cercaPresa(ry.origin, ry.direction) : null, r = raggi[0]; for (const k of [schermo, gara?.tab]) k?.evidenzia(sc?.di === k ? sc.zona : -1);
+  { const q = attivo && prima1 && !q1su() ? prima1 : null, z = raggi[1].an; z.visible = !!q; if (q) { z.position.copy(q.h.pos).addScaledVector(q.h.n, q.h.d + .012); z.quaternion.setFromUnitVectors(a.set(0, 0, 1), q.h.n); z.scale.setScalar((q.h.rv || q.h.r) * (1.75 + .15 * Math.sin(ora * 9))); if (performance.now() - q.t > 550 && detto1 < 2 && !q.detto) { q.detto = true; detto1++; msg.di('Prima presa scelta. Spostati sulla seconda e premi l’altro tasto: le mani partono insieme', 4); } } }
   const mb = attivo && bil && !bil.pc && !h && !sc ? bil.punta(ry.origin, ry.direction) : -1; if (mb >= 0) { r.an.visible = true; bil.manopola(mb, r.an.position); r.an.position.z += bil.campo.st[mb].sq * .075; r.an.quaternion.identity(); r.an.scale.setScalar(.034); return; }
   r.an.visible = !!h; if (h) { r.an.position.copy(h.pos).addScaledVector(h.n, h.d + .01); r.an.quaternion.setFromUnitVectors(a.set(0, 0, 1), h.n); r.an.scale.setScalar((h.rv || h.r) * 1.4); }
 }
@@ -565,7 +585,7 @@ const importaFile = t => { const s = JSON.parse(t); if (!s || s.v !== 1) throw n
 const finG = finestraGiocatori($('finGioc'), gio, () => inGara() ? 'Prima esci dalla gara' : ''), conChi = f => gio.noto ? f() : finG.apri(f), nomi = () => { document.querySelectorAll('.nomeG').forEach(e => e.textContent = gio.nome); $('chiT').textContent = gio.noto ? `come ${gio.nome}` : ''; if (S.tel) tel.disegna(); };
 gio.asc.push(nomi); nomi(); $('giocatore').onclick = () => finG.apri(); $('cambiaG').onclick = () => { $('carriera').close(); finG.apri(); };
 // come si gioca: la lezione adatta a questo dispositivo
-const lez = new Lezione($('lezione'), { S, mouse, testaW, get atl() { return atl; }, get tel() { return tel; }, get nome() { return gio.nome; }, vr: () => renderer.xr.isPresenting, pc: () => corpoP.classList.contains('gioca'), finestra: () => $('cruscotto').open, ferma: () => S.menu || (S.tel ? tel.pausa || !tel.s.foglio.hidden || tel.modo === 'menu' || !tel.s.gira.hidden : finestra()), di: (t, s) => msg.di(t, s), bravo: () => gio.donna ? 'Brava!' : 'Bravo!', suona: () => audio.zona(), davanti: () => dissolvi(() => { terraSubito(); posaBlocco(0); }), finita: () => applica() });
+const lez = new Lezione($('lezione'), { S, mouse, testaW, get atl() { return atl; }, get tel() { return tel; }, get nome() { return gio.nome; }, vr: () => renderer.xr.isPresenting, pc: () => corpoP.classList.contains('gioca'), finestra: () => $('cruscotto').open, ferma: () => S.menu || (S.tel ? tel.pausa || !tel.s.foglio.hidden || tel.modo === 'menu' || !tel.s.gira.hidden : finestra()), di: (t, s) => msg.di(t, s), bravo: () => gio.donna ? 'Brava!' : 'Bravo!', suona: () => audio.zona(), due: () => S.tel ? tel.nDue : S.nDue || 0, coppie: () => { const B = BLOCCHI[atl.via ?? 0]; return atl.haCoppie(S.tel ? tel.M : B ? B.lista.slice(0, B.mani) : []); }, davanti: () => dissolvi(() => { terraSubito(); posaBlocco(0); }), finita: () => applica() });
 $('imparo').onclick = () => conChi(() => { audio.avvia(); if (TOCCO) { tel.entra(true); lez.avvia('tel', .8); } else if (VISORE) { op.metti('allest', 0); entra().then(() => lez.avvia('vr', 6)); } else { op.metti('allest', 0); partiPC(); msg.via(); lez.avvia('pc', .6); } });
 $('entra').onclick = () => TOCCO ? altrove('vr') : conChi(entra);
 // il tasto del telefono: sul telefono si gioca, sul computer mostra il codice da inquadrare
@@ -597,4 +617,4 @@ addEventListener('resize', () => { if (renderer.xr.isPresenting) return; camera.
   } catch (e) { console.error(e); $('stato').textContent = `Errore nel caricamento: ${e.message}`; }
 })();
 renderer.setAnimationLoop(ciclo);
-window.__gioco = { gio, MONDIALI, vaiArena, fuoriArena, montaArena, ordina, ordinaDue, premiMano, get lez() { return lez; }, get tel() { return tel; }, get bil() { return bil; }, vaiBiliardino, get gara() { return gara; }, get giudice() { return giu; }, azGara, dormi, car, vaiLuogo, accendi, get schermo() { return schermo; }, get prep() { return prep; }, pav: pavimentoY, get comparse() { return comparse; }, vaiSoppalco, contieni, occhiPC, comanda, tasti, raggi, S, C, rig, op, renderer, scene, camera, get atl() { return atl; }, get mondo() { return mondo; }, get mani() { return mani; }, get corpi() { return corpi; }, get pan() { return pan; }, BLOCCHI, passo, vaiBlocco, vaiAllenatore, vaiPrima, apriMenu, mouse, testaW };
+window.__gioco = { gio, MONDIALI, vaiArena, fuoriArena, montaArena, ordina, ordinaDue, premiMano, lasciaMano, get prima1() { return prima1; }, presaMouse, FIS, get lez() { return lez; }, get tel() { return tel; }, get bil() { return bil; }, vaiBiliardino, get gara() { return gara; }, get giudice() { return giu; }, azGara, dormi, car, vaiLuogo, accendi, get schermo() { return schermo; }, get prep() { return prep; }, pav: pavimentoY, get comparse() { return comparse; }, vaiSoppalco, contieni, occhiPC, comanda, tasti, raggi, S, C, rig, op, renderer, scene, camera, get atl() { return atl; }, get mondo() { return mondo; }, get mani() { return mani; }, get corpi() { return corpi; }, get pan() { return pan; }, BLOCCHI, passo, vaiBlocco, vaiAllenatore, vaiPrima, apriMenu, mouse, testaW };

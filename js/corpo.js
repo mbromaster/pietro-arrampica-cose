@@ -1,8 +1,8 @@
 // MANI E ATLETA: forme generate da formule (nessun modello esterno), con scheletro per l'animazione.
-import * as T from '../lib/three.module.min.js?v=17';
-import { tela } from './mondo.js?v=17';
-import { LOGO } from './logo.js?v=17';
-import { L1, L2, G1, G2, Braccio, Gamba, amb, proporzioni, usa } from './anatomia.js?v=17';
+import * as T from '../lib/three.module.min.js?v=18';
+import { tela } from './mondo.js?v=18';
+import { LOGO } from './logo.js?v=18';
+import { L1, L2, G1, G2, Braccio, Gamba, amb, proporzioni, usa } from './anatomia.js?v=18';
 // Stampa della maglia: il logo del gioco. Se l'immagine non c'è, il nome scritto a lettere
 const stampaMaglia = () => tela(1024, 700, (x, W, H) => {
   const L = LOGO.grande; if (L) { const h = H - 8, w = h * L.width / L.height; x.imageSmoothingQuality = 'high'; x.drawImage(L, (W - w) / 2, 4, w, h); return; }

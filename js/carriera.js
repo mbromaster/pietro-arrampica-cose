@@ -1,9 +1,9 @@
 // CARRIERA: forza delle dita, potenza, resistenza, stanchezza e salvataggio dei progressi
-import { GARE_NUOVE, pulisciGare } from './gara.js?v=17';
-import { ALLESTIMENTI } from './allestimenti.js?v=17';
-import { MURO } from './muro40.js?v=17';
-import { MONDIALI } from './mondiali.js?v=17';
-import { GARE } from './regole.js?v=17';
+import { GARE_NUOVE, pulisciGare } from './gara.js?v=18';
+import { ALLESTIMENTI } from './allestimenti.js?v=18';
+import { MURO } from './muro40.js?v=18';
+import { MONDIALI } from './mondiali.js?v=18';
+import { GARE, LIMITI } from './regole.js?v=18';
 const K = 'pietro-carriera', GRADI = ['5a', '5b', '5c', '6a', '6a+', '6b', '6b+', '6c', '6c+', '7a', '7a+', '7b', '7b+', '7c', '7c+', '8a', '8a+', '8b', '8b+'];
 const NUOVA = () => ({ v: 1, dita: 12, potenza: 10, resistenza: 16, stanchezza: 0, attesa: { dita: 0, potenza: 0, resistenza: 0 }, giorno: 1, ultimo: Date.now(), muro: {}, preferiti: [], miei: [], sala: {}, ripetizioni: 0, sedute: 0, gare: GARE_NUOVE(), veloce: { migliori: {}, fatte: 0, corso: null }, lampo: { g: 0, n: 0, campus: 0, dita: 0 }, bil: [0, 0] });
 // ordine fisso dei blocchi, per scrivere i progressi in poco spazio (codice QR)
@@ -13,7 +13,7 @@ const segni = (L, o) => { const u = new Uint8Array(Math.ceil(L.length / 8)); L.f
 const VEL = [.080, .22, .045];                       // equilibrata, veloce, realistica
 export const NOMI = { dita: 'Forza delle dita', potenza: 'Potenza', resistenza: 'Resistenza' };
 // gara veloce lasciata a metà: livello, seme degli avversari, blocchi [edizione, gruppo, numero] ed esiti. Se qualcosa non torna si ricomincia
-function corsoVeloce(c) { if (!c || !GARE[c.k] || !Array.isArray(c.b) || c.b.length !== 4) return null; const e = x => x ? { top: Math.min(9, Math.max(0, x.top | 0)), zona: Math.min(9, Math.max(0, x.zona | 0)), tent: Math.min(9, Math.max(0, x.tent | 0)) } : null; return { k: c.k, seme: Math.max(1, Math.floor(+c.seme) || 1), b: c.b.map(x => [x[0] | 0, String(x[1]).slice(0, 2), x[2] | 0]), n: Math.min(3, Math.max(0, c.n | 0)), e: (Array.isArray(c.e) ? c.e : []).slice(0, 4).map(e), t: Math.min(5, Math.max(0, c.t | 0)), z: Math.min(5, Math.max(0, c.z | 0)) }; }
+function corsoVeloce(c) { if (!c || !GARE[c.k] || !Array.isArray(c.b) || c.b.length !== 4) return null; const e = x => x ? { top: Math.min(99, Math.max(0, x.top | 0)), zona: Math.min(99, Math.max(0, x.zona | 0)), tent: Math.min(99, Math.max(0, x.tent | 0)) } : null; return { k: c.k, seme: Math.max(1, Math.floor(+c.seme) || 1), b: c.b.map(x => [x[0] | 0, String(x[1]).slice(0, 2), x[2] | 0]), n: Math.min(3, Math.max(0, c.n | 0)), e: (Array.isArray(c.e) ? c.e : []).slice(0, 4).map(e), t: Math.min(99, Math.max(0, c.t | 0)), z: Math.min(99, Math.max(0, c.z | 0)), lim: c.lim === 0 ? 0 : 1, s: Math.min(LIMITI.tempo, Math.max(1, Math.round(+c.s) || LIMITI.tempo)) }; }          // lim: 0 a tempo, 1 a tentativi (così erano tutte le gare fino alla versione 17). s: secondi rimasti sul blocco
 export class Carriera {
   constructor(vel, stanco = () => false) { this.vel = vel; this.stanco = stanco; this.k = K; this.asc = []; this.t = 0; this.carica(); }
   carica() { this.d = NUOVA(); try { const s = JSON.parse(localStorage.getItem(this.k)); if (s && s.v === 1) this.d = this.pulisci(s); } catch {} this.riposoVero(); }

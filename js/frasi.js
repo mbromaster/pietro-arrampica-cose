@@ -75,7 +75,7 @@ export class Frasi {
   get accese() { return !!this.io.op.val('frasi'); }
   // scarica le registrazioni la prima volta che servono
   prepara() {
-    return this.arriva ||= fetch('audio/frasi.bin?v=17').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => { const n = new DataView(b).getUint32(0, true), D = {}; let p = 4 + n; for (const [f, l] of JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))) { D[f] = b.slice(p, p + l); p += l; } this.dati = D; }).catch(() => { this.arriva = null; });
+    return this.arriva ||= fetch('audio/frasi.bin?v=18').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => { const n = new DataView(b).getUint32(0, true), D = {}; let p = 4 + n; for (const [f, l] of JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))) { D[f] = b.slice(p, p + l); p += l; } this.dati = D; }).catch(() => { this.arriva = null; });
   }
   // mescolate: si sentono tutte prima di ripeterne una
   pesca() {
